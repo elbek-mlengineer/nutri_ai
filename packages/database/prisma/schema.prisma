@@ -1,0 +1,552 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ----------------------------------------------------
+// ENUMS
+// ----------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  DEACTIVATED
+  DELETED
+}
+
+enum AuthProvider {
+  GOOGLE
+  TELEGRAM
+}
+
+enum Locale {
+  UZ
+  RU
+  EN
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum AdminRole {
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum CuisineType {
+  UZBEK
+  INTERNATIONAL
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum RecipeStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PrivateRecipeStatus {
+  DRAFT
+  READY
+}
+
+enum CookingSessionStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum IngredientStatus {
+  APPROVED
+  PENDING_REVIEW
+  ARCHIVED
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  MERGED_AS_SYNONYM
+  REJECTED
+}
+
+enum ErrorReportCategory {
+  INGREDIENT_ISSUE
+  STEP_INSTRUCTION
+  TRANSLATION_ERROR
+  MEDIA_ISSUE
+  MATCHING_BUG
+  OTHER
+}
+
+enum ErrorReportStatus {
+  PENDING
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+enum NotificationCategory {
+  INGREDIENT_SUGGESTION
+  ERROR_REPORT
+  SECURITY_EVENT
+}
+
+// ----------------------------------------------------
+// USER & AUTHENTICATION
+// ----------------------------------------------------
+
+model User {
+  id              String           @id @default(uuid())
+  email           String?          @unique
+  displayName     String
+  avatarUrl       String?
+  status          UserStatus       @default(ACTIVE)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+
+  preferences     UserPreference?
+  identities      AuthIdentity[]
+  sessions        UserSession[]
+  favorites       Favorite[]
+  ratings         RecipeRating[]
+  searchHistories SearchHistory[]
+  privateRecipes  PrivateRecipe[]
+  cookingSessions CookingSession[]
+  notifications   Notification[]
+  errorReports    ErrorReport[]
+  suggestions     IngredientSuggestion[]
+
+  @@map("users")
+}
+
+model AuthIdentity {
+  id             String       @id @default(uuid())
+  userId         String
+  provider       AuthProvider
+  providerUserId String
+  providerEmail  String?
+  providerData   Json?
+  createdAt      DateTime     @default(now())
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+model UserSession {
+  id               String    @id @default(uuid())
+  userId           String
+  refreshTokenHash String
+  ipAddress        String
+  userAgent        String
+  deviceInfo       String
+  lastActivityAt   DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+model UserPreference {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  language          Locale   @default(UZ)
+  theme             Theme    @default(SYSTEM)
+  historyEnabled    Boolean  @default(true)
+  notifySuggestions Boolean  @default(true)
+  notifyReports     Boolean  @default(true)
+  notifySecurity    Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+// ----------------------------------------------------
+// INGREDIENTS TAXONOMY
+// ----------------------------------------------------
+
+model IngredientCategory {
+  id           String       @id @default(uuid())
+  slug         String       @unique
+  nameUz       String
+  nameRu       String
+  nameEn       String
+  displayOrder Int          @default(0)
+  createdAt    DateTime     @default(now())
+
+  ingredients  Ingredient[]
+
+  @@map("ingredient_categories")
+}
+
+model Ingredient {
+  id          String             @id @default(uuid())
+  slug        String             @unique
+  categoryId  String
+  nameUz      String
+  nameRu      String
+  nameEn      String
+  isStaple    Boolean            @default(false)
+  status      IngredientStatus   @default(APPROVED)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  category    IngredientCategory @relation(fields: [categoryId], references: [id])
+  aliases     IngredientAlias[]
+  recipes     RecipeIngredient[]
+
+  @@index([categoryId])
+  @@index([slug])
+  @@map("ingredients")
+}
+
+model IngredientAlias {
+  id           String     @id @default(uuid())
+  ingredientId String
+  alias        String
+  locale       String     @default("ALL")
+
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@unique([ingredientId, alias])
+  @@index([alias])
+  @@map("ingredient_aliases")
+}
+
+model IngredientSuggestion {
+  id                 String           @id @default(uuid())
+  userId             String?
+  suggestedName      String
+  categoryGuess      String?
+  notes              String?
+  status             SuggestionStatus @default(PENDING)
+  targetIngredientId String?
+  adminNotes         String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  user               User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("ingredient_suggestions")
+}
+
+// ----------------------------------------------------
+// PUBLIC RECIPES & RELATIONS
+// ----------------------------------------------------
+
+model PublicRecipe {
+  id              String             @id @default(uuid())
+  slugUz          String             @unique
+  slugRu          String             @unique
+  slugEn          String             @unique
+  titleUz         String
+  titleRu         String
+  titleEn         String
+  descriptionUz   String?
+  descriptionRu   String?
+  descriptionEn   String?
+  cuisine         CuisineType
+  difficulty      Difficulty         @default(MEDIUM)
+  prepTimeMinutes Int                @default(15)
+  cookTimeMinutes Int                @default(30)
+  totalTimeMinutes Int               @default(45)
+  baseServings    Int                @default(4)
+  status          RecipeStatus       @default(DRAFT)
+  featuredImage   String?
+  averageRating   Float              @default(0.0)
+  ratingCount     Int                @default(0)
+  publishedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  ingredients     RecipeIngredient[]
+  steps           RecipeStep[]
+  ratings         RecipeRating[]
+  favorites       Favorite[]
+  cookingSessions CookingSession[]
+  errorReports    ErrorReport[]
+
+  @@index([cuisine])
+  @@index([difficulty])
+  @@index([status])
+  @@map("public_recipes")
+}
+
+model RecipeIngredient {
+  id            String       @id @default(uuid())
+  recipeId      String
+  ingredientId  String
+  amountNumeric Decimal?     @db.Decimal(10, 2)
+  amountDisplay String?
+  unit          String?
+  isRequired    Boolean      @default(true)
+  isPrimary     Boolean      @default(true)
+  notes         String?
+  displayOrder  Int          @default(0)
+
+  recipe        PublicRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient    Ingredient   @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@index([recipeId])
+  @@index([ingredientId])
+  @@map("recipe_ingredients")
+}
+
+model RecipeStep {
+  id              String       @id @default(uuid())
+  recipeId        String
+  stepNumber      Int
+  instructionUz   String
+  instructionRu   String
+  instructionEn   String
+  imageUrl        String?
+  durationMinutes Int?
+
+  recipe          PublicRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId, stepNumber])
+  @@map("recipe_steps")
+}
+
+model RecipeRating {
+  id        String       @id @default(uuid())
+  recipeId  String
+  userId    String
+  rating    Int
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  recipe    PublicRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([recipeId, userId])
+  @@index([recipeId])
+  @@map("recipe_ratings")
+}
+
+model Favorite {
+  id        String       @id @default(uuid())
+  recipeId  String
+  userId    String
+  createdAt DateTime     @default(now())
+
+  recipe    PublicRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([recipeId, userId])
+  @@index([userId])
+  @@map("favorites")
+}
+
+model SearchHistory {
+  id            String   @id @default(uuid())
+  userId        String
+  ingredientIds Json
+  filters       Json?
+  queryText     String?
+  createdAt     DateTime @default(now())
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("search_histories")
+}
+
+// ----------------------------------------------------
+// COOKING SESSIONS & TIMERS
+// ----------------------------------------------------
+
+model CookingSession {
+  id                    String               @id @default(uuid())
+  userId                String
+  recipeId              String
+  servings              Int                  @default(4)
+  currentStep           Int                  @default(1)
+  completedSteps        Json                 @default("[]")
+  status                CookingSessionStatus @default(ACTIVE)
+  timerDeadline         DateTime?
+  timerDurationSeconds  Int?
+  timerRemainingSeconds Int?
+  timerIsRunning        Boolean              @default(false)
+  lastActivityAt        DateTime             @default(now())
+  createdAt             DateTime             @default(now())
+  completedAt           DateTime?
+
+  user                  User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe                PublicRecipe         @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([recipeId])
+  @@map("cooking_sessions")
+}
+
+// ----------------------------------------------------
+// PRIVATE RECIPES (MY RECIPES)
+// ----------------------------------------------------
+
+model PrivateRecipe {
+  id              String                     @id @default(uuid())
+  userId          String
+  title           String
+  description     String?
+  prepTimeMinutes Int?
+  cookTimeMinutes Int?
+  servings        Int                        @default(4)
+  difficulty      Difficulty?
+  status          PrivateRecipeStatus        @default(DRAFT)
+  revision        Int                        @default(1)
+  imageUrl        String?
+  deletedAt       DateTime?
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+
+  user            User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredients     PrivateRecipeIngredient[]
+  steps           PrivateRecipeStep[]
+
+  @@index([userId, status])
+  @@map("private_recipes")
+}
+
+model PrivateRecipeIngredient {
+  id              String        @id @default(uuid())
+  privateRecipeId String
+  name            String
+  amount          String
+  unit            String
+  displayOrder    Int           @default(0)
+
+  privateRecipe   PrivateRecipe @relation(fields: [privateRecipeId], references: [id], onDelete: Cascade)
+
+  @@index([privateRecipeId])
+  @@map("private_recipe_ingredients")
+}
+
+model PrivateRecipeStep {
+  id              String        @id @default(uuid())
+  privateRecipeId String
+  stepNumber      Int
+  instruction     String
+  durationMinutes Int?
+
+  privateRecipe   PrivateRecipe @relation(fields: [privateRecipeId], references: [id], onDelete: Cascade)
+
+  @@index([privateRecipeId])
+  @@map("private_recipe_steps")
+}
+
+// ----------------------------------------------------
+// ADMINISTRATION & SYSTEM
+// ----------------------------------------------------
+
+model AdminUser {
+  id                   String        @id @default(uuid())
+  email                String        @unique
+  passwordHash         String
+  displayName          String
+  role                 AdminRole     @default(ADMIN)
+  passwordResetToken   String?
+  passwordResetExpires DateTime?
+  lastLoginAt          DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  auditLogs            AuditLog[]
+  importBatches        ImportBatch[]
+
+  @@map("admin_users")
+}
+
+model ImportBatch {
+  id            String    @id @default(uuid())
+  adminUserId   String
+  fileName      String
+  fileFormat    String    @default("JSON")
+  totalItems    Int       @default(0)
+  importedCount Int       @default(0)
+  failedCount   Int       @default(0)
+  status        String    @default("PENDING")
+  logDetails    Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  adminUser     AdminUser @relation(fields: [adminUserId], references: [id])
+
+  @@map("import_batches")
+}
+
+model AuditLog {
+  id          String     @id @default(uuid())
+  adminUserId String?
+  action      String
+  entityType  String
+  entityId    String
+  details     Json?
+  ipAddress   String
+  createdAt   DateTime   @default(now())
+
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([adminUserId])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model ErrorReport {
+  id          String              @id @default(uuid())
+  userId      String?
+  recipeId    String?
+  category    ErrorReportCategory
+  description String
+  status      ErrorReportStatus   @default(PENDING)
+  adminNotes  String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  user        User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  recipe      PublicRecipe?       @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("error_reports")
+}
+
+model Notification {
+  id        String               @id @default(uuid())
+  userId    String
+  category  NotificationCategory
+  titleUz   String
+  titleRu   String
+  titleEn   String
+  bodyUz    String
+  bodyRu    String
+  bodyEn    String
+  metadata  Json?
+  isRead    Boolean              @default(false)
+  createdAt DateTime             @default(now())
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}

@@ -1,0 +1,479 @@
+import React, { useState, useEffect } from 'react';
+import {
+  CuisineType,
+  Difficulty,
+  IngredientCategoryDto,
+  IngredientDto,
+  Locale,
+  NotificationDto,
+  PrivateRecipeDto,
+  RecipeCardDto,
+  RecipeDetailDto,
+  SortOption,
+  UserDto,
+} from '@recipe-finder/contracts';
+import { api } from './lib/api.js';
+import { Navigation } from './components/Navigation.js';
+import { Header } from './components/Header.js';
+import { HomePage } from './pages/HomePage.js';
+import { SearchPage } from './pages/SearchPage.js';
+import { RecipeDetailPage } from './pages/RecipeDetailPage.js';
+import { MyRecipesPage } from './pages/MyRecipesPage.js';
+import { FavoritesPage } from './pages/FavoritesPage.js';
+import { ProfilePage } from './pages/ProfilePage.js';
+import { CookingModeModal } from './components/CookingModeModal.js';
+import { RecipeWizardModal } from './components/RecipeWizardModal.js';
+import { ErrorReportModal } from './components/ErrorReportModal.js';
+import { SuggestionModal } from './components/SuggestionModal.js';
+
+export const App: React.FC = () => {
+  // Navigation & View state
+  const [activeTab, setActiveTab] = useState<'home' | 'search' | 'my-recipes' | 'favorites' | 'profile'>('home');
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  const [locale, setLocale] = useState<Locale>(Locale.UZ);
+
+  // User & Auth State
+  const [currentUser, setCurrentUser] = useState<UserDto | null>(null);
+  const [activeSessions, setActiveSessions] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<NotificationDto[]>([]);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+
+  // Catalog & Ingredients State
+  const [categories, setCategories] = useState<IngredientCategoryDto[]>([]);
+  const [popularIngredients, setPopularIngredients] = useState<IngredientDto[]>([]);
+  const [allIngredients, setAllIngredients] = useState<IngredientDto[]>([]);
+  const [featuredRecipes, setFeaturedRecipes] = useState<RecipeCardDto[]>([]);
+
+  // Search State (Preserved across recipe navigation!)
+  const [selectedIngredientIds, setSelectedIngredientIds] = useState<string[]>([]);
+  const [matchTypeFilter, setMatchTypeFilter] = useState<'ALL' | 'FULL' | 'PARTIAL'>('ALL');
+  const [cuisineFilter, setCuisineFilter] = useState<'ALL' | CuisineType>('ALL');
+  const [maxTimeFilter, setMaxTimeFilter] = useState<number | undefined>(undefined);
+  const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | undefined>(undefined);
+  const [sortBy, setSortBy] = useState<SortOption>(SortOption.SMART);
+  const [page, setPage] = useState<number>(1);
+  const [isMatchingLoading, setIsMatchingLoading] = useState<boolean>(false);
+  const [fullMatches, setFullMatches] = useState<RecipeCardDto[]>([]);
+  const [partialMatches, setPartialMatches] = useState<RecipeCardDto[]>([]);
+  const [totalFullMatches, setTotalFullMatches] = useState<number>(0);
+  const [totalPartialMatches, setTotalPartialMatches] = useState<number>(0);
+
+  // Recipe Detail & Cooking Mode State
+  const [currentRecipeDetail, setCurrentRecipeDetail] = useState<RecipeDetailDto | null>(null);
+  const [activeCookingSession, setActiveCookingSession] = useState<any | null>(null);
+  const [showCookingModal, setShowCookingModal] = useState<boolean>(false);
+
+  // Private Recipes (My Recipes)
+  const [myRecipes, setMyRecipes] = useState<PrivateRecipeDto[]>([]);
+  const [showWizardModal, setShowWizardModal] = useState<boolean>(false);
+  const [editingPrivateRecipe, setEditingPrivateRecipe] = useState<PrivateRecipeDto | null>(null);
+
+  // Favorites State
+  const [favorites, setFavorites] = useState<RecipeCardDto[]>([]);
+
+  // Modals
+  const [showReportModal, setShowReportModal] = useState<boolean>(false);
+  const [showSuggestionModal, setShowSuggestionModal] = useState<boolean>(false);
+
+  // Initial load
+  useEffect(() => {
+    loadInitialData();
+  }, []);
+
+  const loadInitialData = async () => {
+    try {
+      // Check auth if token exists
+      if (api.getToken()) {
+        try {
+          const me = await api.getMe();
+          setCurrentUser(me);
+          if (me.preferences?.language) {
+            setLocale(me.preferences.language as Locale);
+          }
+          loadUserPersonalData();
+        } catch {
+          api.setToken(null);
+        }
+      }
+
+      // Public Catalog data
+      const [cats, popular, allIngs, featured] = await Promise.all([
+        api.getCategories(),
+        api.getPopularIngredients(),
+        api.searchIngredients(),
+        api.getFeaturedRecipes(),
+      ]);
+
+      setCategories(cats);
+      setPopularIngredients(popular);
+      setAllIngredients(allIngs);
+      setFeaturedRecipes(featured);
+    } catch (err) {
+      console.error('Initial load error:', err);
+    }
+  };
+
+  const loadUserPersonalData = async () => {
+    try {
+      const [favs, privates, notifs, sess] = await Promise.all([
+        api.getFavorites(),
+        api.getMyRecipes(),
+        api.getNotifications(),
+        api.getSessions(),
+      ]);
+      setFavorites(favs);
+      setMyRecipes(privates);
+      setNotifications(notifs.items);
+      setUnreadCount(notifs.unreadCount);
+      setActiveSessions(sess);
+    } catch (err) {
+      console.error('Personal data load error:', err);
+    }
+  };
+
+  // Auth Handler
+  const handleLoginMock = async () => {
+    try {
+      const res = await api.loginGoogle('mock-google-token-user-demo');
+      setCurrentUser(res.user);
+      loadUserPersonalData();
+    } catch (err: any) {
+      alert(err.message || 'Kirishda xatolik');
+    }
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setCurrentUser(null);
+    setFavorites([]);
+    setMyRecipes([]);
+    setActiveSessions([]);
+  };
+
+  // Ingredient Selection Handlers
+  const handleToggleIngredient = (id: string) => {
+    setSelectedIngredientIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
+  };
+
+  const handleClearAllIngredients = () => {
+    setSelectedIngredientIds([]);
+    setFullMatches([]);
+    setPartialMatches([]);
+    setTotalFullMatches(0);
+    setTotalPartialMatches(0);
+  };
+
+  // Run Matching Engine
+  const handleFindRecipes = async (currentPage = 1) => {
+    if (selectedIngredientIds.length === 0) return;
+    try {
+      setIsMatchingLoading(true);
+      const res = await api.matchRecipes({
+        ingredientIds: selectedIngredientIds,
+        filters: {
+          matchType: matchTypeFilter,
+          cuisine: cuisineFilter,
+          maxTimeMinutes: maxTimeFilter,
+          difficulty: difficultyFilter,
+        },
+        sort: sortBy,
+        page: currentPage,
+        limit: 6,
+      });
+
+      if (currentPage === 1) {
+        setFullMatches(res.fullMatches.items);
+        setPartialMatches(res.partialMatches.items);
+      } else {
+        setFullMatches((prev) => [...prev, ...res.fullMatches.items]);
+        setPartialMatches((prev) => [...prev, ...res.partialMatches.items]);
+      }
+
+      setTotalFullMatches(res.fullMatches.total);
+      setTotalPartialMatches(res.partialMatches.total);
+      setPage(currentPage);
+    } catch (err: any) {
+      alert(err.message || 'Qidiruvda xatolik');
+    } finally {
+      setIsMatchingLoading(false);
+    }
+  };
+
+  // Open Recipe Detail
+  const handleSelectRecipe = async (recipeId: string, servings?: number) => {
+    try {
+      const detail = await api.getRecipe(recipeId, servings);
+      setCurrentRecipeDetail(detail);
+      setSelectedRecipeId(recipeId);
+    } catch (err: any) {
+      alert(err.message || 'Retseptni ochishda xatolik');
+    }
+  };
+
+  const handleChangeServings = async (newServings: number) => {
+    if (selectedRecipeId) {
+      await handleSelectRecipe(selectedRecipeId, newServings);
+    }
+  };
+
+  // Favorite Toggle
+  const handleToggleFavorite = async (recipeId: string) => {
+    if (!currentUser) {
+      handleLoginMock();
+      return;
+    }
+    const isFav = favorites.some((f) => f.id === recipeId);
+    if (isFav) {
+      await api.removeFavorite(recipeId);
+      setFavorites((prev) => prev.filter((f) => f.id !== recipeId));
+    } else {
+      await api.addFavorite(recipeId);
+      const updated = await api.getFavorites();
+      setFavorites(updated);
+    }
+
+    // Update in-place in current recipe detail if open
+    if (currentRecipeDetail && currentRecipeDetail.id === recipeId) {
+      setCurrentRecipeDetail({ ...currentRecipeDetail, isFavorited: !isFav });
+    }
+  };
+
+  // Rate Recipe
+  const handleRateRecipe = async (recipeId: string, rating: number) => {
+    if (!currentUser) {
+      handleLoginMock();
+      return;
+    }
+    const res = await api.rateRecipe(recipeId, rating);
+    if (currentRecipeDetail && currentRecipeDetail.id === recipeId) {
+      setCurrentRecipeDetail({
+        ...currentRecipeDetail,
+        userRating: rating,
+        averageRating: res.averageRating,
+        ratingCount: res.ratingCount,
+      });
+    }
+  };
+
+  // Cooking Mode
+  const handleStartCooking = async () => {
+    if (!currentRecipeDetail) return;
+    if (!currentUser) {
+      await handleLoginMock();
+    }
+    const sess = await api.startCookingSession(currentRecipeDetail.id, currentRecipeDetail.baseServings);
+    setActiveCookingSession(sess);
+    setShowCookingModal(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-cream-100 dark:bg-stone-950 text-stone-800 dark:text-stone-100 flex flex-col md:flex-row">
+      {/* 5-item Navigation */}
+      <Navigation
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setSelectedRecipeId(null);
+        }}
+        locale={locale}
+      />
+
+      {/* Main Content Area */}
+      <div className="flex-1 md:pl-64 flex flex-col min-w-0">
+        <Header
+          locale={locale}
+          onChangeLocale={(newLoc) => {
+            setLocale(newLoc);
+            if (currentUser) {
+              api.updatePreferences({ language: newLoc });
+            }
+          }}
+          currentUser={currentUser}
+          onOpenAuth={handleLoginMock}
+          notifications={notifications}
+          unreadCount={unreadCount}
+          onMarkAllNotificationsRead={async () => {
+            await api.markAllNotificationsRead();
+            setUnreadCount(0);
+          }}
+        />
+
+        <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {/* If Recipe Detail is Open */}
+          {selectedRecipeId && currentRecipeDetail ? (
+            <RecipeDetailPage
+              recipe={currentRecipeDetail}
+              onBack={() => setSelectedRecipeId(null)}
+              onStartCooking={handleStartCooking}
+              onToggleFavorite={handleToggleFavorite}
+              onRateRecipe={handleRateRecipe}
+              onOpenReportModal={() => setShowReportModal(true)}
+              onChangeServings={handleChangeServings}
+              locale={locale}
+            />
+          ) : (
+            <>
+              {activeTab === 'home' && (
+                <HomePage
+                  onGoToSearch={() => setActiveTab('search')}
+                  onSelectRecipe={(id) => handleSelectRecipe(id)}
+                  onToggleFavorite={handleToggleFavorite}
+                  recipes={featuredRecipes}
+                  locale={locale}
+                />
+              )}
+
+              {activeTab === 'search' && (
+                <SearchPage
+                  categories={categories}
+                  popularIngredients={popularIngredients}
+                  allIngredients={allIngredients}
+                  selectedIngredientIds={selectedIngredientIds}
+                  onToggleIngredient={handleToggleIngredient}
+                  onClearAll={handleClearAllIngredients}
+                  onFindRecipes={() => handleFindRecipes(1)}
+                  onOpenSuggestionModal={() => setShowSuggestionModal(true)}
+                  fullMatches={fullMatches}
+                  partialMatches={partialMatches}
+                  totalFullMatches={totalFullMatches}
+                  totalPartialMatches={totalPartialMatches}
+                  isLoading={isMatchingLoading}
+                  onSelectRecipe={(id) => handleSelectRecipe(id)}
+                  onToggleFavorite={handleToggleFavorite}
+                  locale={locale}
+                  matchTypeFilter={matchTypeFilter}
+                  setMatchTypeFilter={(val) => {
+                    setMatchTypeFilter(val);
+                    handleFindRecipes(1);
+                  }}
+                  cuisineFilter={cuisineFilter}
+                  setCuisineFilter={(val) => {
+                    setCuisineFilter(val);
+                    handleFindRecipes(1);
+                  }}
+                  maxTimeFilter={maxTimeFilter}
+                  setMaxTimeFilter={(val) => {
+                    setMaxTimeFilter(val);
+                    handleFindRecipes(1);
+                  }}
+                  difficultyFilter={difficultyFilter}
+                  setDifficultyFilter={(val) => {
+                    setDifficultyFilter(val);
+                    handleFindRecipes(1);
+                  }}
+                  sortBy={sortBy}
+                  setSortBy={(val) => {
+                    setSortBy(val);
+                    handleFindRecipes(1);
+                  }}
+                  onLoadMore={() => handleFindRecipes(page + 1)}
+                  hasMore={fullMatches.length + partialMatches.length < totalFullMatches + totalPartialMatches}
+                />
+              )}
+
+              {activeTab === 'my-recipes' && (
+                <MyRecipesPage
+                  recipes={myRecipes}
+                  onOpenCreateWizard={() => {
+                    if (!currentUser) {
+                      handleLoginMock();
+                      return;
+                    }
+                    setEditingPrivateRecipe(null);
+                    setShowWizardModal(true);
+                  }}
+                  onEditRecipe={(recipe) => {
+                    setEditingPrivateRecipe(recipe);
+                    setShowWizardModal(true);
+                  }}
+                  onDeleteRecipe={async (id) => {
+                    await api.deleteMyRecipe(id);
+                    setMyRecipes((prev) => prev.filter((r) => r.id !== id));
+                  }}
+                  locale={locale}
+                />
+              )}
+
+              {activeTab === 'favorites' && (
+                <FavoritesPage
+                  favorites={favorites}
+                  onSelectRecipe={(id) => handleSelectRecipe(id)}
+                  onRemoveFavorite={handleToggleFavorite}
+                  locale={locale}
+                />
+              )}
+
+              {activeTab === 'profile' && (
+                <ProfilePage
+                  user={currentUser}
+                  onLoginMock={handleLoginMock}
+                  onLogout={handleLogout}
+                  onUpdatePreferences={(p) => api.updatePreferences(p)}
+                  locale={locale}
+                  onChangeLocale={setLocale}
+                  activeSessions={activeSessions}
+                  onRevokeSession={async (sessId) => {
+                    await api.revokeSession(sessId);
+                    setActiveSessions((prev) => prev.filter((s) => s.id !== sessId));
+                  }}
+                  onRevokeAllSessions={async () => {
+                    const remaining = activeSessions.filter((s) => s.isCurrent);
+                    setActiveSessions(remaining);
+                  }}
+                  onDeleteAccount={async () => {
+                    await api.deleteAccount();
+                    setCurrentUser(null);
+                    setFavorites([]);
+                    setMyRecipes([]);
+                  }}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      {/* Modals */}
+      {showCookingModal && currentRecipeDetail && activeCookingSession && (
+        <CookingModeModal
+          recipe={currentRecipeDetail}
+          session={activeCookingSession}
+          onClose={() => setShowCookingModal(false)}
+          onComplete={async () => {
+            if (currentRecipeDetail) {
+              await handleSelectRecipe(currentRecipeDetail.id);
+            }
+          }}
+          locale={locale}
+        />
+      )}
+
+      {showWizardModal && (
+        <RecipeWizardModal
+          initialRecipe={editingPrivateRecipe}
+          onClose={() => setShowWizardModal(false)}
+          onSaved={async () => {
+            const updated = await api.getMyRecipes();
+            setMyRecipes(updated);
+          }}
+          locale={locale}
+        />
+      )}
+
+      {showReportModal && currentRecipeDetail && (
+        <ErrorReportModal
+          recipeId={currentRecipeDetail.id}
+          recipeTitle={currentRecipeDetail.titleUz}
+          onClose={() => setShowReportModal(false)}
+          locale={locale}
+        />
+      )}
+
+      {showSuggestionModal && (
+        <SuggestionModal onClose={() => setShowSuggestionModal(false)} />
+      )}
+    </div>
+  );
+};

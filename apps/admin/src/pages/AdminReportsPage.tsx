@@ -1,0 +1,139 @@
+import React, { useState, useEffect } from 'react';
+import { AlertTriangle, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { adminApi } from '../lib/admin-api.js';
+import { ErrorReportStatus } from '@recipe-finder/contracts';
+
+export const AdminReportsPage: React.FC = () => {
+  const [reports, setReports] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState<ErrorReportStatus>(ErrorReportStatus.PENDING);
+  const [adminNotes, setAdminNotes] = useState<{ [id: string]: string }>({});
+
+  const fetchReports = async () => {
+    try {
+      const res = await adminApi.listReports(statusFilter);
+      setReports(res);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchReports();
+  }, [statusFilter]);
+
+  const handleUpdate = async (id: string, status: ErrorReportStatus) => {
+    try {
+      await adminApi.updateReport(id, status, adminNotes[id]);
+      fetchReports();
+    } catch (err: any) {
+      alert(err.message || 'Xatolik');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl md:text-2xl font-bold text-stone-900">
+          Foydalanuvchilar Xato Xabarlari
+        </h1>
+        <p className="text-xs text-stone-500 mt-0.5">
+          Retseptlar, bosqichlar va tarjimalar bo'yicha bildirilgan kamchiliklar
+        </p>
+      </div>
+
+      <div className="flex items-center gap-1 bg-white p-1.5 rounded-xl border border-stone-200 text-xs font-semibold w-fit">
+        <button
+          onClick={() => setStatusFilter(ErrorReportStatus.PENDING)}
+          className={`px-3 py-1.5 rounded-lg transition ${statusFilter === ErrorReportStatus.PENDING ? 'bg-sage-700 text-white shadow-xs' : 'text-stone-500'}`}
+        >
+          Kutilayotganlar
+        </button>
+        <button
+          onClick={() => setStatusFilter(ErrorReportStatus.IN_REVIEW)}
+          className={`px-3 py-1.5 rounded-lg transition ${statusFilter === ErrorReportStatus.IN_REVIEW ? 'bg-sage-700 text-white shadow-xs' : 'text-stone-500'}`}
+        >
+          Ko'rib chiqilayotganlar
+        </button>
+        <button
+          onClick={() => setStatusFilter(ErrorReportStatus.RESOLVED)}
+          className={`px-3 py-1.5 rounded-lg transition ${statusFilter === ErrorReportStatus.RESOLVED ? 'bg-sage-700 text-white shadow-xs' : 'text-stone-500'}`}
+        >
+          Hal etilganlar
+        </button>
+        <button
+          onClick={() => setStatusFilter(ErrorReportStatus.REJECTED)}
+          className={`px-3 py-1.5 rounded-lg transition ${statusFilter === ErrorReportStatus.REJECTED ? 'bg-sage-700 text-white shadow-xs' : 'text-stone-500'}`}
+        >
+          Rad etilganlar
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        {reports.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-xs text-stone-400">
+            Hozircha xabarlar yo'q.
+          </div>
+        ) : (
+          reports.map((r) => (
+            <div
+              key={r.id}
+              className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex flex-col sm:flex-row justify-between gap-4 text-xs"
+            >
+              <div className="space-y-1.5 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded text-[10px]">
+                    {r.category}
+                  </span>
+                  {r.recipe && (
+                    <span className="font-semibold text-stone-800">
+                      Retsept: {r.recipe.titleUz}
+                    </span>
+                  )}
+                  <span className="text-stone-400 text-[11px] ml-auto">
+                    {new Date(r.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+
+                <p className="text-stone-700 text-sm leading-relaxed">
+                  {r.description}
+                </p>
+
+                <p className="text-[11px] text-stone-400">
+                  Yuboruvchi: {r.user?.displayName || 'Anonim foydalanuvchi'}
+                </p>
+              </div>
+
+              {r.status === 'PENDING' && (
+                <div className="sm:w-64 space-y-2 border-t sm:border-t-0 sm:border-l border-stone-100 sm:pl-4 pt-3 sm:pt-0">
+                  <input
+                    type="text"
+                    placeholder="Admin izohi..."
+                    value={adminNotes[r.id] || ''}
+                    onChange={(e) =>
+                      setAdminNotes({ ...adminNotes, [r.id]: e.target.value })
+                    }
+                    className="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs outline-none"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleUpdate(r.id, ErrorReportStatus.RESOLVED)}
+                      className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition"
+                    >
+                      Hal etildi
+                    </button>
+                    <button
+                      onClick={() => handleUpdate(r.id, ErrorReportStatus.REJECTED)}
+                      className="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-600 font-semibold text-[11px] transition"
+                    >
+                      Rad etish
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+};

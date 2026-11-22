@@ -1,0 +1,255 @@
+import {
+  AuthTokensDto,
+  CookingSessionDto,
+  Difficulty,
+  IngredientCategoryDto,
+  IngredientDto,
+  NotificationDto,
+  PrivateRecipeDto,
+  PrivateRecipeInputDto,
+  RecipeCardDto,
+  RecipeDetailDto,
+  RecipeMatchRequestDto,
+  RecipeMatchResponseDto,
+  UserDto,
+} from '@recipe-finder/contracts';
+
+const API_BASE = 'http://localhost:4000/api/v1';
+
+class ApiClient {
+  private token: string | null = null;
+
+  constructor() {
+    this.token = localStorage.getItem('rf_access_token');
+  }
+
+  setToken(token: string | null) {
+    this.token = token;
+    if (token) {
+      localStorage.setItem('rf_access_token', token);
+    } else {
+      localStorage.removeItem('rf_access_token');
+    }
+  }
+
+  getToken(): string | null {
+    return this.token;
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const headers = new Headers(options.headers || {});
+    headers.set('Content-Type', 'application/json');
+
+    if (this.token) {
+      headers.set('Authorization', `Bearer ${this.token}`);
+    }
+
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers,
+    });
+
+    if (!res.ok) {
+      let errorMsg = `HTTP Error ${res.status}`;
+      try {
+        const errJson = await res.json();
+        errorMsg = errJson.message || errorMsg;
+      } catch {}
+      throw new Error(errorMsg);
+    }
+
+    return res.json();
+  }
+
+  // Auth
+  async loginGoogle(idToken: string): Promise<AuthTokensDto> {
+    const res = await this.request<AuthTokensDto>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ idToken }),
+    });
+    this.setToken(res.accessToken);
+    return res;
+  }
+
+  async loginTelegram(data: any): Promise<AuthTokensDto> {
+    const res = await this.request<AuthTokensDto>('/auth/telegram', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    this.setToken(res.accessToken);
+    return res;
+  }
+
+  async logout(): Promise<void> {
+    try {
+      await this.request('/auth/logout', { method: 'POST' });
+    } finally {
+      this.setToken(null);
+    }
+  }
+
+  async getMe(): Promise<UserDto> {
+    return this.request<UserDto>('/auth/me');
+  }
+
+  async updatePreferences(prefs: any): Promise<any> {
+    return this.request('/auth/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(prefs),
+    });
+  }
+
+  async getSessions(): Promise<any[]> {
+    return this.request('/auth/sessions');
+  }
+
+  async revokeSession(sessionId: string): Promise<void> {
+    return this.request(`/auth/sessions/${sessionId}`, { method: 'DELETE' });
+  }
+
+  async deleteAccount(): Promise<void> {
+    await this.request('/auth/delete-account', { method: 'POST' });
+    this.setToken(null);
+  }
+
+  // Ingredients
+  async getCategories(): Promise<IngredientCategoryDto[]> {
+    return this.request<IngredientCategoryDto[]>('/ingredients/categories');
+  }
+
+  async getPopularIngredients(): Promise<IngredientDto[]> {
+    return this.request<IngredientDto[]>('/ingredients/popular');
+  }
+
+  async searchIngredients(query?: string, categoryId?: string): Promise<IngredientDto[]> {
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (categoryId) params.set('category', categoryId);
+    return this.request<IngredientDto[]>(`/ingredients?${params.toString()}`);
+  }
+
+  async submitIngredientSuggestion(suggestedName: string, categoryGuess?: string, notes?: string): Promise<any> {
+    return this.request('/ingredients/suggestions', {
+      method: 'POST',
+      body: JSON.stringify({ suggestedName, categoryGuess, notes }),
+    });
+  }
+
+  // Recipes & Matching
+  async matchRecipes(dto: RecipeMatchRequestDto): Promise<RecipeMatchResponseDto> {
+    return this.request<RecipeMatchResponseDto>('/recipes/match', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  }
+
+  async getFeaturedRecipes(): Promise<RecipeCardDto[]> {
+    return this.request<RecipeCardDto[]>('/recipes?limit=8');
+  }
+
+  async getRecipe(slugOrId: string, servings?: number): Promise<RecipeDetailDto> {
+    const url = servings ? `/recipes/${slugOrId}?servings=${servings}` : `/recipes/${slugOrId}`;
+    return this.request<RecipeDetailDto>(url);
+  }
+
+  // Favorites & Ratings
+  async getFavorites(): Promise<RecipeCardDto[]> {
+    return this.request<RecipeCardDto[]>('/favorites');
+  }
+
+  async addFavorite(recipeId: string): Promise<void> {
+    return this.request(`/favorites/${recipeId}`, { method: 'POST' });
+  }
+
+  async removeFavorite(recipeId: string): Promise<void> {
+    return this.request(`/favorites/${recipeId}`, { method: 'DELETE' });
+  }
+
+  async rateRecipe(recipeId: string, rating: number): Promise<{ averageRating: number; ratingCount: number }> {
+    return this.request(`/recipes/${recipeId}/rate`, {
+      method: 'POST',
+      body: JSON.stringify({ rating }),
+    });
+  }
+
+  // Cooking Sessions
+  async startCookingSession(recipeId: string, servings?: number): Promise<CookingSessionDto> {
+    return this.request<CookingSessionDto>('/cooking-sessions', {
+      method: 'POST',
+      body: JSON.stringify({ recipeId, servings }),
+    });
+  }
+
+  async getActiveCookingSession(): Promise<CookingSessionDto | null> {
+    return this.request<CookingSessionDto | null>('/cooking-sessions/active');
+  }
+
+  async updateCookingProgress(sessionId: string, currentStep: number, completedSteps: number[]): Promise<CookingSessionDto> {
+    return this.request<CookingSessionDto>(`/cooking-sessions/${sessionId}/progress`, {
+      method: 'PATCH',
+      body: JSON.stringify({ currentStep, completedSteps }),
+    });
+  }
+
+  async syncCookingTimer(sessionId: string, action: 'start' | 'pause' | 'reset' | 'adjust', durationSeconds?: number, remainingSeconds?: number): Promise<CookingSessionDto> {
+    return this.request<CookingSessionDto>(`/cooking-sessions/${sessionId}/timer`, {
+      method: 'POST',
+      body: JSON.stringify({ action, durationSeconds, remainingSeconds }),
+    });
+  }
+
+  async completeCookingSession(sessionId: string): Promise<CookingSessionDto> {
+    return this.request<CookingSessionDto>(`/cooking-sessions/${sessionId}/complete`, {
+      method: 'POST',
+    });
+  }
+
+  // My Recipes
+  async getMyRecipes(status?: string, search?: string): Promise<PrivateRecipeDto[]> {
+    const params = new URLSearchParams();
+    if (status) params.set('status', status);
+    if (search) params.set('search', search);
+    return this.request<PrivateRecipeDto[]>(`/my-recipes?${params.toString()}`);
+  }
+
+  async getMyRecipe(id: string): Promise<PrivateRecipeDto> {
+    return this.request<PrivateRecipeDto>(`/my-recipes/${id}`);
+  }
+
+  async createMyRecipe(dto: PrivateRecipeInputDto): Promise<PrivateRecipeDto> {
+    return this.request<PrivateRecipeDto>('/my-recipes', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  }
+
+  async updateMyRecipe(id: string, dto: PrivateRecipeInputDto): Promise<PrivateRecipeDto> {
+    return this.request<PrivateRecipeDto>(`/my-recipes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(dto),
+    });
+  }
+
+  async deleteMyRecipe(id: string): Promise<void> {
+    return this.request(`/my-recipes/${id}`, { method: 'DELETE' });
+  }
+
+  // Feedback & Reports
+  async submitErrorReport(recipeId?: string, category?: string, description?: string): Promise<void> {
+    return this.request('/error-reports', {
+      method: 'POST',
+      body: JSON.stringify({ recipeId, category, description }),
+    });
+  }
+
+  // Notifications
+  async getNotifications(): Promise<{ unreadCount: number; items: NotificationDto[] }> {
+    return this.request('/notifications');
+  }
+
+  async markAllNotificationsRead(): Promise<void> {
+    return this.request('/notifications/mark-all-read', { method: 'POST' });
+  }
+}
+
+export const api = new ApiClient();
