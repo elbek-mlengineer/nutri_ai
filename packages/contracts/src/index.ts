@@ -11,6 +11,7 @@ export enum UserStatus {
 export enum AuthProvider {
   GOOGLE = 'GOOGLE',
   TELEGRAM = 'TELEGRAM',
+  LOCAL = 'LOCAL',
 }
 
 export enum Locale {
@@ -373,6 +374,18 @@ export interface AuthTokensDto {
   accessToken: string;
   refreshToken?: string;
   user: UserDto;
+}
+
+export interface SignUpDto {
+  email: string;
+  password: string;
+  confirmPassword: string;
+  displayName?: string;
+}
+
+export interface SignInDto {
+  email: string;
+  password: string;
 }
 
 // ------------------------------------------

@@ -16,10 +16,57 @@ import { AuthService } from './auth.service.js';
 import { JwtAuthGuard, CurrentUser } from '../common/guards/jwt-auth.guard.js';
 import { Request, Response } from 'express';
 import { AuthProvider } from '@recipe-finder/contracts';
+import { SignUpDto, SignInDto } from './dto/index.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Post(['sign-up', 'register'])
+  @HttpCode(HttpStatus.CREATED)
+  async signUp(
+    @Body() dto: SignUpDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const ip = req.ip || '127.0.0.1';
+    const ua = req.headers['user-agent'] || 'Unknown';
+    const result = await this.authService.signUp(dto, ip, ua);
+
+    if (result.refreshToken) {
+      res.cookie('refresh_token', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      });
+    }
+
+    return result;
+  }
+
+  @Post(['sign-in', 'login'])
+  @HttpCode(HttpStatus.OK)
+  async signIn(
+    @Body() dto: SignInDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const ip = req.ip || '127.0.0.1';
+    const ua = req.headers['user-agent'] || 'Unknown';
+    const result = await this.authService.signIn(dto, ip, ua);
+
+    if (result.refreshToken) {
+      res.cookie('refresh_token', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      });
+    }
+
+    return result;
+  }
 
   @Post('google')
   @HttpCode(HttpStatus.OK)

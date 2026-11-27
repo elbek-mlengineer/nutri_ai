@@ -25,6 +25,7 @@ import { CookingModeModal } from './components/CookingModeModal.js';
 import { RecipeWizardModal } from './components/RecipeWizardModal.js';
 import { ErrorReportModal } from './components/ErrorReportModal.js';
 import { SuggestionModal } from './components/SuggestionModal.js';
+import { AuthModal } from './components/AuthModal.js';
 
 export const App: React.FC = () => {
   // Navigation & View state
@@ -74,6 +75,7 @@ export const App: React.FC = () => {
   // Modals
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
   const [showSuggestionModal, setShowSuggestionModal] = useState<boolean>(false);
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
 
   // Initial load
   useEffect(() => {
@@ -291,7 +293,7 @@ export const App: React.FC = () => {
             }
           }}
           currentUser={currentUser}
-          onOpenAuth={handleLoginMock}
+          onOpenAuth={() => setShowAuthModal(true)}
           notifications={notifications}
           unreadCount={unreadCount}
           onMarkAllNotificationsRead={async () => {
@@ -409,6 +411,7 @@ export const App: React.FC = () => {
                 <ProfilePage
                   user={currentUser}
                   onLoginMock={handleLoginMock}
+                  onOpenAuth={() => setShowAuthModal(true)}
                   onLogout={handleLogout}
                   onUpdatePreferences={(p) => api.updatePreferences(p)}
                   locale={locale}
@@ -473,6 +476,17 @@ export const App: React.FC = () => {
 
       {showSuggestionModal && (
         <SuggestionModal onClose={() => setShowSuggestionModal(false)} />
+      )}
+
+      {showAuthModal && (
+        <AuthModal
+          isOpen={showAuthModal}
+          onClose={() => setShowAuthModal(false)}
+          onSuccess={(user) => {
+            setCurrentUser(user);
+            loadUserPersonalData();
+          }}
+        />
       )}
     </div>
   );

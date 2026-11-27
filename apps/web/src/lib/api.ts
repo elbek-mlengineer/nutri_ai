@@ -12,6 +12,8 @@ import {
   RecipeMatchRequestDto,
   RecipeMatchResponseDto,
   UserDto,
+  SignUpDto,
+  SignInDto,
 } from '@recipe-finder/contracts';
 
 const API_BASE = 'http://localhost:4000/api/v1';
@@ -62,6 +64,24 @@ class ApiClient {
   }
 
   // Auth
+  async signUp(dto: SignUpDto): Promise<AuthTokensDto> {
+    const res = await this.request<AuthTokensDto>('/auth/sign-up', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+    this.setToken(res.accessToken);
+    return res;
+  }
+
+  async signIn(dto: SignInDto): Promise<AuthTokensDto> {
+    const res = await this.request<AuthTokensDto>('/auth/sign-in', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+    this.setToken(res.accessToken);
+    return res;
+  }
+
   async loginGoogle(idToken: string): Promise<AuthTokensDto> {
     const res = await this.request<AuthTokensDto>('/auth/google', {
       method: 'POST',

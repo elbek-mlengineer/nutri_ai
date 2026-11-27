@@ -15,7 +15,8 @@ import { getT } from '../lib/i18n.js';
 
 interface ProfilePageProps {
   user: UserDto | null;
-  onLoginMock: () => void;
+  onLoginMock?: () => void;
+  onOpenAuth?: () => void;
   onLogout: () => void;
   onUpdatePreferences: (prefs: any) => void;
   locale: Locale;
@@ -29,6 +30,7 @@ interface ProfilePageProps {
 export const ProfilePage: React.FC<ProfilePageProps> = ({
   user,
   onLoginMock,
+  onOpenAuth,
   onLogout,
   onUpdatePreferences,
   locale,
@@ -66,10 +68,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
 
         <button
-          onClick={onLoginMock}
+          onClick={() => {
+            if (onOpenAuth) onOpenAuth();
+            else if (onLoginMock) onLoginMock();
+          }}
           className="w-full py-3 px-4 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
         >
-          <span>{t('loginMockBtn')}</span>
+          <span>Kirish / Ro‘yxatdan o‘tish</span>
         </button>
       </div>
     );

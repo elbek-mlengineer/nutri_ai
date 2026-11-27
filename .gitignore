@@ -8,6 +8,7 @@ build/
 .next/
 out/
 .output/
+*.tsbuildinfo
 
 # Environment files
 .env

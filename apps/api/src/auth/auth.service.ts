@@ -4,10 +4,12 @@ import {
   BadRequestException,
   NotFoundException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service.js';
 import * as crypto from 'crypto';
+import * as argon2 from 'argon2';
 import {
   AuthProvider,
   AuthTokensDto,
@@ -17,6 +19,7 @@ import {
   UserSessionDto,
   UserStatus,
 } from '@recipe-finder/contracts';
+import { SignUpDto, SignInDto } from './dto/index.js';
 
 @Injectable()
 export class AuthService {
@@ -24,6 +27,108 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
   ) {}
+
+  /**
+   * Foydalanuvchini email va parol orqali ro'yxatdan o'tkazish (Sign Up)
+   * Parol 2 marta takrorlanishi (password va confirmPassword) tekshiriladi
+   */
+  async signUp(
+    dto: SignUpDto,
+    ipAddress = '127.0.0.1',
+    userAgent = 'Unknown',
+  ): Promise<AuthTokensDto> {
+    const normalizedEmail = dto.email.toLowerCase().trim();
+
+    // 1. Parol va tasdiqlash paroli mosligini tekshirish
+    if (dto.password !== dto.confirmPassword) {
+      throw new BadRequestException('Kiritilgan parollar bir-biriga mos kelmadi');
+    }
+
+    // 2. Email band emasligini tekshirish
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (existingUser) {
+      throw new ConflictException("Ushbu elektron pochta bilan allaqachon ro'yxatdan o'tilgan");
+    }
+
+    // 3. Parolni Argon2id bilan shifrlash
+    const passwordHash = await argon2.hash(dto.password);
+
+    // 4. Foydalanuvchi ismi
+    const displayName = dto.displayName?.trim() || normalizedEmail.split('@')[0];
+
+    // 5. Yangi foydalanuvchi, boshlang'ich sozlamalar va LOCAL identifikator yaratish
+    const user = await this.prisma.user.create({
+      data: {
+        email: normalizedEmail,
+        passwordHash,
+        displayName,
+        status: UserStatus.ACTIVE,
+        preferences: {
+          create: {
+            language: Locale.UZ,
+            theme: Theme.SYSTEM,
+            historyEnabled: true,
+          },
+        },
+        identities: {
+          create: {
+            provider: AuthProvider.LOCAL,
+            providerUserId: normalizedEmail,
+            providerEmail: normalizedEmail,
+          },
+        },
+      },
+      include: { preferences: true, identities: true },
+    });
+
+    // 6. Sessiya va tokenlarni yaratish
+    return this.createSessionAndTokens(user, ipAddress, userAgent);
+  }
+
+  /**
+   * Foydalanuvchini email va parol orqali tizimga kiritish (Sign In)
+   */
+  async signIn(
+    dto: SignInDto,
+    ipAddress = '127.0.0.1',
+    userAgent = 'Unknown',
+  ): Promise<AuthTokensDto> {
+    const normalizedEmail = dto.email.toLowerCase().trim();
+
+    // 1. Foydalanuvchini topish
+    const user = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      include: { preferences: true, identities: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException("Elektron pochta yoki parol noto'g'ri");
+    }
+
+    // 2. Hisob holatini tekshirish
+    if (user.status === UserStatus.DEACTIVATED || user.status === UserStatus.DELETED) {
+      throw new ForbiddenException('Foydalanuvchi hisobi faol emas yoki o‘chirilgan');
+    }
+
+    // 3. Foydalanuvchida parol mavjudligini tekshirish (Google/Telegram orqali kirgan bo'lishi mumkin)
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        "Ushbu hisob ijtimoiy tarmoq (Google/Telegram) orqali yaratilgan. Iltimos, o'sha xizmat orqali kiring.",
+      );
+    }
+
+    // 4. Parolni tekshirish
+    const isPasswordValid = await argon2.verify(user.passwordHash, dto.password);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException("Elektron pochta yoki parol noto'g'ri");
+    }
+
+    // 5. Sessiya va tokenlarni yaratish
+    return this.createSessionAndTokens(user, ipAddress, userAgent);
+  }
 
   /**
    * Google Sign-In or dev mock identity

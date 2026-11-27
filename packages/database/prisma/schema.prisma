@@ -20,6 +20,7 @@ enum UserStatus {
 enum AuthProvider {
   GOOGLE
   TELEGRAM
+  LOCAL
 }
 
 enum Locale {
@@ -110,6 +111,7 @@ enum NotificationCategory {
 model User {
   id              String           @id @default(uuid())
   email           String?          @unique
+  passwordHash    String?
   displayName     String
   avatarUrl       String?
   status          UserStatus       @default(ACTIVE)
