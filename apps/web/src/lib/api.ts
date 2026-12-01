@@ -48,6 +48,7 @@ class ApiClient {
 
     const res = await fetch(`${API_BASE}${endpoint}`, {
       ...options,
+      credentials: 'include',
       headers,
     });
 
@@ -55,7 +56,11 @@ class ApiClient {
       let errorMsg = `HTTP Error ${res.status}`;
       try {
         const errJson = await res.json();
-        errorMsg = errJson.message || errorMsg;
+        if (Array.isArray(errJson.message)) {
+          errorMsg = errJson.message.join(', ');
+        } else if (errJson.message) {
+          errorMsg = errJson.message;
+        }
       } catch {}
       throw new Error(errorMsg);
     }
