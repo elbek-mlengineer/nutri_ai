@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { UploadCloud, FileJson, CheckCircle, AlertTriangle, Play } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { UploadCloud, FileJson, CheckCircle, AlertTriangle, Play, X } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 
 export const AdminImportsPage: React.FC = () => {
   const [format, setFormat] = useState<'JSON' | 'CSV'>('JSON');
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [rawText, setRawText] = useState(`[
   {
     "titleUz": "Qozon Kabob",
@@ -19,6 +20,31 @@ export const AdminImportsPage: React.FC = () => {
 ]`);
   const [result, setResult] = useState<any | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const content = await file.text();
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.csv')) {
+        setFormat('CSV');
+      } else if (lower.endsWith('.json')) {
+        setFormat('JSON');
+      }
+      setSelectedFileName(file.name);
+      setRawText(content);
+      setResult(null);
+    } catch (err: any) {
+      alert(err.message || 'Faylni o\'qishda xatolik yuz berdi');
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const handleImport = async () => {
     try {
@@ -32,7 +58,8 @@ export const AdminImportsPage: React.FC = () => {
         parsedData = rawText;
       }
 
-      const res = await adminApi.importDataset(format, `import-${Date.now()}.${format.toLowerCase()}`, parsedData);
+      const fileName = selectedFileName || `import-${Date.now()}.${format.toLowerCase()}`;
+      const res = await adminApi.importDataset(format, fileName, parsedData);
       setResult(res);
     } catch (err: any) {
       alert(err.message || 'Import qilishda xatolik yuz berdi');
@@ -40,6 +67,20 @@ export const AdminImportsPage: React.FC = () => {
       setIsProcessing(false);
     }
   };
+
+  const estimatedCount = (() => {
+    try {
+      if (format === 'JSON') {
+        const parsed = JSON.parse(rawText);
+        const arr = Array.isArray(parsed) ? parsed : parsed?.recipes;
+        return Array.isArray(arr) ? arr.length : null;
+      }
+      const lines = rawText.split('\n').filter((l) => l.trim().length > 0);
+      return lines.length > 1 ? lines.length - 1 : 0;
+    } catch {
+      return null;
+    }
+  })();
 
   return (
     <div className="space-y-6">
@@ -53,7 +94,7 @@ export const AdminImportsPage: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-stone-700">Format:</span>
             <div className="flex items-center bg-stone-100 p-1 rounded-xl text-xs font-semibold">
@@ -77,6 +118,57 @@ export const AdminImportsPage: React.FC = () => {
           </span>
         </div>
 
+        {/* File upload box */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/70">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white border border-stone-200 flex items-center justify-center text-sage-700">
+              {format === 'JSON' ? <FileJson className="w-5 h-5" /> : <UploadCloud className="w-5 h-5" />}
+            </div>
+            <div>
+              <div className="text-xs font-bold text-stone-800">
+                {selectedFileName ? selectedFileName : 'Faylni to\'g\'ridan-to\'g\'ri yuklang (.json yoki .csv)'}
+              </div>
+              <div className="text-[11px] text-stone-500">
+                {estimatedCount !== null
+                  ? `Aniqlangan retseptlar soni: ${estimatedCount} ta`
+                  : 'Katta datasetlar uchun nusxalash o\'rniga fayl tanlash tavsiya etiladi'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {selectedFileName && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedFileName(null);
+                  setRawText('');
+                  setResult(null);
+                }}
+                className="p-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-500 transition"
+                title="Tozalash"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,.csv,application/json,text/csv"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 font-bold text-xs shadow-xs transition"
+            >
+              <UploadCloud className="w-4 h-4 text-sage-700" />
+              <span>Fayl tanlash</span>
+            </button>
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-semibold text-stone-700 mb-1">
             {format === 'JSON' ? 'JSON Ma\'lumotlari' : 'CSV Matni'}
@@ -84,7 +176,10 @@ export const AdminImportsPage: React.FC = () => {
           <textarea
             rows={10}
             value={rawText}
-            onChange={(e) => setRawText(e.target.value)}
+            onChange={(e) => {
+              setSelectedFileName(null);
+              setRawText(e.target.value);
+            }}
             className="w-full p-4 rounded-2xl border border-stone-300 font-mono text-xs outline-none bg-stone-50 focus:bg-white focus:ring-2 focus:ring-sage-600"
           />
         </div>
@@ -102,14 +197,29 @@ export const AdminImportsPage: React.FC = () => {
         {result && (
           <div className="mt-6 p-5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2 text-xs">
             <div className="flex items-center gap-2 font-bold text-stone-900">
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-              <span>Import muvaffaqiyatli yakunlandi!</span>
+              {result.failedCount > 0 ? (
+                <AlertTriangle className="w-4 h-4 text-amber-600" />
+              ) : (
+                <CheckCircle className="w-4 h-4 text-emerald-600" />
+              )}
+              <span>
+                {result.failedCount > 0
+                  ? 'Import qisman xatolar bilan yakunlandi'
+                  : 'Import muvaffaqiyatli yakunlandi!'}
+              </span>
             </div>
             <div className="grid grid-cols-3 gap-3 pt-2 font-semibold text-stone-600">
               <div>Jami: <span className="font-bold text-stone-900">{result.totalItems}</span> ta</div>
               <div>Yuklandi: <span className="font-bold text-emerald-600">{result.importedCount}</span> ta</div>
               <div>Xatolar: <span className="font-bold text-red-600">{result.failedCount}</span> ta</div>
             </div>
+            {Array.isArray(result.errors) && result.errors.length > 0 && (
+              <div className="pt-2 text-[11px] text-red-700 space-y-1 max-h-32 overflow-y-auto">
+                {result.errors.slice(0, 5).map((err: string, idx: number) => (
+                  <div key={idx} className="font-mono">• {err}</div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
