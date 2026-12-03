@@ -145,8 +145,19 @@ class AdminApiClient {
     return this.request<any[]>('/audit-logs');
   }
 
-  async listUsers(): Promise<any[]> {
-    return this.request<any[]>('/users');
+  async listUsers(status?: string, search?: string): Promise<any[]> {
+    const params = new URLSearchParams();
+    if (status && status !== 'ALL') params.set('status', status);
+    if (search) params.set('search', search);
+    const query = params.toString();
+    return this.request<any[]>(query ? `/users?${query}` : '/users');
+  }
+
+  async updateUserStatus(id: string, status: 'ACTIVE' | 'DEACTIVATED'): Promise<any> {
+    return this.request(`/users/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
   }
 }
 

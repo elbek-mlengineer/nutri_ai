@@ -187,8 +187,21 @@ export class AdminController {
 
   @Get('users')
   @UseGuards(AdminAuthGuard)
-  async listUsers() {
-    return this.adminService.listUsers();
+  async listUsers(
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.adminService.listUsers(status, search);
+  }
+
+  @Patch('users/:id/status')
+  @UseGuards(AdminAuthGuard)
+  async updateUserStatus(
+    @CurrentAdmin() admin: any,
+    @Param('id') id: string,
+    @Body('status') status: 'ACTIVE' | 'DEACTIVATED',
+  ) {
+    return this.adminService.updateUserStatus(admin.adminId, id, status);
   }
 
   @Post('admins')

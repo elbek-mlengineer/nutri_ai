@@ -1,24 +1,40 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Check, GitMerge, X, AlertCircle } from 'lucide-react';
+import { Sparkles, Check, GitMerge, X, RefreshCw } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 import { SuggestionStatus } from '@recipe-finder/contracts';
 
-export const AdminSuggestionsPage: React.FC = () => {
+interface AdminSuggestionsPageProps {
+  initialStatusFilter?: SuggestionStatus;
+}
+
+export const AdminSuggestionsPage: React.FC<AdminSuggestionsPageProps> = ({
+  initialStatusFilter = SuggestionStatus.PENDING,
+}) => {
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [ingredients, setIngredients] = useState<any[]>([]);
-  const [statusFilter, setStatusFilter] = useState<SuggestionStatus>(SuggestionStatus.PENDING);
+  const [statusFilter, setStatusFilter] = useState<SuggestionStatus>(initialStatusFilter);
+  const [isLoading, setIsLoading] = useState(true);
   const [mergeTargetId, setMergeTargetId] = useState<string>('');
   const [activeMergeSuggestionId, setActiveMergeSuggestionId] = useState<string | null>(null);
 
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
+
   const fetchSuggestions = async () => {
     try {
-      const res = await adminApi.listSuggestions(statusFilter);
+      setIsLoading(true);
+      const [res, ings] = await Promise.all([
+        adminApi.listSuggestions(statusFilter),
+        adminApi.listIngredients(),
+      ]);
       setSuggestions(res);
-      const ings = await adminApi.listIngredients();
       setIngredients(ings);
-      if (ings.length > 0) setMergeTargetId(ings[0].id);
+      if (ings.length > 0 && !mergeTargetId) setMergeTargetId(ings[0].id);
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -42,13 +58,25 @@ export const AdminSuggestionsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl md:text-2xl font-bold text-stone-900">
-          Foydalanuvchilar Masalliq Takliflari
-        </h1>
-        <p className="text-xs text-stone-500 mt-0.5">
-          Tasdiqlash, mavjud masalliqqa sinonim sifatida birlashtirish yoki rad etish
-        </p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-stone-900">
+            Foydalanuvchilar Masalliq Takliflari
+          </h1>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Tasdiqlash, mavjud masalliqqa sinonim sifatida birlashtirish yoki rad etish
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={fetchSuggestions}
+          disabled={isLoading}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          <span>Yangilash</span>
+        </button>
       </div>
 
       <div className="flex items-center gap-1 bg-white p-1.5 rounded-xl border border-stone-200 text-xs font-semibold w-fit">

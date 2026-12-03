@@ -44,34 +44,46 @@ export const AdminAuditLogsPage: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-semibold uppercase tracking-wider">
-            <tr>
-              <th className="px-4 py-3">Amal</th>
-              <th className="px-4 py-3">Ob'yekt turi</th>
-              <th className="px-4 py-3">Admin</th>
-              <th className="px-4 py-3">IP Manzil</th>
-              <th className="px-4 py-3">Sana va vaqt</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {logs.map((l) => (
-              <tr key={l.id} className="hover:bg-stone-50/50">
-                <td className="px-4 py-3 font-bold font-mono text-stone-900">
-                  {l.action}
-                </td>
-                <td className="px-4 py-3 text-stone-600">{l.entityType}</td>
-                <td className="px-4 py-3 font-medium text-stone-800">
-                  {l.adminUser?.displayName || l.adminUser?.email || 'Tizim'}
-                </td>
-                <td className="px-4 py-3 font-mono text-stone-500">{l.ipAddress}</td>
-                <td className="px-4 py-3 text-stone-400 text-[11px]">
-                  {new Date(l.createdAt).toLocaleString()}
-                </td>
+        {isLoading ? (
+          <div className="py-16 text-center text-stone-400">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto text-sage-700 mb-2" />
+            <p className="text-xs">Audit jurnali yuklanmoqda...</p>
+          </div>
+        ) : logs.length === 0 ? (
+          <div className="py-14 text-center text-stone-400">
+            <History className="w-8 h-8 mx-auto mb-2 opacity-40" />
+            <p className="text-xs">Hozircha audit yozuvlari mavjud emas.</p>
+          </div>
+        ) : (
+          <table className="w-full text-left text-xs">
+            <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-semibold uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Amal</th>
+                <th className="px-4 py-3">Ob'yekt turi</th>
+                <th className="px-4 py-3">Admin</th>
+                <th className="px-4 py-3">IP Manzil</th>
+                <th className="px-4 py-3">Sana va vaqt</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {logs.map((l) => (
+                <tr key={l.id} className="hover:bg-stone-50/50">
+                  <td className="px-4 py-3 font-bold font-mono text-stone-900">
+                    {l.action}
+                  </td>
+                  <td className="px-4 py-3 text-stone-600">{l.entityType}</td>
+                  <td className="px-4 py-3 font-medium text-stone-800">
+                    {l.adminUser?.displayName || l.adminUser?.email || 'Tizim'}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-stone-500">{l.ipAddress}</td>
+                  <td className="px-4 py-3 text-stone-400 text-[11px]">
+                    {new Date(l.createdAt).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

@@ -452,8 +452,26 @@ export class AdminService {
     });
   }
 
-  async listUsers() {
+  async listUsers(status?: string, search?: string) {
+    const trimmed = search?.trim();
+    const validStatuses = ['ACTIVE', 'DEACTIVATED', 'DELETED'] as const;
+    const normalizedStatus =
+      status && validStatuses.includes(status as any)
+        ? (status as (typeof validStatuses)[number])
+        : undefined;
+
     return this.prisma.user.findMany({
+      where: {
+        ...(normalizedStatus ? { status: normalizedStatus } : {}),
+        ...(trimmed
+          ? {
+              OR: [
+                { displayName: { contains: trimmed, mode: 'insensitive' } },
+                { email: { contains: trimmed, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
       select: {
         id: true,
         displayName: true,
@@ -470,8 +488,55 @@ export class AdminService {
         },
       },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: 200,
     });
+  }
+
+  async updateUserStatus(
+    adminUserId: string,
+    userId: string,
+    status: 'ACTIVE' | 'DEACTIVATED',
+  ) {
+    if (status !== 'ACTIVE' && status !== 'DEACTIVATED') {
+      throw new BadRequestException('Invalid user status');
+    }
+
+    const existing = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!existing) {
+      throw new NotFoundException('User not found');
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { status },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        status: true,
+        createdAt: true,
+        _count: {
+          select: {
+            favorites: true,
+            ratings: true,
+            cookingSessions: true,
+            privateRecipes: true,
+          },
+        },
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminUserId,
+        action: `USER_${status}`,
+        entityType: 'User',
+        entityId: userId,
+        ipAddress: '127.0.0.1',
+      },
+    });
+
+    return updated;
   }
 
   async createAdmin(currentAdminRole: AdminRole, data: any) {

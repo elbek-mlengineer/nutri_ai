@@ -1,19 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { AlertTriangle, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 import { ErrorReportStatus } from '@recipe-finder/contracts';
 
-export const AdminReportsPage: React.FC = () => {
+interface AdminReportsPageProps {
+  initialStatusFilter?: ErrorReportStatus;
+}
+
+export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({
+  initialStatusFilter = ErrorReportStatus.PENDING,
+}) => {
   const [reports, setReports] = useState<any[]>([]);
-  const [statusFilter, setStatusFilter] = useState<ErrorReportStatus>(ErrorReportStatus.PENDING);
+  const [statusFilter, setStatusFilter] = useState<ErrorReportStatus>(initialStatusFilter);
+  const [isLoading, setIsLoading] = useState(true);
   const [adminNotes, setAdminNotes] = useState<{ [id: string]: string }>({});
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
 
   const fetchReports = async () => {
     try {
+      setIsLoading(true);
       const res = await adminApi.listReports(statusFilter);
       setReports(res);
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -32,13 +46,25 @@ export const AdminReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl md:text-2xl font-bold text-stone-900">
-          Foydalanuvchilar Xato Xabarlari
-        </h1>
-        <p className="text-xs text-stone-500 mt-0.5">
-          Retseptlar, bosqichlar va tarjimalar bo'yicha bildirilgan kamchiliklar
-        </p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-stone-900">
+            Foydalanuvchilar Xato Xabarlari
+          </h1>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Retseptlar, bosqichlar va tarjimalar bo'yicha bildirilgan kamchiliklar
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={fetchReports}
+          disabled={isLoading}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          <span>Yangilash</span>
+        </button>
       </div>
 
       <div className="flex items-center gap-1 bg-white p-1.5 rounded-xl border border-stone-200 text-xs font-semibold w-fit">
@@ -103,7 +129,7 @@ export const AdminReportsPage: React.FC = () => {
                 </p>
               </div>
 
-              {r.status === 'PENDING' && (
+              {(r.status === 'PENDING' || r.status === 'IN_REVIEW') && (
                 <div className="sm:w-64 space-y-2 border-t sm:border-t-0 sm:border-l border-stone-100 sm:pl-4 pt-3 sm:pt-0">
                   <input
                     type="text"
@@ -114,14 +140,25 @@ export const AdminReportsPage: React.FC = () => {
                     }
                     className="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs outline-none"
                   />
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {r.status === 'PENDING' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdate(r.id, ErrorReportStatus.IN_REVIEW)}
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] transition"
+                      >
+                        Ko'rib chiqish
+                      </button>
+                    )}
                     <button
+                      type="button"
                       onClick={() => handleUpdate(r.id, ErrorReportStatus.RESOLVED)}
                       className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition"
                     >
                       Hal etildi
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleUpdate(r.id, ErrorReportStatus.REJECTED)}
                       className="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-600 font-semibold text-[11px] transition"
                     >

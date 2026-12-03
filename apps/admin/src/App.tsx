@@ -5,19 +5,29 @@ import {
   Layers,
   Sparkles,
   AlertTriangle,
+  Users,
   UploadCloud,
   History,
   LogOut,
-  Shield,
 } from 'lucide-react';
 import { adminApi } from './lib/admin-api.js';
-import { AdminUserDto } from '@recipe-finder/contracts';
+import {
+  AdminUserDto,
+  ErrorReportStatus,
+  RecipeStatus,
+  SuggestionStatus,
+} from '@recipe-finder/contracts';
 import { AdminLoginPage } from './pages/AdminLoginPage.js';
-import { AdminDashboardPage } from './pages/AdminDashboardPage.js';
+import {
+  AdminDashboardPage,
+  AdminSection,
+  DashboardNavigationTarget,
+} from './pages/AdminDashboardPage.js';
 import { AdminRecipesPage } from './pages/AdminRecipesPage.js';
 import { AdminIngredientsPage } from './pages/AdminIngredientsPage.js';
 import { AdminSuggestionsPage } from './pages/AdminSuggestionsPage.js';
 import { AdminReportsPage } from './pages/AdminReportsPage.js';
+import { AdminUsersPage, UserStatusFilter } from './pages/AdminUsersPage.js';
 import { AdminImportsPage } from './pages/AdminImportsPage.js';
 import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage.js';
 
@@ -35,13 +45,43 @@ export const App: React.FC = () => {
     return null;
   });
 
-  const [activeSection, setActiveSection] = useState<
-    'dashboard' | 'recipes' | 'ingredients' | 'suggestions' | 'reports' | 'imports' | 'audit'
-  >('dashboard');
+  const [activeSection, setActiveSection] = useState<AdminSection>('dashboard');
+  const [recipeStatusFilter, setRecipeStatusFilter] = useState<'ALL' | RecipeStatus>('ALL');
+  const [suggestionStatusFilter, setSuggestionStatusFilter] = useState<SuggestionStatus>(
+    SuggestionStatus.PENDING,
+  );
+  const [reportStatusFilter, setReportStatusFilter] = useState<ErrorReportStatus>(
+    ErrorReportStatus.PENDING,
+  );
+  const [userStatusFilter, setUserStatusFilter] = useState<UserStatusFilter>('ALL');
 
   const handleLogout = () => {
     adminApi.logout();
     setCurrentAdmin(null);
+  };
+
+  const handleDashboardNavigate = (target: DashboardNavigationTarget) => {
+    if (target.recipeStatus !== undefined) {
+      setRecipeStatusFilter(target.recipeStatus);
+    }
+    if (target.suggestionStatus !== undefined) {
+      setSuggestionStatusFilter(target.suggestionStatus);
+    }
+    if (target.reportStatus !== undefined) {
+      setReportStatusFilter(target.reportStatus);
+    }
+    if (target.userStatus !== undefined) {
+      setUserStatusFilter(target.userStatus);
+    }
+    setActiveSection(target.section);
+  };
+
+  const handleSidebarSelect = (section: AdminSection) => {
+    if (section === 'recipes') setRecipeStatusFilter('ALL');
+    if (section === 'users') setUserStatusFilter('ALL');
+    if (section === 'suggestions') setSuggestionStatusFilter(SuggestionStatus.PENDING);
+    if (section === 'reports') setReportStatusFilter(ErrorReportStatus.PENDING);
+    setActiveSection(section);
   };
 
   if (!currentAdmin) {
@@ -54,6 +94,7 @@ export const App: React.FC = () => {
     { id: 'ingredients', label: 'Kanonik Masalliqlar', icon: Layers },
     { id: 'suggestions', label: 'Masalliq Takliflari', icon: Sparkles },
     { id: 'reports', label: 'Xato Xabarlari', icon: AlertTriangle },
+    { id: 'users', label: 'Foydalanuvchilar', icon: Users },
     { id: 'imports', label: 'Dataset Import', icon: UploadCloud },
     { id: 'audit', label: 'Audit Jurnali', icon: History },
   ] as const;
@@ -80,7 +121,7 @@ export const App: React.FC = () => {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveSection(item.id)}
+                  onClick={() => handleSidebarSelect(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs transition ${
                     isActive
                       ? 'bg-sage-700 text-white font-bold shadow-sm'
@@ -123,11 +164,22 @@ export const App: React.FC = () => {
         </header>
 
         <main className="p-8 max-w-6xl w-full mx-auto">
-          {activeSection === 'dashboard' && <AdminDashboardPage />}
-          {activeSection === 'recipes' && <AdminRecipesPage />}
+          {activeSection === 'dashboard' && (
+            <AdminDashboardPage onNavigate={handleDashboardNavigate} />
+          )}
+          {activeSection === 'recipes' && (
+            <AdminRecipesPage initialStatusFilter={recipeStatusFilter} />
+          )}
           {activeSection === 'ingredients' && <AdminIngredientsPage />}
-          {activeSection === 'suggestions' && <AdminSuggestionsPage />}
-          {activeSection === 'reports' && <AdminReportsPage />}
+          {activeSection === 'suggestions' && (
+            <AdminSuggestionsPage initialStatusFilter={suggestionStatusFilter} />
+          )}
+          {activeSection === 'reports' && (
+            <AdminReportsPage initialStatusFilter={reportStatusFilter} />
+          )}
+          {activeSection === 'users' && (
+            <AdminUsersPage initialStatusFilter={userStatusFilter} />
+          )}
           {activeSection === 'imports' && <AdminImportsPage />}
           {activeSection === 'audit' && <AdminAuditLogsPage />}
         </main>

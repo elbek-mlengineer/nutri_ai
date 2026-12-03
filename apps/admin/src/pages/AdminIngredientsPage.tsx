@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Layers, Plus, Search, Tag } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Layers, Plus, Search, RefreshCw } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 
 export const AdminIngredientsPage: React.FC = () => {
   const [ingredients, setIngredients] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   // Form State
@@ -17,15 +18,28 @@ export const AdminIngredientsPage: React.FC = () => {
 
   const fetchIngredients = async () => {
     try {
+      setIsLoading(true);
       const res = await adminApi.listIngredients();
       setIngredients(res);
-      if (res.length > 0 && res[0].categoryId) {
+      if (res.length > 0 && !categoryId && res[0].categoryId) {
         setCategoryId(res[0].categoryId);
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsLoading(false);
     }
   };
+
+  const categories = useMemo(() => {
+    const map = new Map<string, { id: string; nameUz: string }>();
+    for (const ing of ingredients) {
+      if (ing.category?.id && !map.has(ing.category.id)) {
+        map.set(ing.category.id, { id: ing.category.id, nameUz: ing.category.nameUz });
+      }
+    }
+    return Array.from(map.values());
+  }, [ingredients]);
 
   useEffect(() => {
     fetchIngredients();
@@ -76,13 +90,25 @@ export const AdminIngredientsPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-xs shadow-md transition"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Yangi Masalliq</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchIngredients}
+            disabled={isLoading}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Yangilash</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-xs shadow-md transition"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Yangi Masalliq</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white p-3 rounded-2xl border border-stone-200 flex items-center justify-between">
@@ -102,41 +128,53 @@ export const AdminIngredientsPage: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-semibold uppercase tracking-wider">
-            <tr>
-              <th className="px-4 py-3">O'zbekcha</th>
-              <th className="px-4 py-3">Русский</th>
-              <th className="px-4 py-3">English</th>
-              <th className="px-4 py-3">Kategoriya</th>
-              <th className="px-4 py-3">Sinonimlar / Aliases</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {filtered.map((ing) => (
-              <tr key={ing.id} className="hover:bg-stone-50/50">
-                <td className="px-4 py-3 font-bold text-stone-900">
-                  {ing.nameUz}
-                  {ing.isStaple && (
-                    <span className="ml-2 px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">
-                      Staple
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-stone-700">{ing.nameRu}</td>
-                <td className="px-4 py-3 text-stone-700">{ing.nameEn}</td>
-                <td className="px-4 py-3">
-                  <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-600 font-medium">
-                    {ing.category?.nameUz || 'Kategoriyasiz'}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-[11px] text-stone-400">
-                  {ing.aliases?.map((a: any) => a.alias).join(', ') || '—'}
-                </td>
+        {isLoading ? (
+          <div className="py-16 text-center text-stone-400">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto text-sage-700 mb-2" />
+            <p className="text-xs">Masalliqlar yuklanmoqda...</p>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-14 text-center text-stone-400">
+            <Layers className="w-8 h-8 mx-auto mb-2 opacity-40" />
+            <p className="text-xs">Masalliqlar topilmadi.</p>
+          </div>
+        ) : (
+          <table className="w-full text-left text-xs">
+            <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-semibold uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">O'zbekcha</th>
+                <th className="px-4 py-3">Русский</th>
+                <th className="px-4 py-3">English</th>
+                <th className="px-4 py-3">Kategoriya</th>
+                <th className="px-4 py-3">Sinonimlar / Aliases</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {filtered.map((ing) => (
+                <tr key={ing.id} className="hover:bg-stone-50/50">
+                  <td className="px-4 py-3 font-bold text-stone-900">
+                    {ing.nameUz}
+                    {ing.isStaple && (
+                      <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">
+                        Staple
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-stone-700">{ing.nameRu}</td>
+                  <td className="px-4 py-3 text-stone-700">{ing.nameEn}</td>
+                  <td className="px-4 py-3">
+                    <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-600 font-medium">
+                      {ing.category?.nameUz || 'Kategoriyasiz'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-[11px] text-stone-400">
+                    {ing.aliases?.map((a: any) => a.alias).join(', ') || '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {/* Create Modal */}
@@ -181,6 +219,23 @@ export const AdminIngredientsPage: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl border border-stone-300"
                 />
               </div>
+
+              {categories.length > 0 && (
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Kategoriya</label>
+                  <select
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white"
+                  >
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.nameUz}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">Sinonimlar (vergul bilan)</label>
