@@ -1,5 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Search, RefreshCw, X, Clock, Users, ChefHat } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  BookOpen,
+  Search,
+  RefreshCw,
+  X,
+  Clock,
+  Users,
+  ChefHat,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 import { RecipeStatus } from '@recipe-finder/contracts';
 
@@ -7,55 +18,147 @@ interface AdminRecipesPageProps {
   initialStatusFilter?: 'ALL' | RecipeStatus;
 }
 
+interface ToastState {
+  id: number;
+  type: 'success' | 'error';
+  message: string;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  PUBLISHED: 'Nashr qilingan',
+  DRAFT: 'Qoralama',
+  ARCHIVED: 'Arxivlangan',
+};
+
 export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
   initialStatusFilter = 'ALL',
 }) => {
   const [recipes, setRecipes] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState<'ALL' | RecipeStatus>(initialStatusFilter);
   const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
+  const [updatingIds, setUpdatingIds] = useState<Set<string>>(new Set());
+  const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [selectedRecipe, setSelectedRecipe] = useState<any | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setStatusFilter(initialStatusFilter);
   }, [initialStatusFilter]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const showToast = (type: 'success' | 'error', message: string) => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ id: Date.now(), type, message });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const fetchRecipes = async () => {
     try {
-      setIsLoading(true);
+      setIsFetching(true);
       const res = await adminApi.listRecipes(
         statusFilter === 'ALL' ? undefined : statusFilter,
-        search,
+        debouncedSearch,
       );
       setRecipes(res);
     } catch (err: any) {
       console.error(err);
+      showToast('error', err.message || "Retseptlarni yuklab bo'lmadi");
     } finally {
-      setIsLoading(false);
+      setIsFetching(false);
+      setIsInitialLoading(false);
     }
   };
 
   useEffect(() => {
     fetchRecipes();
-  }, [statusFilter, search]);
+  }, [statusFilter, debouncedSearch]);
 
-  const handlePublish = async (id: string) => {
-    try {
-      await adminApi.publishRecipe(id);
-      setSelectedRecipe(null);
-      fetchRecipes();
-    } catch (err: any) {
-      alert(err.message || 'Nashr qilishda xatolik yuz berdi');
-    }
-  };
+  const handleStatusChange = async (recipe: any, nextStatus: RecipeStatus) => {
+    const id = recipe.id;
+    if (updatingIds.has(id) || exitingIds.has(id)) return;
 
-  const handleArchive = async (id: string) => {
+    const previousRecipes = recipes;
+    const previousSelected = selectedRecipe;
+
+    setUpdatingIds((prev) => new Set(prev).add(id));
+
     try {
-      await adminApi.archiveRecipe(id);
-      setSelectedRecipe(null);
-      fetchRecipes();
+      if (nextStatus === RecipeStatus.PUBLISHED) {
+        await adminApi.publishRecipe(id);
+      } else {
+        await adminApi.archiveRecipe(id);
+      }
+
+      // Update status badge immediately so user sees the change
+      setRecipes((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, status: nextStatus } : item)),
+      );
+      setSelectedRecipe((prev: any | null) =>
+        prev && prev.id === id ? { ...prev, status: nextStatus } : prev,
+      );
+
+      const actionLabel =
+        nextStatus === RecipeStatus.PUBLISHED ? 'nashr qilindi' : 'arxivlandi';
+      showToast('success', `"${recipe.titleUz}" ${actionLabel}`);
+
+      if (statusFilter !== 'ALL' && statusFilter !== nextStatus) {
+        // Gently fade out row before removing from the filtered view
+        setExitingIds((prev) => new Set(prev).add(id));
+        window.setTimeout(() => {
+          setRecipes((prev) => prev.filter((item) => item.id !== id));
+          setExitingIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+        }, 320);
+      } else {
+        // Subtle success highlight on the updated row in "ALL" view
+        setHighlightedId(id);
+        window.setTimeout(() => {
+          setHighlightedId((curr) => (curr === id ? null : curr));
+        }, 1200);
+      }
     } catch (err: any) {
-      alert(err.message || 'Arxivlashda xatolik yuz berdi');
+      setRecipes(previousRecipes);
+      setSelectedRecipe(previousSelected);
+      showToast(
+        'error',
+        err.message ||
+          (nextStatus === RecipeStatus.PUBLISHED
+            ? 'Nashr qilishda xatolik yuz berdi'
+            : 'Arxivlashda xatolik yuz berdi'),
+      );
+    } finally {
+      setUpdatingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
     }
   };
 
@@ -74,10 +177,10 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
         <button
           type="button"
           onClick={fetchRecipes}
-          disabled={isLoading}
+          disabled={isFetching}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition self-start sm:self-auto disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
           <span>Yangilash</span>
         </button>
       </div>
@@ -87,28 +190,28 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter('ALL')}
-            className={`px-3 py-1.5 rounded-lg transition ${statusFilter === 'ALL' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === 'ALL' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
           >
             Barchasi
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(RecipeStatus.PUBLISHED)}
-            className={`px-3 py-1.5 rounded-lg transition ${statusFilter === RecipeStatus.PUBLISHED ? 'bg-white text-emerald-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.PUBLISHED ? 'bg-white text-emerald-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
           >
             Nashr qilingan
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(RecipeStatus.DRAFT)}
-            className={`px-3 py-1.5 rounded-lg transition ${statusFilter === RecipeStatus.DRAFT ? 'bg-white text-amber-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.DRAFT ? 'bg-white text-amber-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
           >
             Qoralamalar
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(RecipeStatus.ARCHIVED)}
-            className={`px-3 py-1.5 rounded-lg transition ${statusFilter === RecipeStatus.ARCHIVED ? 'bg-white text-stone-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.ARCHIVED ? 'bg-white text-stone-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
           >
             Arxivlangan
           </button>
@@ -121,13 +224,13 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
             placeholder="Nomi bo'yicha qidirish..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 pr-4 py-1.5 rounded-xl border border-stone-200 text-xs outline-none w-full sm:w-64 focus:ring-2 focus:ring-sage-600"
+            className="pl-9 pr-4 py-1.5 rounded-xl border border-stone-200 text-xs outline-none w-full sm:w-64 focus:ring-2 focus:ring-sage-600 transition"
           />
         </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-        {isLoading ? (
+        {isInitialLoading ? (
           <div className="py-16 text-center text-stone-400">
             <RefreshCw className="w-6 h-6 animate-spin mx-auto text-sage-700 mb-2" />
             <p className="text-xs">Retseptlar yuklanmoqda...</p>
@@ -138,83 +241,109 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
             <p className="text-xs">Ushbu filtr bo'yicha retseptlar topilmadi.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div
+            className={`overflow-x-auto transition-opacity duration-200 ${
+              isFetching ? 'opacity-60' : 'opacity-100'
+            }`}
+          >
+            <table className="w-full text-left text-xs table-fixed">
               <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-semibold uppercase tracking-wider">
                 <tr>
-                  <th className="px-4 py-3">Taom nomi (O'zbek / English)</th>
-                  <th className="px-4 py-3">Oshxona</th>
-                  <th className="px-4 py-3">Vaqt</th>
-                  <th className="px-4 py-3">Holati</th>
-                  <th className="px-4 py-3 text-right">Amallar</th>
+                  <th className="px-4 py-3 w-[34%]">Taom nomi (O'zbek / English)</th>
+                  <th className="px-4 py-3 w-[14%]">Oshxona</th>
+                  <th className="px-4 py-3 w-[12%]">Vaqt</th>
+                  <th className="px-4 py-3 w-[15%]">Holati</th>
+                  <th className="px-4 py-3 w-[25%] text-right">Amallar</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {recipes.map((r) => (
-                  <tr
-                    key={r.id}
-                    onClick={() => setSelectedRecipe(r)}
-                    className="hover:bg-stone-50/80 cursor-pointer transition"
-                  >
-                    <td className="px-4 py-3">
-                      <p className="font-bold text-stone-900">{r.titleUz}</p>
-                      <p className="text-[11px] text-stone-400">{r.titleEn}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-medium">
-                        {r.cuisine}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-medium text-stone-600">
-                      {r.totalTimeMinutes} daqiqa
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          r.status === 'PUBLISHED'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : r.status === 'DRAFT'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-stone-200 text-stone-700'
-                        }`}
-                      >
-                        {r.status}
-                      </span>
-                    </td>
-                    <td
-                      className="px-4 py-3 text-right"
-                      onClick={(e) => e.stopPropagation()}
+                {recipes.map((r) => {
+                  const isUpdating = updatingIds.has(r.id);
+                  const isExiting = exitingIds.has(r.id);
+                  const isHighlighted = highlightedId === r.id;
+
+                  return (
+                    <tr
+                      key={r.id}
+                      onClick={() => setSelectedRecipe(r)}
+                      className={`cursor-pointer transition-all duration-300 ${
+                        isExiting
+                          ? 'opacity-0 translate-x-2 pointer-events-none bg-emerald-50/40'
+                          : isHighlighted
+                          ? 'bg-emerald-50/60'
+                          : 'hover:bg-stone-50/80'
+                      }`}
                     >
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRecipe(r)}
-                          className="px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 font-semibold text-[11px] transition"
+                      <td className="px-4 py-3">
+                        <p className="font-bold text-stone-900 truncate">{r.titleUz}</p>
+                        <p className="text-[11px] text-stone-400 truncate">{r.titleEn}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-medium inline-block">
+                          {r.cuisine}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-medium text-stone-600 whitespace-nowrap">
+                        {r.totalTimeMinutes} daqiqa
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold transition-colors duration-300 ${
+                            r.status === 'PUBLISHED'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : r.status === 'DRAFT'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-stone-200 text-stone-700'
+                          }`}
                         >
-                          Ko'rish
-                        </button>
-                        {r.status !== 'PUBLISHED' && (
+                          {STATUS_LABELS[r.status] || r.status}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => handlePublish(r.id)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition"
+                            onClick={() => setSelectedRecipe(r)}
+                            className="px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 font-semibold text-[11px] transition"
                           >
-                            Nashr qilish
+                            Ko'rish
                           </button>
-                        )}
-                        {r.status !== 'ARCHIVED' && (
-                          <button
-                            type="button"
-                            onClick={() => handleArchive(r.id)}
-                            className="px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-600 font-semibold text-[11px] transition"
-                          >
-                            Arxivlash
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {r.status !== 'PUBLISHED' && (
+                            <button
+                              type="button"
+                              disabled={isUpdating || isExiting}
+                              onClick={() => handleStatusChange(r, RecipeStatus.PUBLISHED)}
+                              className="inline-flex items-center justify-center gap-1 min-w-[84px] px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-[11px] transition"
+                            >
+                              {isUpdating ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                'Nashr qilish'
+                              )}
+                            </button>
+                          )}
+                          {r.status !== 'ARCHIVED' && (
+                            <button
+                              type="button"
+                              disabled={isUpdating || isExiting}
+                              onClick={() => handleStatusChange(r, RecipeStatus.ARCHIVED)}
+                              className="inline-flex items-center justify-center gap-1 min-w-[70px] px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-100 disabled:opacity-60 text-stone-600 font-semibold text-[11px] transition"
+                            >
+                              {isUpdating ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                'Arxivlash'
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -235,7 +364,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors duration-300 ${
                       selectedRecipe.status === 'PUBLISHED'
                         ? 'bg-emerald-100 text-emerald-800'
                         : selectedRecipe.status === 'DRAFT'
@@ -243,7 +372,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                         : 'bg-stone-200 text-stone-700'
                     }`}
                   >
-                    {selectedRecipe.status}
+                    {STATUS_LABELS[selectedRecipe.status] || selectedRecipe.status}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] font-semibold">
                     {selectedRecipe.cuisine}
@@ -343,19 +472,27 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
               {selectedRecipe.status !== 'PUBLISHED' && (
                 <button
                   type="button"
-                  onClick={() => handlePublish(selectedRecipe.id)}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
+                  disabled={updatingIds.has(selectedRecipe.id)}
+                  onClick={() => handleStatusChange(selectedRecipe, RecipeStatus.PUBLISHED)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs transition"
                 >
-                  Nashr qilish
+                  {updatingIds.has(selectedRecipe.id) && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  )}
+                  <span>Nashr qilish</span>
                 </button>
               )}
               {selectedRecipe.status !== 'ARCHIVED' && (
                 <button
                   type="button"
-                  onClick={() => handleArchive(selectedRecipe.id)}
-                  className="px-4 py-2 rounded-xl border border-stone-300 hover:bg-stone-100 text-stone-700 font-semibold text-xs transition"
+                  disabled={updatingIds.has(selectedRecipe.id)}
+                  onClick={() => handleStatusChange(selectedRecipe, RecipeStatus.ARCHIVED)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 hover:bg-stone-100 disabled:opacity-50 text-stone-700 font-semibold text-xs transition"
                 >
-                  Arxivlash
+                  {updatingIds.has(selectedRecipe.id) && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  )}
+                  <span>Arxivlash</span>
                 </button>
               )}
               <button
@@ -366,6 +503,33 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                 Yopish
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Smooth Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs font-semibold ${
+              toast.type === 'success'
+                ? 'bg-stone-900 text-white border-stone-800'
+                : 'bg-red-600 text-white border-red-700'
+            }`}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-white shrink-0" />
+            )}
+            <span>{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="ml-1 text-white/70 hover:text-white transition"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
