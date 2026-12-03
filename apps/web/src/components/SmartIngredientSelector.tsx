@@ -114,7 +114,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
                     isSelected
                       ? 'bg-sage-700 text-white shadow-sm'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
                   }`}
                 >
                   {isSelected ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
@@ -133,7 +133,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
           className={`px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 transition ${
             selectedCategory === null
               ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900'
-              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200'
+              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
           }`}
         >
           {t('allCategories')}
@@ -147,7 +147,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 transition ${
                 isSelected
                   ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200'
+                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
               }`}
             >
               {getCategoryName(cat)}
@@ -163,7 +163,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
             <p className="text-xs text-stone-500 mb-2">"{searchQuery}" bo'yicha masalliq topilmadi.</p>
             <button
               onClick={onOpenSuggestionModal}
-              className="text-xs text-sage-700 font-semibold hover:underline"
+              className="text-xs text-sage-700 dark:text-sage-400 font-semibold hover:underline"
             >
               {t('suggestIngredient')}
             </button>

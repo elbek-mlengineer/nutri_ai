@@ -26,6 +26,7 @@ pnpm-debug.log*
 *.sqlite
 *.sqlite3
 pgdata/
+apps/api/uploads/
 
 # OS files
 .DS_Store

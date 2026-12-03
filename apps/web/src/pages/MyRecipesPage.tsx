@@ -90,7 +90,7 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
           placeholder="Retsept nomidan qidirish..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="px-3.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 dark:bg-stone-800 text-xs outline-none"
+          className="px-3.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 placeholder:text-stone-400 text-xs outline-none"
         />
       </div>
 
@@ -119,12 +119,22 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
               className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm p-4 flex flex-col justify-between hover:shadow-md transition"
             >
               <div>
+                {recipe.imageUrl && (
+                  <div className="w-full h-36 rounded-xl overflow-hidden mb-3 border border-stone-100 dark:border-stone-800 bg-stone-100 dark:bg-stone-800">
+                    <img
+                      src={recipe.imageUrl}
+                      alt={recipe.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between mb-2">
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       recipe.status === 'READY'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     {recipe.status === 'READY' ? 'Tayyor' : 'Qoralama'}
@@ -159,7 +169,7 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
               <div className="flex items-center justify-between pt-3 border-t border-stone-100 dark:border-stone-800 text-xs">
                 <button
                   onClick={() => onEditRecipe(recipe)}
-                  className="flex items-center gap-1 text-sage-700 font-bold hover:underline"
+                  className="flex items-center gap-1 text-sage-700 dark:text-sage-400 font-bold hover:underline"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Tahrirlash</span>

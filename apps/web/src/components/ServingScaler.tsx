@@ -36,7 +36,7 @@ export const ServingScaler: React.FC<ServingScalerProps> = ({
         <button
           onClick={() => onChangeServings(Math.max(1, currentServings - 1))}
           disabled={currentServings <= 1}
-          className="w-8 h-8 rounded-lg bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 flex items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-stone-100 disabled:opacity-40 transition shadow-sm"
+          className="w-8 h-8 rounded-lg bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 flex items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-600 disabled:opacity-40 transition shadow-sm"
           aria-label="Kamaytirish"
         >
           <Minus className="w-3.5 h-3.5" />
@@ -49,7 +49,7 @@ export const ServingScaler: React.FC<ServingScalerProps> = ({
         <button
           onClick={() => onChangeServings(currentServings + 1)}
           disabled={currentServings >= 20}
-          className="w-8 h-8 rounded-lg bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 flex items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-stone-100 disabled:opacity-40 transition shadow-sm"
+          className="w-8 h-8 rounded-lg bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 flex items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-600 disabled:opacity-40 transition shadow-sm"
           aria-label="Ko'paytirish"
         >
           <Plus className="w-3.5 h-3.5" />

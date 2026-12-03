@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
-import { Globe, Bell, Check, User as UserIcon } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Globe, Bell, Check, User as UserIcon, Sun, Moon } from 'lucide-react';
 import { Locale, UserDto, NotificationDto } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 
 interface HeaderProps {
   locale: Locale;
   onChangeLocale: (locale: Locale) => void;
+  isDark: boolean;
+  onToggleDarkMode: () => void;
   currentUser: UserDto | null;
   onOpenAuth: () => void;
   notifications: NotificationDto[];
@@ -16,6 +18,8 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   locale,
   onChangeLocale,
+  isDark,
+  onToggleDarkMode,
   currentUser,
   onOpenAuth,
   notifications,
@@ -25,9 +29,39 @@ export const Header: React.FC<HeaderProps> = ({
   const t = getT(locale);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLocaleMenu, setShowLocaleMenu] = useState(false);
+  const notificationsRef = useRef<HTMLDivElement | null>(null);
+  const localeMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!showNotifications && !showLocaleMenu) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (showNotifications && notificationsRef.current && !notificationsRef.current.contains(target)) {
+        setShowNotifications(false);
+      }
+      if (showLocaleMenu && localeMenuRef.current && !localeMenuRef.current.contains(target)) {
+        setShowLocaleMenu(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowNotifications(false);
+        setShowLocaleMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showNotifications, showLocaleMenu]);
 
   return (
-    <header className="sticky top-0 z-20 bg-cream-100/80 dark:bg-stone-900/80 backdrop-blur-md border-b border-stone-200/60 dark:border-stone-800/60 px-4 md:px-8 py-3.5 flex items-center justify-between">
+    <header className="sticky top-0 z-20 bg-cream-100/80 dark:bg-stone-900/85 backdrop-blur-md border-b border-stone-200/60 dark:border-stone-800/80 px-4 md:px-8 py-3.5 flex items-center justify-between transition-colors">
       {/* Mobile brand title */}
       <div className="flex items-center gap-2 md:hidden">
         <span className="text-2xl">🍳</span>
@@ -35,17 +69,44 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       <div className="hidden md:block">
-        <p className="text-xs font-medium text-stone-500">{t('tagline')}</p>
+        <p className="text-xs font-medium text-stone-500 dark:text-stone-400">{t('tagline')}</p>
       </div>
 
       <div className="flex items-center gap-2.5">
+        {/* Dark Mode Toggle */}
+        <button
+          type="button"
+          onClick={onToggleDarkMode}
+          className="relative w-8 h-8 flex items-center justify-center rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-amber-300 hover:bg-stone-50 dark:hover:bg-stone-700 active:scale-95 transition overflow-hidden"
+          aria-label={t('toggleDarkMode')}
+          title={isDark ? t('themeLight') : t('themeDark')}
+        >
+          <Sun
+            className={`theme-icon-swap w-4 h-4 absolute transition-all duration-300 ease-out ${
+              isDark
+                ? 'opacity-100 rotate-0 scale-100'
+                : 'opacity-0 -rotate-90 scale-50 pointer-events-none'
+            }`}
+          />
+          <Moon
+            className={`theme-icon-swap w-4 h-4 absolute transition-all duration-300 ease-out ${
+              isDark
+                ? 'opacity-0 rotate-90 scale-50 pointer-events-none'
+                : 'opacity-100 rotate-0 scale-100'
+            }`}
+          />
+        </button>
+
         {/* Language selector */}
-        <div className="relative">
+        <div className="relative" ref={localeMenuRef}>
           <button
-            onClick={() => setShowLocaleMenu(!showLocaleMenu)}
+            onClick={() => {
+              setShowLocaleMenu(!showLocaleMenu);
+              setShowNotifications(false);
+            }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 transition"
           >
-            <Globe className="w-3.5 h-3.5 text-stone-500" />
+            <Globe className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
             <span>{locale}</span>
           </button>
 
@@ -57,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setShowLocaleMenu(false);
                 }}
                 className={`w-full text-left px-3.5 py-1.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-700 ${
-                  locale === Locale.UZ ? 'text-sage-700 font-bold' : 'text-stone-700 dark:text-stone-200'
+                  locale === Locale.UZ ? 'text-sage-700 dark:text-sage-400 font-bold' : 'text-stone-700 dark:text-stone-200'
                 }`}
               >
                 <span>O'zbekcha</span>
@@ -69,7 +130,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setShowLocaleMenu(false);
                 }}
                 className={`w-full text-left px-3.5 py-1.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-700 ${
-                  locale === Locale.RU ? 'text-sage-700 font-bold' : 'text-stone-700 dark:text-stone-200'
+                  locale === Locale.RU ? 'text-sage-700 dark:text-sage-400 font-bold' : 'text-stone-700 dark:text-stone-200'
                 }`}
               >
                 <span>Русский</span>
@@ -81,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setShowLocaleMenu(false);
                 }}
                 className={`w-full text-left px-3.5 py-1.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-700 ${
-                  locale === Locale.EN ? 'text-sage-700 font-bold' : 'text-stone-700 dark:text-stone-200'
+                  locale === Locale.EN ? 'text-sage-700 dark:text-sage-400 font-bold' : 'text-stone-700 dark:text-stone-200'
                 }`}
               >
                 <span>English</span>
@@ -92,10 +153,13 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Notifications */}
-        <div className="relative">
+        <div className="relative" ref={notificationsRef}>
           <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="p-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-50 transition relative"
+            onClick={() => {
+              setShowNotifications(!showNotifications);
+              setShowLocaleMenu(false);
+            }}
+            className="p-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700 transition relative"
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -107,35 +171,44 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-1.5 w-80 bg-white dark:bg-stone-800 rounded-xl shadow-xl border border-stone-200 dark:border-stone-700 p-3 z-40 max-h-96 overflow-y-auto">
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-stone-100 dark:border-stone-700">
-                <span className="font-semibold text-xs text-stone-800 dark:text-stone-200">Xabarlar</span>
+            <div className="absolute right-0 mt-1.5 w-80 bg-white dark:bg-stone-900 rounded-xl shadow-xl border border-stone-200 dark:border-stone-700 p-3 z-40 max-h-96 overflow-y-auto">
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-stone-100 dark:border-stone-800">
+                <span className="font-semibold text-xs text-stone-800 dark:text-stone-100">Xabarlar</span>
                 {unreadCount > 0 && (
                   <button
                     onClick={onMarkAllNotificationsRead}
-                    className="text-[11px] text-sage-700 hover:underline"
+                    className="text-[11px] font-medium text-sage-700 dark:text-emerald-400 hover:underline"
                   >
                     Barchasini o'qilgan qilish
                   </button>
                 )}
               </div>
               {notifications.length === 0 ? (
-                <p className="text-xs text-stone-500 py-4 text-center">Hozircha yangi xabarlar yo'q</p>
+                <p className="text-xs text-stone-500 dark:text-stone-400 py-4 text-center">Hozircha yangi xabarlar yo'q</p>
               ) : (
                 <div className="space-y-2">
                   {notifications.map((n) => (
                     <div
                       key={n.id}
-                      className={`p-2.5 rounded-lg text-xs ${
-                        n.isRead ? 'bg-stone-50 dark:bg-stone-800/50' : 'bg-sage-50 dark:bg-sage-900/20 border border-sage-200'
+                      className={`p-2.5 rounded-lg text-xs border transition-colors ${
+                        n.isRead
+                          ? 'bg-stone-50 dark:bg-stone-800/70 border-stone-200/70 dark:border-stone-700/70'
+                          : 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-700/70'
                       }`}
                     >
-                      <p className="font-semibold text-stone-800 dark:text-stone-200">
-                        {locale === Locale.UZ ? n.titleUz : locale === Locale.RU ? n.titleRu : n.titleEn}
-                      </p>
-                      <p className="text-stone-600 dark:text-stone-400 mt-0.5">
-                        {locale === Locale.UZ ? n.bodyUz : locale === Locale.RU ? n.bodyRu : n.bodyEn}
-                      </p>
+                      <div className="flex items-start gap-2">
+                        {!n.isRead && (
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 mt-1 shrink-0" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-stone-900 dark:text-white leading-snug">
+                            {locale === Locale.UZ ? n.titleUz : locale === Locale.RU ? n.titleRu : n.titleEn}
+                          </p>
+                          <p className="text-stone-600 dark:text-stone-300 mt-0.5 leading-relaxed">
+                            {locale === Locale.UZ ? n.bodyUz : locale === Locale.RU ? n.bodyRu : n.bodyEn}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>

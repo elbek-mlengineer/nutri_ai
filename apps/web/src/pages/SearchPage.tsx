@@ -116,7 +116,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 className={`px-3 py-1 rounded-lg transition ${
                   matchTypeFilter === 'ALL'
                     ? 'bg-white dark:bg-stone-700 font-bold shadow-xs text-stone-900 dark:text-white'
-                    : 'text-stone-500 hover:text-stone-800'
+                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
                 }`}
               >
                 {t('filterAll')}
@@ -125,8 +125,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 onClick={() => setMatchTypeFilter('FULL')}
                 className={`px-3 py-1 rounded-lg transition ${
                   matchTypeFilter === 'FULL'
-                    ? 'bg-white dark:bg-stone-700 font-bold shadow-xs text-emerald-600'
-                    : 'text-stone-500 hover:text-stone-800'
+                    ? 'bg-white dark:bg-stone-700 font-bold shadow-xs text-emerald-600 dark:text-emerald-400'
+                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
                 }`}
               >
                 {t('filterFull')}
@@ -136,7 +136,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 className={`px-3 py-1 rounded-lg transition ${
                   matchTypeFilter === 'PARTIAL'
                     ? 'bg-white dark:bg-stone-700 font-bold shadow-xs text-culinary-amber'
-                    : 'text-stone-500 hover:text-stone-800'
+                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
                 }`}
               >
                 {t('filterPartial')}
@@ -172,7 +172,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             <select
               value={cuisineFilter}
               onChange={(e) => setCuisineFilter(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
             >
               <option value="ALL">Barcha oshxonalar</option>
               <option value={CuisineType.UZBEK}>O'zbek milliy taomlari</option>
@@ -188,7 +188,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             <select
               value={maxTimeFilter || ''}
               onChange={(e) => setMaxTimeFilter(e.target.value ? Number(e.target.value) : undefined)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
             >
               <option value="">Ixtiyoriy vaqt</option>
               <option value="30">30 daqiqagacha (Tezkor)</option>
@@ -205,7 +205,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             <select
               value={difficultyFilter || ''}
               onChange={(e) => setDifficultyFilter(e.target.value ? (e.target.value as Difficulty) : undefined)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
             >
               <option value="">Barcha darajalar</option>
               <option value={Difficulty.EASY}>Oson</option>
@@ -296,7 +296,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             <div className="text-center pt-4">
               <button
                 onClick={onLoadMore}
-                className="px-6 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 font-bold text-xs text-stone-800 dark:text-stone-200 shadow-sm transition"
+                className="px-6 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 font-bold text-xs text-stone-800 dark:text-stone-200 shadow-sm transition"
               >
                 Ko'proq natijalarni ko'rish (+6)
               </button>

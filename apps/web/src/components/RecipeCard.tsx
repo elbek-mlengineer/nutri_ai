@@ -42,7 +42,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         <span className="text-stone-500 line-through">{title} yashirildi</span>
         <button
           onClick={() => setIsHidden(false)}
-          className="flex items-center gap-1 text-sage-700 font-semibold hover:underline"
+          className="flex items-center gap-1 text-sage-700 dark:text-sage-400 font-semibold hover:underline"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>{t('undo')}</span>
@@ -88,15 +88,23 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         {/* Favorite Heart Button */}
         {onToggleFavorite && (
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onToggleFavorite(recipe.id);
             }}
-            className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 dark:bg-stone-900/90 hover:bg-white text-stone-700 dark:text-stone-300 hover:text-culinary-terracotta transition shadow-sm"
-            aria-label="Save to favorites"
+            aria-pressed={!!recipe.isFavorited}
+            className={`absolute top-2.5 right-2.5 p-2 rounded-full transition shadow-sm ${
+              recipe.isFavorited
+                ? 'bg-rose-50/95 dark:bg-rose-950/90 text-rose-500 ring-1 ring-rose-300 dark:ring-rose-700'
+                : 'bg-white/90 dark:bg-stone-900/90 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 hover:text-rose-500'
+            }`}
+            aria-label={recipe.isFavorited ? 'Remove from favorites' : 'Save to favorites'}
           >
             <Heart
-              className={`w-4 h-4 ${recipe.isFavorited ? 'fill-culinary-terracotta text-culinary-terracotta' : ''}`}
+              className={`w-4 h-4 transition-transform duration-150 ${
+                recipe.isFavorited ? 'fill-rose-500 text-rose-500 scale-110' : ''
+              }`}
             />
           </button>
         )}
@@ -125,7 +133,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
           {/* Title */}
           <h3
             onClick={() => onSelect(recipe.id)}
-            className="font-bold text-base text-stone-900 dark:text-white leading-snug hover:text-sage-700 transition cursor-pointer mb-1 line-clamp-1"
+            className="font-bold text-base text-stone-900 dark:text-white leading-snug hover:text-sage-700 dark:hover:text-sage-400 transition cursor-pointer mb-1 line-clamp-1"
           >
             {title}
           </h3>
@@ -152,7 +160,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
         <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
           <button
             onClick={() => onSelect(recipe.id)}
-            className="text-xs font-bold text-sage-700 hover:text-sage-800 flex items-center gap-1"
+            className="text-xs font-bold text-sage-700 dark:text-sage-400 hover:text-sage-800 dark:hover:text-sage-300 flex items-center gap-1"
           >
             <span>Retseptni ko'rish</span>
             <span>→</span>
@@ -160,7 +168,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
 
           <button
             onClick={() => setIsHidden(true)}
-            className="text-[11px] text-stone-400 hover:text-stone-600 transition flex items-center gap-1"
+            className="text-[11px] text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 transition flex items-center gap-1"
             title={t('notInterested')}
           >
             <EyeOff className="w-3 h-3" />

@@ -6,8 +6,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Recipe Finder — Discover what you can cook with what you already have</title>
     <meta name="description" content="Select ingredients you have at home, and Recipe Finder instantly discovers authentic Uzbek and international dishes you can cook right now." />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('rf_theme') || 'SYSTEM';
+          var isDark =
+            theme === 'DARK' ||
+            (theme === 'SYSTEM' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-cream-100 text-stone-800 antialiased min-h-screen">
+  <body class="bg-cream-100 dark:bg-stone-950 text-stone-800 dark:text-stone-100 antialiased min-h-screen transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -11,6 +11,7 @@ import { SearchHistoryModule } from './search-history/search-history.module.js';
 import { NotificationModule } from './notification/notification.module.js';
 import { ErrorReportModule } from './error-report/error-report.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { UploadModule } from './upload/upload.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { AdminModule } from './admin/admin.module.js';
     NotificationModule,
     ErrorReportModule,
     AdminModule,
+    UploadModule,
   ],
 })
 export class AppModule {}

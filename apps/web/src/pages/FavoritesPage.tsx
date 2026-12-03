@@ -51,7 +51,7 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
               placeholder="Sevimlilar ichidan qidirish..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-4 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs outline-none"
+              className="pl-9 pr-4 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 placeholder:text-stone-400 text-xs outline-none"
             />
           </div>
         )}

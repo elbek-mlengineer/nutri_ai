@@ -166,10 +166,10 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-stone-900">
+          <h1 className="text-xl md:text-2xl font-bold text-stone-900 dark:text-white">
             Retseptlar Boshqaruvi
           </h1>
-          <p className="text-xs text-stone-500 mt-0.5">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
             Ommaviy katalog retseptlari va nashr etish holati
           </p>
         </div>
@@ -178,40 +178,40 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
           type="button"
           onClick={fetchRecipes}
           disabled={isFetching}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition self-start sm:self-auto disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 transition self-start sm:self-auto disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
           <span>Yangilash</span>
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-stone-200">
-        <div className="flex flex-wrap items-center gap-1 bg-stone-100 p-1 rounded-xl text-xs font-semibold">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
+        <div className="flex flex-wrap items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl text-xs font-semibold">
           <button
             type="button"
             onClick={() => setStatusFilter('ALL')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === 'ALL' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === 'ALL' ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'}`}
           >
             Barchasi
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(RecipeStatus.PUBLISHED)}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.PUBLISHED ? 'bg-white text-emerald-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.PUBLISHED ? 'bg-white dark:bg-stone-700 text-emerald-600 dark:text-emerald-400 shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'}`}
           >
             Nashr qilingan
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(RecipeStatus.DRAFT)}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.DRAFT ? 'bg-white text-amber-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.DRAFT ? 'bg-white dark:bg-stone-700 text-amber-600 dark:text-amber-400 shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'}`}
           >
             Qoralamalar
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(RecipeStatus.ARCHIVED)}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.ARCHIVED ? 'bg-white text-stone-600 shadow-xs' : 'text-stone-500 hover:text-stone-700'}`}
+            className={`px-3 py-1.5 rounded-lg transition-all duration-200 ${statusFilter === RecipeStatus.ARCHIVED ? 'bg-white dark:bg-stone-700 text-stone-600 dark:text-stone-200 shadow-xs' : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'}`}
           >
             Arxivlangan
           </button>
@@ -224,12 +224,12 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
             placeholder="Nomi bo'yicha qidirish..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 pr-4 py-1.5 rounded-xl border border-stone-200 text-xs outline-none w-full sm:w-64 focus:ring-2 focus:ring-sage-600 transition"
+            className="pl-9 pr-4 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white placeholder:text-stone-400 text-xs outline-none w-full sm:w-64 focus:ring-2 focus:ring-sage-600 transition"
           />
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 overflow-hidden shadow-xs">
         {isInitialLoading ? (
           <div className="py-16 text-center text-stone-400">
             <RefreshCw className="w-6 h-6 animate-spin mx-auto text-sage-700 mb-2" />
@@ -247,7 +247,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
             }`}
           >
             <table className="w-full text-left text-xs table-fixed">
-              <thead className="bg-stone-50 border-b border-stone-200 text-stone-500 font-semibold uppercase tracking-wider">
+              <thead className="bg-stone-50 dark:bg-stone-800/80 border-b border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3 w-[34%]">Taom nomi (O'zbek / English)</th>
                   <th className="px-4 py-3 w-[14%]">Oshxona</th>
@@ -256,7 +256,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                   <th className="px-4 py-3 w-[25%] text-right">Amallar</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
                 {recipes.map((r) => {
                   const isUpdating = updatingIds.has(r.id);
                   const isExiting = exitingIds.has(r.id);
@@ -268,32 +268,32 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                       onClick={() => setSelectedRecipe(r)}
                       className={`cursor-pointer transition-all duration-300 ${
                         isExiting
-                          ? 'opacity-0 translate-x-2 pointer-events-none bg-emerald-50/40'
+                          ? 'opacity-0 translate-x-2 pointer-events-none bg-emerald-50/40 dark:bg-emerald-950/30'
                           : isHighlighted
-                          ? 'bg-emerald-50/60'
-                          : 'hover:bg-stone-50/80'
+                          ? 'bg-emerald-50/60 dark:bg-emerald-950/40'
+                          : 'hover:bg-stone-50/80 dark:hover:bg-stone-800/40'
                       }`}
                     >
                       <td className="px-4 py-3">
-                        <p className="font-bold text-stone-900 truncate">{r.titleUz}</p>
+                        <p className="font-bold text-stone-900 dark:text-white truncate">{r.titleUz}</p>
                         <p className="text-[11px] text-stone-400 truncate">{r.titleEn}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-medium inline-block">
+                        <span className="px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium inline-block">
                           {r.cuisine}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-medium text-stone-600 whitespace-nowrap">
+                      <td className="px-4 py-3 font-medium text-stone-600 dark:text-stone-300 whitespace-nowrap">
                         {r.totalTimeMinutes} daqiqa
                       </td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold transition-colors duration-300 ${
                             r.status === 'PUBLISHED'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                               : r.status === 'DRAFT'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-stone-200 text-stone-700'
+                              ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                              : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                           }`}
                         >
                           {STATUS_LABELS[r.status] || r.status}
@@ -307,7 +307,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedRecipe(r)}
-                            className="px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 font-semibold text-[11px] transition"
+                            className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-[11px] transition"
                           >
                             Ko'rish
                           </button>
@@ -330,7 +330,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                               type="button"
                               disabled={isUpdating || isExiting}
                               onClick={() => handleStatusChange(r, RecipeStatus.ARCHIVED)}
-                              className="inline-flex items-center justify-center gap-1 min-w-[70px] px-2.5 py-1 rounded-lg border border-stone-200 hover:bg-stone-100 disabled:opacity-60 text-stone-600 font-semibold text-[11px] transition"
+                              className="inline-flex items-center justify-center gap-1 min-w-[70px] px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-60 text-stone-600 dark:text-stone-300 font-semibold text-[11px] transition"
                             >
                               {isUpdating ? (
                                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -357,7 +357,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
           onClick={() => setSelectedRecipe(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-stone-200 space-y-5"
+            className="bg-white dark:bg-stone-900 rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -366,19 +366,19 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors duration-300 ${
                       selectedRecipe.status === 'PUBLISHED'
-                        ? 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                         : selectedRecipe.status === 'DRAFT'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-stone-200 text-stone-700'
+                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                        : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                     }`}
                   >
                     {STATUS_LABELS[selectedRecipe.status] || selectedRecipe.status}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] font-semibold">
+                  <span className="px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-[10px] font-semibold">
                     {selectedRecipe.cuisine}
                   </span>
                 </div>
-                <h2 className="text-lg font-bold text-stone-900">{selectedRecipe.titleUz}</h2>
+                <h2 className="text-lg font-bold text-stone-900 dark:text-white">{selectedRecipe.titleUz}</h2>
                 <p className="text-xs text-stone-400">
                   {selectedRecipe.titleRu} • {selectedRecipe.titleEn}
                 </p>
@@ -386,44 +386,44 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedRecipe(null)}
-                className="p-1.5 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition"
+                className="p-1.5 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {selectedRecipe.descriptionUz && (
-              <p className="text-xs text-stone-600 leading-relaxed bg-stone-50 p-3.5 rounded-2xl border border-stone-100">
+              <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed bg-stone-50 dark:bg-stone-800/60 p-3.5 rounded-2xl border border-stone-100 dark:border-stone-800">
                 {selectedRecipe.descriptionUz}
               </p>
             )}
 
             <div className="grid grid-cols-3 gap-3 text-xs">
-              <div className="p-3 rounded-2xl border border-stone-200 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-sage-700 shrink-0" />
+              <div className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-sage-700 dark:text-sage-400 shrink-0" />
                 <div>
-                  <p className="text-[11px] text-stone-500">Umumiy vaqt</p>
-                  <p className="font-bold text-stone-900">{selectedRecipe.totalTimeMinutes} daq</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Umumiy vaqt</p>
+                  <p className="font-bold text-stone-900 dark:text-white">{selectedRecipe.totalTimeMinutes} daq</p>
                 </div>
               </div>
-              <div className="p-3 rounded-2xl border border-stone-200 flex items-center gap-2">
-                <Users className="w-4 h-4 text-sage-700 shrink-0" />
+              <div className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 flex items-center gap-2">
+                <Users className="w-4 h-4 text-sage-700 dark:text-sage-400 shrink-0" />
                 <div>
-                  <p className="text-[11px] text-stone-500">Porsiya</p>
-                  <p className="font-bold text-stone-900">{selectedRecipe.baseServings} kishi</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Porsiya</p>
+                  <p className="font-bold text-stone-900 dark:text-white">{selectedRecipe.baseServings} kishi</p>
                 </div>
               </div>
-              <div className="p-3 rounded-2xl border border-stone-200 flex items-center gap-2">
-                <ChefHat className="w-4 h-4 text-sage-700 shrink-0" />
+              <div className="p-3 rounded-2xl border border-stone-200 dark:border-stone-800 flex items-center gap-2">
+                <ChefHat className="w-4 h-4 text-sage-700 dark:text-sage-400 shrink-0" />
                 <div>
-                  <p className="text-[11px] text-stone-500">Qiyinlik</p>
-                  <p className="font-bold text-stone-900">{selectedRecipe.difficulty}</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Qiyinlik</p>
+                  <p className="font-bold text-stone-900 dark:text-white">{selectedRecipe.difficulty}</p>
                 </div>
               </div>
             </div>
 
             <div>
-              <h3 className="text-xs font-bold text-stone-800 mb-2">
+              <h3 className="text-xs font-bold text-stone-800 dark:text-stone-200 mb-2">
                 Masalliqlar ({selectedRecipe.ingredients?.length || 0})
               </h3>
               {selectedRecipe.ingredients?.length > 0 ? (
@@ -431,7 +431,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                   {selectedRecipe.ingredients.map((item: any) => (
                     <span
                       key={item.id}
-                      className="px-2.5 py-1 rounded-xl bg-stone-100 text-stone-700 text-[11px] font-medium"
+                      className="px-2.5 py-1 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 text-[11px] font-medium"
                     >
                       {item.ingredient?.nameUz || item.ingredientId}
                       {item.amountDisplay ? ` — ${item.amountDisplay} ${item.unit || ''}` : ''}
@@ -444,17 +444,17 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
             </div>
 
             <div>
-              <h3 className="text-xs font-bold text-stone-800 mb-2">
+              <h3 className="text-xs font-bold text-stone-800 dark:text-stone-200 mb-2">
                 Tayyorlash bosqichlari ({selectedRecipe.steps?.length || 0})
               </h3>
               {selectedRecipe.steps?.length > 0 ? (
-                <ol className="space-y-2 text-xs text-stone-700">
+                <ol className="space-y-2 text-xs text-stone-700 dark:text-stone-300">
                   {[...selectedRecipe.steps]
                     .sort((a: any, b: any) => a.stepNumber - b.stepNumber)
                     .map((step: any) => (
                       <li
                         key={step.id}
-                        className="p-2.5 rounded-xl bg-stone-50 border border-stone-100 flex gap-2.5"
+                        className="p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-100 dark:border-stone-800 flex gap-2.5"
                       >
                         <span className="w-5 h-5 rounded-full bg-sage-700 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                           {step.stepNumber}
@@ -468,7 +468,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-stone-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
               {selectedRecipe.status !== 'PUBLISHED' && (
                 <button
                   type="button"
@@ -487,7 +487,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                   type="button"
                   disabled={updatingIds.has(selectedRecipe.id)}
                   onClick={() => handleStatusChange(selectedRecipe, RecipeStatus.ARCHIVED)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 hover:bg-stone-100 disabled:opacity-50 text-stone-700 font-semibold text-xs transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-50 text-stone-700 dark:text-stone-200 font-semibold text-xs transition"
                 >
                   {updatingIds.has(selectedRecipe.id) && (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -498,7 +498,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedRecipe(null)}
-                className="px-4 py-2 rounded-xl border border-stone-300 font-semibold text-xs text-stone-700 hover:bg-stone-50 transition"
+                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-semibold text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
               >
                 Yopish
               </button>
@@ -509,7 +509,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
 
       {/* Smooth Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-auto">
           <div
             className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs font-semibold ${
               toast.type === 'success'

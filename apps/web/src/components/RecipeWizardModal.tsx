@@ -1,5 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { X, Plus, Trash2, CheckCircle2, ChevronRight, ChevronLeft, Save } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  X,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  ChevronRight,
+  ChevronLeft,
+  Save,
+  Upload,
+  Link2,
+  Loader2,
+  Image as ImageIcon,
+} from 'lucide-react';
 import {
   Difficulty,
   Locale,
@@ -34,6 +46,40 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
   const [servings, setServings] = useState<number>(initialRecipe?.servings || 4);
   const [difficulty, setDifficulty] = useState<Difficulty>(initialRecipe?.difficulty || Difficulty.MEDIUM);
   const [imageUrl, setImageUrl] = useState(initialRecipe?.imageUrl || '');
+  const [imageMode, setImageMode] = useState<'upload' | 'url'>('upload');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleImageFileSelect = async (file: File | undefined | null) => {
+    if (!file) return;
+    setUploadError(null);
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadError('Faqat JPG, PNG, WEBP yoki GIF formatdagi rasm yuklang');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('Rasm hajmi 5 MB dan oshmasligi kerak');
+      return;
+    }
+
+    try {
+      setUploadingImage(true);
+      const uploaded = await api.uploadImage(file);
+      setImageUrl(uploaded.url);
+    } catch (err: any) {
+      setUploadError(err.message || 'Rasmni yuklashda xatolik yuz berdi');
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const [ingredients, setIngredients] = useState<
     { name: string; amount: string; unit: string; displayOrder: number }[]
@@ -54,14 +100,139 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
   const [autoSaveStatus, setAutoSaveStatus] = useState<string>('Saqlangan');
   const [savedId, setSavedId] = useState<string | null>(initialRecipe?.id || null);
   const [revision, setRevision] = useState<number>(initialRecipe?.revision || 1);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  // Debounced Autosave Effect
+  const storageKey = `rf_private_recipe_draft:${initialRecipe?.id || 'new'}`;
+  const isFirstRenderRef = useRef(true);
+
+  interface LocalDraftSnapshot {
+    title: string;
+    description: string;
+    prepTime: number;
+    cookTime: number;
+    servings: number;
+    difficulty: Difficulty;
+    imageUrl: string;
+    ingredients: { name: string; amount: string; unit: string; displayOrder: number }[];
+    steps: { stepNumber: number; instruction: string; durationMinutes?: number | null }[];
+    currentStage: number;
+    savedId: string | null;
+    revision: number;
+    updatedAt: number;
+  }
+
+  const [recoverableDraft, setRecoverableDraft] = useState<LocalDraftSnapshot | null>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as LocalDraftSnapshot;
+      const hasContent =
+        Boolean(parsed.title?.trim()) ||
+        Boolean(parsed.description?.trim()) ||
+        Boolean(parsed.imageUrl?.trim()) ||
+        Boolean(parsed.ingredients?.some((i) => i.name.trim())) ||
+        Boolean(parsed.steps?.some((s) => s.instruction.trim()));
+      if (!hasContent) return null;
+      if (initialRecipe?.updatedAt) {
+        const serverTs = new Date(initialRecipe.updatedAt).getTime();
+        if (!Number.isNaN(serverTs) && parsed.updatedAt <= serverTs) {
+          return null;
+        }
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  });
+
+  const clearLocalDraft = () => {
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {}
+  };
+
+  const handleRestoreDraft = () => {
+    if (!recoverableDraft) return;
+    setTitle(recoverableDraft.title || '');
+    setDescription(recoverableDraft.description || '');
+    setPrepTime(recoverableDraft.prepTime || 15);
+    setCookTime(recoverableDraft.cookTime || 30);
+    setServings(recoverableDraft.servings || 4);
+    setDifficulty(recoverableDraft.difficulty || Difficulty.MEDIUM);
+    setImageUrl(recoverableDraft.imageUrl || '');
+    if (recoverableDraft.ingredients?.length) {
+      setIngredients(recoverableDraft.ingredients);
+    }
+    if (recoverableDraft.steps?.length) {
+      setSteps(recoverableDraft.steps);
+    }
+    if (recoverableDraft.currentStage >= 1 && recoverableDraft.currentStage <= 5) {
+      setCurrentStage(recoverableDraft.currentStage);
+    }
+    if (recoverableDraft.savedId && !savedId) {
+      setSavedId(recoverableDraft.savedId);
+    }
+    if (recoverableDraft.revision) {
+      setRevision(recoverableDraft.revision);
+    }
+    setRecoverableDraft(null);
+    setAutoSaveStatus('Lokal nusxadan tiklandi');
+  };
+
+  const handleDismissDraft = () => {
+    clearLocalDraft();
+    setRecoverableDraft(null);
+  };
+
+  // Instant Local Backup + Debounced Server Autosave Effect
   useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+
+    const hasContent =
+      Boolean(title.trim()) ||
+      Boolean(description.trim()) ||
+      Boolean(imageUrl.trim()) ||
+      ingredients.some((i) => i.name.trim().length > 0) ||
+      steps.some((s) => s.instruction.trim().length > 0);
+
+    if (!hasContent) {
+      clearLocalDraft();
+      setHasUnsavedChanges(false);
+      return;
+    }
+
+    // 1. Immediately save to localStorage so accidental refresh never loses work
+    const snapshot: LocalDraftSnapshot = {
+      title,
+      description,
+      prepTime,
+      cookTime,
+      servings,
+      difficulty,
+      imageUrl,
+      ingredients,
+      steps,
+      currentStage,
+      savedId,
+      revision,
+      updatedAt: Date.now(),
+    };
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(snapshot));
+    } catch {}
+
+    setHasUnsavedChanges(true);
+    setAutoSaveStatus(title.trim() ? 'Lokal saqlandi...' : 'Lokal saqlandi ✓');
+
+    // 2. Debounced server sync (requires title)
     if (!title.trim()) return;
 
     const timeout = setTimeout(async () => {
       try {
-        setAutoSaveStatus('Saqlanmoqda...');
+        setAutoSaveStatus('Serverga saqlanmoqda...');
         const payload: PrivateRecipeInputDto = {
           title,
           description,
@@ -84,14 +255,28 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
           setSavedId(res.id);
           setRevision(res.revision);
         }
+        clearLocalDraft();
+        setHasUnsavedChanges(false);
         setAutoSaveStatus('Avtomatik saqlandi ✓');
       } catch (err: any) {
-        setAutoSaveStatus('Xatolik');
+        setAutoSaveStatus('Lokal saqlandi (serverga ulanmadi)');
       }
     }, 1500);
 
     return () => clearTimeout(timeout);
-  }, [title, description, prepTime, cookTime, servings, difficulty, imageUrl, ingredients, steps]);
+  }, [title, description, prepTime, cookTime, servings, difficulty, imageUrl, ingredients, steps, currentStage]);
+
+  // Warn before accidental browser refresh / tab close when unsaved changes exist
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!hasUnsavedChanges && !uploadingImage) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges, uploadingImage]);
 
   const addIngredientRow = () => {
     setIngredients([
@@ -141,6 +326,8 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
       await api.createMyRecipe(payload);
     }
 
+    clearLocalDraft();
+    setHasUnsavedChanges(false);
     onSaved();
     onClose();
   };
@@ -158,7 +345,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
               <span className="text-xs text-stone-500">
                 Bosqich {currentStage} / 5
               </span>
-              <span className="text-[11px] font-medium text-sage-600 bg-sage-50 px-2 py-0.5 rounded">
+              <span className="text-[11px] font-medium text-sage-600 dark:text-sage-400 bg-sage-50 dark:bg-sage-950/50 px-2 py-0.5 rounded">
                 {autoSaveStatus}
               </span>
             </div>
@@ -174,6 +361,36 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
 
         {/* Wizard Step Content */}
         <div className="p-6 max-h-[70vh] overflow-y-auto">
+          {recoverableDraft && (
+            <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                  Avvalgi tugallanmagan o'zgarishlar topildi
+                </p>
+                <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
+                  {recoverableDraft.title ? `"${recoverableDraft.title}" — ` : ''}
+                  {recoverableDraft.currentStage}-bosqichda to'xtagan edingiz.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleRestoreDraft}
+                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition"
+                >
+                  Tiklash
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDismissDraft}
+                  className="px-2.5 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40 transition"
+                >
+                  Bekor qilish
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Stage 1: Basic Info */}
           {currentStage === 1 && (
             <div className="space-y-4">
@@ -376,25 +593,137 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
           {/* Stage 4: Media & Additional */}
           {currentStage === 4 && (
             <div className="space-y-4">
-              <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
-                4. Rasm va Qo'shimcha ma'lumotlar
-              </h3>
-              <div>
-                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                  Taom rasmi (URL havola)
-                </label>
-                <input
-                  type="text"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-sm outline-none"
-                />
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
+                  4. Rasm va Qo'shimcha ma'lumotlar
+                </h3>
+                <span className="text-[11px] text-stone-400">Ixtiyoriy</span>
               </div>
 
+              {/* Mode switcher: Device upload vs URL */}
+              <div className="inline-flex items-center bg-stone-100 dark:bg-stone-800 p-1 rounded-xl text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImageMode('upload');
+                    setUploadError(null);
+                  }}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+                    imageMode === 'upload'
+                      ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+                  }`}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Qurilmadan yuklash</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImageMode('url');
+                    setUploadError(null);
+                  }}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+                    imageMode === 'url'
+                      ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs'
+                      : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+                  }`}
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>URL havola</span>
+                </button>
+              </div>
+
+              {imageMode === 'upload' ? (
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={(e) => handleImageFileSelect(e.target.files?.[0])}
+                    className="hidden"
+                  />
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => !uploadingImage && fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' || e.key === ' ') && !uploadingImage) {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                      const file = e.dataTransfer.files?.[0];
+                      handleImageFileSelect(file);
+                    }}
+                    className={`w-full rounded-2xl border-2 border-dashed p-6 text-center transition cursor-pointer ${
+                      isDragging
+                        ? 'border-sage-600 bg-sage-50/70 dark:bg-sage-900/20'
+                        : 'border-stone-300 dark:border-stone-700 hover:border-sage-500 bg-stone-50/60 dark:bg-stone-800/40'
+                    }`}
+                  >
+                    {uploadingImage ? (
+                      <div className="flex flex-col items-center gap-2 py-2">
+                        <Loader2 className="w-7 h-7 text-sage-700 animate-spin" />
+                        <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                          Rasm yuklanmoqda...
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-1.5">
+                        <div className="w-11 h-11 rounded-full bg-sage-100 dark:bg-sage-900/40 flex items-center justify-center text-sage-700 dark:text-sage-400 mb-1">
+                          <ImageIcon className="w-5 h-5" />
+                        </div>
+                        <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+                          Rasmni shu yerga tashlang yoki tanlang
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                          JPG, PNG, WEBP, GIF — maksimal 5 MB
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
+                    Taom rasmi (URL havola)
+                  </label>
+                  <input
+                    type="text"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://images.unsplash.com/..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-sm outline-none"
+                  />
+                </div>
+              )}
+
+              {uploadError && (
+                <p className="text-xs font-medium text-culinary-terracotta bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-xl px-3 py-2">
+                  {uploadError}
+                </p>
+              )}
+
               {imageUrl && (
-                <div className="w-full h-40 rounded-2xl overflow-hidden border border-stone-200">
-                  <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                <div className="relative w-full h-48 rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800">
+                  <img src={imageUrl} alt="Taom rasmi" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-900/75 hover:bg-stone-900 text-white text-xs font-semibold shadow-sm transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>O'chirish</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -408,6 +737,11 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
               </h3>
 
               <div className="p-4 bg-cream-50 dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700">
+                {imageUrl && (
+                  <div className="w-full h-40 rounded-xl overflow-hidden mb-3 border border-stone-200 dark:border-stone-700">
+                    <img src={imageUrl} alt={title || 'Taom rasmi'} className="w-full h-full object-cover" />
+                  </div>
+                )}
                 <h4 className="font-bold text-base text-stone-900 dark:text-white mb-1">
                   {title || 'Nomsiz taom'}
                 </h4>
@@ -454,7 +788,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
           <button
             onClick={() => setCurrentStage(Math.max(1, currentStage - 1))}
             disabled={currentStage === 1}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 text-xs font-semibold disabled:opacity-30"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-600 text-xs font-semibold disabled:opacity-30"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Ortga</span>

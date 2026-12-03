@@ -78,7 +78,7 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
       <div className="flex items-center justify-between">
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-50 transition"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Ortga</span>
@@ -87,25 +87,25 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={handleShare}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-medium text-stone-600 hover:text-stone-900 transition"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-stone-800 transition"
           >
-            {copySuccess ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
+            {copySuccess ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Share2 className="w-4 h-4" />}
             <span>{copySuccess ? 'Nusxalandi!' : t('shareRecipe')}</span>
           </button>
 
           <button
             onClick={() => onToggleFavorite(recipe.id)}
-            className="p-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 transition"
+            className="p-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
             aria-label="Favorite"
           >
             <Heart
-              className={`w-4 h-4 ${recipe.isFavorited ? 'fill-culinary-terracotta text-culinary-terracotta' : 'text-stone-600'}`}
+              className={`w-4 h-4 transition-transform duration-150 ${recipe.isFavorited ? 'fill-rose-500 text-rose-500 scale-110' : 'text-stone-600 dark:text-stone-300'}`}
             />
           </button>
 
           <button
             onClick={onOpenReportModal}
-            className="p-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 text-stone-400 hover:text-culinary-amber transition"
+            className="p-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-400 hover:text-culinary-amber transition"
             title={t('reportIssue')}
           >
             <AlertTriangle className="w-4 h-4" />
@@ -256,7 +256,7 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
                       className={`w-6 h-6 ${
                         recipe.userRating && recipe.userRating >= star
                           ? 'fill-culinary-amber text-culinary-amber'
-                          : 'text-stone-300 hover:text-culinary-amber'
+                          : 'text-stone-300 dark:text-stone-600 hover:text-culinary-amber'
                       }`}
                     />
                   </button>

@@ -60,7 +60,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({ onClose }) => 
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Masalan: Rayhon yoki Zarchava"
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-xs outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 placeholder:text-stone-400 text-xs outline-none"
               />
             </div>
 
@@ -73,7 +73,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({ onClose }) => 
                 value={categoryGuess}
                 onChange={(e) => setCategoryGuess(e.target.value)}
                 placeholder="Ziravorlar, Sabzavotlar..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-xs outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 placeholder:text-stone-400 text-xs outline-none"
               />
             </div>
 
@@ -86,7 +86,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({ onClose }) => 
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ushbu masalliq qanday taomlarda ishlatiladi?"
                 rows={2}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-xs outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 placeholder:text-stone-400 text-xs outline-none"
               />
             </div>
 

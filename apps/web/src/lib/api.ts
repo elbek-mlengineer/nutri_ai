@@ -172,6 +172,13 @@ class ApiClient {
     return this.request<RecipeCardDto[]>('/recipes?limit=8');
   }
 
+  async searchRecipesByName(q: string, limit = 24): Promise<RecipeCardDto[]> {
+    const params = new URLSearchParams();
+    if (q.trim()) params.set('q', q.trim());
+    params.set('limit', String(limit));
+    return this.request<RecipeCardDto[]>(`/recipes?${params.toString()}`);
+  }
+
   async getRecipe(slugOrId: string, servings?: number): Promise<RecipeDetailDto> {
     const url = servings ? `/recipes/${slugOrId}?servings=${servings}` : `/recipes/${slugOrId}`;
     return this.request<RecipeDetailDto>(url);
@@ -257,6 +264,41 @@ class ApiClient {
 
   async deleteMyRecipe(id: string): Promise<void> {
     return this.request(`/my-recipes/${id}`, { method: 'DELETE' });
+  }
+
+  // Uploads
+  async uploadImage(
+    file: File,
+  ): Promise<{ url: string; filename: string; size: number; mimeType: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const headers = new Headers();
+    if (this.token) {
+      headers.set('Authorization', `Bearer ${this.token}`);
+    }
+
+    const res = await fetch(`${API_BASE}/uploads/image`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: formData,
+    });
+
+    if (!res.ok) {
+      let errorMsg = `HTTP Error ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (Array.isArray(errJson.message)) {
+          errorMsg = errJson.message.join(', ');
+        } else if (errJson.message) {
+          errorMsg = errJson.message;
+        }
+      } catch {}
+      throw new Error(errorMsg);
+    }
+
+    return res.json();
   }
 
   // Feedback & Reports

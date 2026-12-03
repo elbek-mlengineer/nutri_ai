@@ -106,7 +106,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       hint: "Barcha retseptlarni ko'rish",
       value: metrics.totalRecipes,
       icon: BookOpen,
-      color: 'text-blue-600 bg-blue-50',
+      color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50',
       target: { section: 'recipes', recipeStatus: 'ALL' },
     },
     {
@@ -115,7 +115,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       hint: "Nashr qilinganlarni ko'rish",
       value: metrics.publishedRecipes,
       icon: CheckCircle,
-      color: 'text-emerald-600 bg-emerald-50',
+      color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
       target: { section: 'recipes', recipeStatus: RecipeStatus.PUBLISHED },
     },
     {
@@ -124,7 +124,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       hint: "Qoralamalarni ko'rish",
       value: metrics.draftRecipes,
       icon: FileText,
-      color: 'text-amber-600 bg-amber-50',
+      color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
       target: { section: 'recipes', recipeStatus: RecipeStatus.DRAFT },
     },
     {
@@ -133,7 +133,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       hint: "Masalliqlar ro'yxati",
       value: metrics.totalIngredients,
       icon: Layers,
-      color: 'text-purple-600 bg-purple-50',
+      color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50',
       target: { section: 'ingredients' },
     },
     {
@@ -142,7 +142,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       hint: 'Moderatsiya navbati',
       value: metrics.pendingSuggestions,
       icon: Sparkles,
-      color: 'text-culinary-amber bg-amber-50',
+      color: 'text-culinary-amber bg-amber-50 dark:bg-amber-950/50',
       target: { section: 'suggestions', suggestionStatus: SuggestionStatus.PENDING },
     },
     {
@@ -151,7 +151,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       hint: "Xato xabarlarini ko'rish",
       value: metrics.pendingReports,
       icon: AlertTriangle,
-      color: 'text-red-600 bg-red-50',
+      color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50',
       target: { section: 'reports', reportStatus: ErrorReportStatus.PENDING },
     },
     {
@@ -160,7 +160,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       hint: "Foydalanuvchilar ro'yxati",
       value: metrics.totalUsers,
       icon: Users,
-      color: 'text-sage-700 bg-sage-50',
+      color: 'text-sage-700 dark:text-sage-400 bg-sage-50 dark:bg-sage-950/50',
       target: { section: 'users', userStatus: 'ACTIVE' },
     },
   ];
@@ -169,10 +169,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-stone-900">
+          <h1 className="text-xl md:text-2xl font-bold text-stone-900 dark:text-white">
             Tizim Ko'rsatkichlari (Dashboard)
           </h1>
-          <p className="text-xs text-stone-500 mt-0.5">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
             PostgreSQL ma'lumotlar bazasining real vaqt ko'rsatkichlari — bo'limga o'tish uchun kartochkani bosing
           </p>
         </div>
@@ -181,7 +181,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
           type="button"
           onClick={fetchMetrics}
           disabled={isLoading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 transition disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Yangilash</span>
@@ -197,31 +197,31 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
               type="button"
               onClick={() => onNavigate(c.target)}
               title={c.hint}
-              className="group bg-white p-5 rounded-2xl border border-stone-200 hover:border-sage-600/60 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-4 text-left w-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-sage-600"
+              className="group bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 hover:border-sage-600/60 dark:hover:border-sage-500/60 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-4 text-left w-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-sage-600"
             >
               <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${c.color}`}>
                 <Icon className="w-6 h-6" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-xs font-medium text-stone-500 block truncate">
+                <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block truncate">
                   {c.label}
                 </span>
-                <span className="text-2xl font-extrabold text-stone-900 block leading-tight mt-0.5">
+                <span className="text-2xl font-extrabold text-stone-900 dark:text-white block leading-tight mt-0.5">
                   {c.value}
                 </span>
-                <span className="text-[11px] text-sage-700 font-medium opacity-0 group-hover:opacity-100 transition-opacity block mt-0.5 truncate">
+                <span className="text-[11px] text-sage-700 dark:text-sage-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity block mt-0.5 truncate">
                   {c.hint}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-stone-300 group-hover:text-sage-700 group-hover:translate-x-0.5 transition-all shrink-0" />
+              <ChevronRight className="w-4 h-4 text-stone-300 dark:text-stone-600 group-hover:text-sage-700 dark:group-hover:text-sage-400 group-hover:translate-x-0.5 transition-all shrink-0" />
             </button>
           );
         })}
       </div>
 
-      <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs">
-        <h2 className="text-sm font-bold text-stone-900 mb-2">Tizim holati</h2>
-        <p className="text-xs text-stone-600 leading-relaxed">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl p-6 border border-stone-200 dark:border-stone-800 shadow-xs">
+        <h2 className="text-sm font-bold text-stone-900 dark:text-white mb-2">Tizim holati</h2>
+        <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
           Recipe Finder API operatsion holatda. Barcha kanonik taksonomiya, retsept qoralamalari, foydalanuvchilar boshqaruvi va moderatsiya navbatlari to'liq integratsiya qilingan.
         </p>
       </div>

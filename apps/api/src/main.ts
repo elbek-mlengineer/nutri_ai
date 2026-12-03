@@ -3,7 +3,8 @@ import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
-import { json, urlencoded } from 'express';
+import express, { json, urlencoded } from 'express';
+import { UPLOADS_ROOT_DIR } from './upload/upload.service.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -11,6 +12,9 @@ async function bootstrap() {
   // Allow larger dataset import payloads (default Express limit is 100kb)
   app.use(json({ limit: '10mb' }));
   app.use(urlencoded({ extended: true, limit: '10mb' }));
+
+  // Serve locally uploaded images (e.g. /uploads/recipes/<uuid>.jpg)
+  app.use('/uploads', express.static(UPLOADS_ROOT_DIR));
 
   // Global prefix
   app.setGlobalPrefix('api/v1');

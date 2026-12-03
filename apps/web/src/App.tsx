@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   CuisineType,
   Difficulty,
@@ -10,9 +10,16 @@ import {
   RecipeCardDto,
   RecipeDetailDto,
   SortOption,
+  Theme,
   UserDto,
 } from '@recipe-finder/contracts';
 import { api } from './lib/api.js';
+import {
+  applyThemeToDocument,
+  getStoredTheme,
+  resolveIsDark,
+  saveTheme,
+} from './lib/theme.js';
 import { Navigation } from './components/Navigation.js';
 import { Header } from './components/Header.js';
 import { HomePage } from './pages/HomePage.js';
@@ -32,6 +39,8 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'home' | 'search' | 'my-recipes' | 'favorites' | 'profile'>('home');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
   const [locale, setLocale] = useState<Locale>(Locale.UZ);
+  const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
+  const [isDark, setIsDark] = useState<boolean>(() => resolveIsDark(getStoredTheme()));
 
   // User & Auth State
   const [currentUser, setCurrentUser] = useState<UserDto | null>(null);
@@ -77,6 +86,53 @@ export const App: React.FC = () => {
   const [showSuggestionModal, setShowSuggestionModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
 
+  // Apply theme to document and listen to OS theme changes in SYSTEM mode
+  const isInitialThemeMount = useRef(true);
+  useEffect(() => {
+    const animate = !isInitialThemeMount.current;
+    isInitialThemeMount.current = false;
+
+    setIsDark(applyThemeToDocument(theme, { animate }));
+    saveTheme(theme);
+
+    if (theme !== Theme.SYSTEM || typeof window === 'undefined' || !window.matchMedia) {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => {
+      setIsDark(applyThemeToDocument(Theme.SYSTEM, { animate: true }));
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, [theme]);
+
+  const handleChangeTheme = (nextTheme: Theme) => {
+    setTheme(nextTheme);
+    if (currentUser) {
+      api.updatePreferences({ theme: nextTheme }).catch(() => {});
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              preferences: {
+                language: prev.preferences?.language ?? locale,
+                theme: nextTheme,
+                historyEnabled: prev.preferences?.historyEnabled ?? true,
+                notifySuggestions: prev.preferences?.notifySuggestions ?? true,
+                notifyReports: prev.preferences?.notifyReports ?? true,
+                notifySecurity: prev.preferences?.notifySecurity ?? true,
+              },
+            }
+          : prev,
+      );
+    }
+  };
+
+  const handleToggleDarkMode = () => {
+    handleChangeTheme(isDark ? Theme.LIGHT : Theme.DARK);
+  };
+
   // Initial load
   useEffect(() => {
     loadInitialData();
@@ -91,6 +147,9 @@ export const App: React.FC = () => {
           setCurrentUser(me);
           if (me.preferences?.language) {
             setLocale(me.preferences.language as Locale);
+          }
+          if (me.preferences?.theme) {
+            setTheme(me.preferences.theme as Theme);
           }
           loadUserPersonalData();
         } catch {
@@ -220,25 +279,68 @@ export const App: React.FC = () => {
     }
   };
 
-  // Favorite Toggle
+  // Derive favorite lookup set so every card across Home, Search, and Detail stays in sync
+  const favoriteIdSet = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
+
+  const featuredRecipesWithFav = useMemo(
+    () => featuredRecipes.map((r) => ({ ...r, isFavorited: favoriteIdSet.has(r.id) })),
+    [featuredRecipes, favoriteIdSet],
+  );
+
+  const fullMatchesWithFav = useMemo(
+    () => fullMatches.map((r) => ({ ...r, isFavorited: favoriteIdSet.has(r.id) })),
+    [fullMatches, favoriteIdSet],
+  );
+
+  const partialMatchesWithFav = useMemo(
+    () => partialMatches.map((r) => ({ ...r, isFavorited: favoriteIdSet.has(r.id) })),
+    [partialMatches, favoriteIdSet],
+  );
+
+  // Favorite Toggle (optimistic update + backend sync)
   const handleToggleFavorite = async (recipeId: string) => {
     if (!currentUser) {
       handleLoginMock();
       return;
     }
-    const isFav = favorites.some((f) => f.id === recipeId);
+
+    const isFav = favoriteIdSet.has(recipeId);
+    const previousFavorites = favorites;
+
+    // Optimistic UI update so the heart changes immediately
     if (isFav) {
-      await api.removeFavorite(recipeId);
       setFavorites((prev) => prev.filter((f) => f.id !== recipeId));
     } else {
-      await api.addFavorite(recipeId);
-      const updated = await api.getFavorites();
-      setFavorites(updated);
+      const existingCard =
+        featuredRecipes.find((r) => r.id === recipeId) ||
+        fullMatches.find((r) => r.id === recipeId) ||
+        partialMatches.find((r) => r.id === recipeId);
+      if (existingCard) {
+        setFavorites((prev) => [{ ...existingCard, isFavorited: true }, ...prev]);
+      } else {
+        setFavorites((prev) => [{ id: recipeId } as RecipeCardDto, ...prev]);
+      }
     }
 
-    // Update in-place in current recipe detail if open
     if (currentRecipeDetail && currentRecipeDetail.id === recipeId) {
       setCurrentRecipeDetail({ ...currentRecipeDetail, isFavorited: !isFav });
+    }
+
+    try {
+      if (isFav) {
+        await api.removeFavorite(recipeId);
+      } else {
+        await api.addFavorite(recipeId);
+        const updated = await api.getFavorites();
+        setFavorites(updated);
+      }
+    } catch (err) {
+      // Rollback on error
+      setFavorites(previousFavorites);
+      if (currentRecipeDetail && currentRecipeDetail.id === recipeId) {
+        setCurrentRecipeDetail({ ...currentRecipeDetail, isFavorited: isFav });
+      }
+      console.error('Favorite toggle error:', err);
     }
   };
 
@@ -292,6 +394,8 @@ export const App: React.FC = () => {
               api.updatePreferences({ language: newLoc });
             }
           }}
+          isDark={isDark}
+          onToggleDarkMode={handleToggleDarkMode}
           currentUser={currentUser}
           onOpenAuth={() => setShowAuthModal(true)}
           notifications={notifications}
@@ -322,7 +426,8 @@ export const App: React.FC = () => {
                   onGoToSearch={() => setActiveTab('search')}
                   onSelectRecipe={(id) => handleSelectRecipe(id)}
                   onToggleFavorite={handleToggleFavorite}
-                  recipes={featuredRecipes}
+                  recipes={featuredRecipesWithFav}
+                  favoriteIds={favoriteIdSet}
                   locale={locale}
                 />
               )}
@@ -337,8 +442,8 @@ export const App: React.FC = () => {
                   onClearAll={handleClearAllIngredients}
                   onFindRecipes={() => handleFindRecipes(1)}
                   onOpenSuggestionModal={() => setShowSuggestionModal(true)}
-                  fullMatches={fullMatches}
-                  partialMatches={partialMatches}
+                  fullMatches={fullMatchesWithFav}
+                  partialMatches={partialMatchesWithFav}
                   totalFullMatches={totalFullMatches}
                   totalPartialMatches={totalPartialMatches}
                   isLoading={isMatchingLoading}
@@ -415,7 +520,14 @@ export const App: React.FC = () => {
                   onLogout={handleLogout}
                   onUpdatePreferences={(p) => api.updatePreferences(p)}
                   locale={locale}
-                  onChangeLocale={setLocale}
+                  onChangeLocale={(newLoc) => {
+                    setLocale(newLoc);
+                    if (currentUser) {
+                      api.updatePreferences({ language: newLoc }).catch(() => {});
+                    }
+                  }}
+                  theme={theme}
+                  onChangeTheme={handleChangeTheme}
                   activeSessions={activeSessions}
                   onRevokeSession={async (sessId) => {
                     await api.revokeSession(sessId);
@@ -484,6 +596,12 @@ export const App: React.FC = () => {
           onClose={() => setShowAuthModal(false)}
           onSuccess={(user) => {
             setCurrentUser(user);
+            if (user.preferences?.theme) {
+              setTheme(user.preferences.theme as Theme);
+            }
+            if (user.preferences?.language) {
+              setLocale(user.preferences.language as Locale);
+            }
             loadUserPersonalData();
           }}
         />

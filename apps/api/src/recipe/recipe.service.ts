@@ -157,11 +157,45 @@ export class RecipeService {
     };
   }
 
-  async listPublished(cuisine?: CuisineType, limit = 12): Promise<RecipeCardDto[]> {
+  async listPublished(cuisine?: CuisineType, limit = 12, q?: string): Promise<RecipeCardDto[]> {
+    const trimmed = q?.trim();
+    const searchTerms: string[] = [];
+    if (trimmed) {
+      searchTerms.push(trimmed);
+      const lower = trimmed.toLowerCase();
+      // Common culinary synonym expansions for better Uzbek/Russian/English dish discovery
+      if (lower === 'osh' || lower.includes('osh ')) {
+        searchTerms.push('palov', 'plov', 'плов');
+      } else if (lower.includes('palov') || lower.includes('plov') || lower.includes('плов')) {
+        searchTerms.push('palov', 'plov', 'плов');
+      } else if (lower.includes('somsa') || lower.includes('samsa') || lower.includes('самса')) {
+        searchTerms.push('somsa', 'samsa', 'самса');
+      } else if (lower.includes('shorva') || lower.includes("sho'rva") || lower.includes('шурпа')) {
+        searchTerms.push("sho'rva", 'shurpa', 'шурпа');
+      }
+    }
+
+    const uniqueTerms = Array.from(new Set(searchTerms));
+
     const recipes = await this.prisma.publicRecipe.findMany({
       where: {
         status: 'PUBLISHED',
         ...(cuisine ? { cuisine } : {}),
+        ...(uniqueTerms.length > 0
+          ? {
+              OR: uniqueTerms.flatMap((term) => [
+                { titleUz: { contains: term, mode: 'insensitive' as const } },
+                { titleRu: { contains: term, mode: 'insensitive' as const } },
+                { titleEn: { contains: term, mode: 'insensitive' as const } },
+                { descriptionUz: { contains: term, mode: 'insensitive' as const } },
+                { descriptionRu: { contains: term, mode: 'insensitive' as const } },
+                { descriptionEn: { contains: term, mode: 'insensitive' as const } },
+                { slugUz: { contains: term, mode: 'insensitive' as const } },
+                { slugRu: { contains: term, mode: 'insensitive' as const } },
+                { slugEn: { contains: term, mode: 'insensitive' as const } },
+              ]),
+            }
+          : {}),
       },
       take: limit,
       orderBy: [{ averageRating: 'desc' }, { ratingCount: 'desc' }],

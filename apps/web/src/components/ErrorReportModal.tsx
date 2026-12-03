@@ -75,7 +75,7 @@ export const ErrorReportModal: React.FC<ErrorReportModalProps> = ({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ErrorReportCategory)}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-xs outline-none"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 placeholder:text-stone-400 text-xs outline-none"
               >
                 <option value={ErrorReportCategory.INGREDIENT_ISSUE}>Masalliq miqdori yoki nomida xatolik</option>
                 <option value={ErrorReportCategory.STEP_INSTRUCTION}>Tayyorlash bosqichida tushunmovchilik</option>
@@ -95,7 +95,7 @@ export const ErrorReportModal: React.FC<ErrorReportModalProps> = ({
                 placeholder="Xatolikni batafsil tasvirlab bering..."
                 rows={3}
                 required
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-xs outline-none"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 placeholder:text-stone-400 text-xs outline-none"
               />
             </div>
 

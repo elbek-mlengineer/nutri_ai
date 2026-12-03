@@ -31,8 +31,13 @@ export class RecipeController {
   async listPublished(
     @Query('cuisine') cuisine?: CuisineType,
     @Query('limit') limit?: number,
+    @Query('q') q?: string,
   ) {
-    return this.recipeService.listPublished(cuisine, limit ? Number(limit) : 12);
+    return this.recipeService.listPublished(
+      cuisine,
+      limit ? Number(limit) : q ? 24 : 12,
+      q,
+    );
   }
 
   @Get(':slugOrId')

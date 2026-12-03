@@ -248,7 +248,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setMode(mode === 'signIn' ? 'signUp' : 'signIn');
                 setError(null);
               }}
-              className="font-bold text-sage-700 hover:underline"
+              className="font-bold text-sage-700 dark:text-sage-400 hover:underline"
             >
               {mode === 'signIn' ? 'Ro‘yxatdan o‘ting' : 'Kirish'}
             </button>
