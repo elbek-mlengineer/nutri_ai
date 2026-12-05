@@ -1,6 +1,7 @@
 import {
   AuthTokensDto,
   CookingSessionDto,
+  CuisineType,
   Difficulty,
   IngredientCategoryDto,
   IngredientDto,
@@ -15,6 +16,19 @@ import {
   SignUpDto,
   SignInDto,
 } from '@recipe-finder/contracts';
+
+export interface SearchHistoryItem {
+  id: string;
+  ingredientIds: string[];
+  filters?: {
+    matchType?: 'ALL' | 'FULL' | 'PARTIAL';
+    cuisine?: 'ALL' | CuisineType;
+    maxTimeMinutes?: number;
+    difficulty?: Difficulty;
+  } | null;
+  queryText?: string | null;
+  createdAt: string;
+}
 
 const API_BASE = 'http://localhost:4000/api/v1';
 
@@ -307,6 +321,19 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify({ recipeId, category, description }),
     });
+  }
+
+  // Search History
+  async getSearchHistory(): Promise<SearchHistoryItem[]> {
+    return this.request<SearchHistoryItem[]>('/search-history');
+  }
+
+  async deleteSearchHistoryItem(id: string): Promise<void> {
+    return this.request(`/search-history/${id}`, { method: 'DELETE' });
+  }
+
+  async clearSearchHistory(): Promise<void> {
+    return this.request('/search-history', { method: 'DELETE' });
   }
 
   // Notifications

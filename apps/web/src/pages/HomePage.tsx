@@ -11,6 +11,9 @@ interface HomePageProps {
   onToggleFavorite?: (id: string) => void;
   recipes: RecipeCardDto[];
   favoriteIds?: Set<string>;
+  searchQuery: string;
+  onSearchQueryChange: (q: string) => void;
+  onDishSearchComplete?: () => void;
   locale: Locale;
 }
 
@@ -26,14 +29,16 @@ export const HomePage: React.FC<HomePageProps> = ({
   onToggleFavorite,
   recipes,
   favoriteIds,
+  searchQuery,
+  onSearchQueryChange,
+  onDishSearchComplete,
   locale,
 }) => {
   const t = getT(locale);
-  const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<RecipeCardDto[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  const trimmedQuery = query.trim();
+  const trimmedQuery = searchQuery.trim();
 
   useEffect(() => {
     if (!trimmedQuery) {
@@ -50,6 +55,9 @@ export const HomePage: React.FC<HomePageProps> = ({
         const res = await api.searchRecipesByName(trimmedQuery);
         if (!cancelled) {
           setSearchResults(res);
+          if (trimmedQuery.length >= 2) {
+            onDishSearchComplete?.();
+          }
         }
       } catch (err) {
         console.error('Dish search error:', err);
@@ -61,7 +69,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           setIsSearching(false);
         }
       }
-    }, 300);
+    }, 400);
 
     return () => {
       cancelled = true;
@@ -120,8 +128,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           <Search className="w-4 h-4 text-stone-400 absolute left-3.5 pointer-events-none" />
           <input
             type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={searchQuery}
+            onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             className="w-full pl-10 pr-10 py-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-sage-600 focus:border-transparent transition"
@@ -132,7 +140,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             trimmedQuery && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onClick={() => onSearchQueryChange('')}
                 className="absolute right-2.5 p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-stone-700 transition"
                 aria-label="Clear search"
               >
@@ -153,7 +161,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 key={dish}
                 type="button"
-                onClick={() => setQuery(isActive ? '' : dish)}
+                onClick={() => onSearchQueryChange(isActive ? '' : dish)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition ${
                   isActive
                     ? 'bg-sage-700 text-white'
@@ -180,7 +188,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </h2>
             <button
               type="button"
-              onClick={() => setQuery('')}
+              onClick={() => onSearchQueryChange('')}
               className="text-xs font-semibold text-sage-700 dark:text-sage-400 hover:underline"
             >
               {locale === Locale.UZ ? 'Tozalash' : locale === Locale.RU ? 'Сбросить' : 'Clear'}

@@ -1,5 +1,17 @@
-import React, { useState } from 'react';
-import { Filter, SlidersHorizontal, AlertCircle, RefreshCw } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import {
+  SlidersHorizontal,
+  AlertCircle,
+  RefreshCw,
+  History,
+  Trash2,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  LogIn,
+  Search,
+} from 'lucide-react';
 import {
   CuisineType,
   Difficulty,
@@ -12,6 +24,7 @@ import {
 import { SmartIngredientSelector } from '../components/SmartIngredientSelector.js';
 import { RecipeCard } from '../components/RecipeCard.js';
 import { getT } from '../lib/i18n.js';
+import { SearchHistoryItem } from '../lib/api.js';
 
 interface SearchPageProps {
   categories: IngredientCategoryDto[];
@@ -44,6 +57,52 @@ interface SearchPageProps {
   setSortBy: (val: SortOption) => void;
   onLoadMore: () => void;
   hasMore: boolean;
+
+  // Search History (REQ-08)
+  isAuthenticated: boolean;
+  historyEnabled: boolean;
+  searchHistory: SearchHistoryItem[];
+  onRerunHistory: (item: SearchHistoryItem) => void;
+  onDeleteHistoryItem: (id: string) => void;
+  onClearHistory: () => void;
+  onEnableHistory: () => void;
+  onOpenAuth: () => void;
+}
+
+function formatRelativeTime(isoDate: string, locale: Locale): string {
+  const diffMs = Date.now() - new Date(isoDate).getTime();
+  const diffMin = Math.max(0, Math.floor(diffMs / 60000));
+
+  if (diffMin < 1) {
+    return locale === Locale.UZ ? 'Hozirgina' : locale === Locale.RU ? 'Только что' : 'Just now';
+  }
+  if (diffMin < 60) {
+    return locale === Locale.UZ
+      ? `${diffMin} daq oldin`
+      : locale === Locale.RU
+      ? `${diffMin} мин назад`
+      : `${diffMin}m ago`;
+  }
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) {
+    return locale === Locale.UZ
+      ? `${diffHours} soat oldin`
+      : locale === Locale.RU
+      ? `${diffHours} ч назад`
+      : `${diffHours}h ago`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) {
+    return locale === Locale.UZ
+      ? `${diffDays} kun oldin`
+      : locale === Locale.RU
+      ? `${diffDays} дн назад`
+      : `${diffDays}d ago`;
+  }
+  return new Date(isoDate).toLocaleDateString(
+    locale === Locale.UZ ? 'uz-UZ' : locale === Locale.RU ? 'ru-RU' : 'en-US',
+    { month: 'short', day: 'numeric' },
+  );
 }
 
 export const SearchPage: React.FC<SearchPageProps> = ({
@@ -75,9 +134,36 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   setSortBy,
   onLoadMore,
   hasMore,
+  isAuthenticated,
+  historyEnabled,
+  searchHistory,
+  onRerunHistory,
+  onDeleteHistoryItem,
+  onClearHistory,
+  onEnableHistory,
+  onOpenAuth,
 }) => {
   const t = getT(locale);
   const [showFilters, setShowFilters] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(true);
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  const ingredientMap = useMemo(() => {
+    const map = new Map<string, IngredientDto>();
+    for (const ing of allIngredients) {
+      map.set(ing.id, ing);
+    }
+    return map;
+  }, [allIngredients]);
+
+  const getIngredientName = (id: string) => {
+    const ing = ingredientMap.get(id);
+    if (!ing) return null;
+    return locale === Locale.UZ ? ing.nameUz : locale === Locale.RU ? ing.nameRu : ing.nameEn;
+  };
+
+  const visibleHistory = showAllHistory ? searchHistory : searchHistory.slice(0, 5);
 
   const hasSearched = selectedIngredientIds.length > 0;
   const totalResults = fullMatches.length + partialMatches.length;
@@ -96,6 +182,292 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         onOpenSuggestionModal={onOpenSuggestionModal}
         locale={locale}
       />
+
+      {/* Search History Section (REQ-08) */}
+      <section className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden">
+        <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(!historyOpen)}
+            className="flex items-center gap-2 text-left group"
+          >
+            <History className="w-4 h-4 text-sage-700 dark:text-sage-400" />
+            <h2 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-white">
+              {locale === Locale.UZ
+                ? 'Qidiruv tarixi'
+                : locale === Locale.RU
+                ? 'История поиска'
+                : 'Search History'}
+            </h2>
+            {isAuthenticated && searchHistory.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+                {searchHistory.length}
+              </span>
+            )}
+            {historyOpen ? (
+              <ChevronUp className="w-4 h-4 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-200" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-200" />
+            )}
+          </button>
+
+          {isAuthenticated && searchHistory.length > 0 && (
+            <div className="flex items-center gap-2">
+              {confirmClearAll ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearHistory();
+                      setConfirmClearAll(false);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition"
+                  >
+                    {locale === Locale.UZ ? 'Ha, tozalash' : locale === Locale.RU ? 'Да, очистить' : 'Confirm'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearAll(false)}
+                    className="px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
+                  >
+                    {locale === Locale.UZ ? 'Bekor' : locale === Locale.RU ? 'Отмена' : 'Cancel'}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAll(true)}
+                  className="flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-culinary-terracotta transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>
+                    {locale === Locale.UZ
+                      ? 'Barchasini tozalash'
+                      : locale === Locale.RU
+                      ? 'Очистить всё'
+                      : 'Clear all'}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {historyOpen && (
+          <div className="p-4 space-y-3">
+            {!isAuthenticated ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  {locale === Locale.UZ
+                    ? "Avval qidirgan masalliqlaringizni saqlab qolish va bir bosishda qayta qidirish uchun tizimga kiring."
+                    : locale === Locale.RU
+                    ? 'Войдите, чтобы сохранять историю поиска и повторять запросы в один клик.'
+                    : 'Sign in to save your search history and re-run previous ingredient sets in one click.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold shrink-0 self-start sm:self-auto transition"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>{locale === Locale.UZ ? 'Kirish' : locale === Locale.RU ? 'Войти' : 'Sign In'}</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {!historyEnabled && (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs">
+                    <span className="text-amber-800 dark:text-amber-200">
+                      {locale === Locale.UZ
+                        ? "Qidiruv tarixini yozib borish o'chirilgan."
+                        : locale === Locale.RU
+                        ? 'Запись истории поиска отключена.'
+                        : 'Search history recording is currently paused.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onEnableHistory}
+                      className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] self-start sm:self-auto transition"
+                    >
+                      {locale === Locale.UZ ? 'Yoqish' : locale === Locale.RU ? 'Включить' : 'Enable'}
+                    </button>
+                  </div>
+                )}
+
+                {searchHistory.length === 0 ? (
+                  <p className="text-xs text-stone-500 dark:text-stone-400 text-center py-2">
+                    {locale === Locale.UZ
+                      ? "Hozircha qidiruv tarixi bo'sh. Masalliqlarni tanlab retsept qidiring — ular shu yerda saqlanadi."
+                      : locale === Locale.RU
+                      ? 'История поиска пуста. Выберите ингредиенты и найдите рецепты — запросы появятся здесь.'
+                      : 'Your search history is empty. Select ingredients and find recipes to save them here.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {visibleHistory.map((item) => {
+                      const resolvedNames = item.ingredientIds
+                        .map((id) => getIngredientName(id))
+                        .filter((n): n is string => Boolean(n));
+
+                      const filterBadges: string[] = [];
+                      if (item.filters?.cuisine && item.filters.cuisine !== 'ALL') {
+                        filterBadges.push(
+                          item.filters.cuisine === CuisineType.UZBEK
+                            ? locale === Locale.UZ
+                              ? "O'zbek"
+                              : locale === Locale.RU
+                              ? 'Узбекская'
+                              : 'Uzbek'
+                            : locale === Locale.UZ
+                            ? 'Xalqaro'
+                            : locale === Locale.RU
+                            ? 'Мировая'
+                            : 'International',
+                        );
+                      }
+                      if (item.filters?.maxTimeMinutes) {
+                        filterBadges.push(`≤${item.filters.maxTimeMinutes} ${t('min')}`);
+                      }
+                      if (item.filters?.difficulty) {
+                        filterBadges.push(t(item.filters.difficulty.toLowerCase() as any));
+                      }
+
+                      return (
+                        <div
+                          key={item.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => onRerunHistory(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onRerunHistory(item);
+                            }
+                          }}
+                          className="group flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-800/40 hover:border-sage-400 dark:hover:border-sage-600 hover:bg-sage-50/50 dark:hover:bg-sage-950/30 transition cursor-pointer"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {item.queryText && item.ingredientIds.length === 0 ? (
+                                <>
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-800 dark:text-stone-100">
+                                    <Search className="w-3 h-3 text-sage-600 dark:text-sage-400" />
+                                    <span>{item.queryText}</span>
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                                    {locale === Locale.UZ
+                                      ? 'Taom nomi'
+                                      : locale === Locale.RU
+                                      ? 'Блюдо'
+                                      : 'Dish'}
+                                  </span>
+                                </>
+                              ) : resolvedNames.length > 0 ? (
+                                resolvedNames.map((name, idx) => (
+                                  <span
+                                    key={`${item.id}-${idx}`}
+                                    className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[11px] font-medium text-stone-700 dark:text-stone-200"
+                                  >
+                                    {name}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-stone-500">
+                                  {item.ingredientIds.length}{' '}
+                                  {locale === Locale.UZ
+                                    ? 'ta masalliq'
+                                    : locale === Locale.RU
+                                    ? 'ингредиентов'
+                                    : 'ingredients'}
+                                </span>
+                              )}
+
+                              {filterBadges.map((badge, idx) => (
+                                <span
+                                  key={`flt-${idx}`}
+                                  className="px-2 py-0.5 rounded-md bg-sage-100 dark:bg-sage-900/40 text-[10px] font-semibold text-sage-800 dark:text-sage-300"
+                                >
+                                  {badge}
+                                </span>
+                              ))}
+                            </div>
+
+                            <div className="flex items-center gap-2 text-[11px] text-stone-400">
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                <span>{formatRelativeTime(item.createdAt, locale)}</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onRerunHistory(item);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[11px] font-semibold text-sage-700 dark:text-sage-400 hover:bg-sage-700 hover:text-white dark:hover:bg-sage-600 dark:hover:text-white transition"
+                              title={
+                                locale === Locale.UZ
+                                  ? 'Qayta qidirish'
+                                  : locale === Locale.RU
+                                  ? 'Повторить поиск'
+                                  : 'Re-run search'
+                              }
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span className="hidden sm:inline">
+                                {locale === Locale.UZ
+                                  ? 'Qayta qidirish'
+                                  : locale === Locale.RU
+                                  ? 'Повторить'
+                                  : 'Re-run'}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteHistoryItem(item.id);
+                              }}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-culinary-terracotta hover:bg-red-50 dark:hover:bg-red-950/30 transition"
+                              aria-label="Delete history item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {searchHistory.length > 5 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllHistory(!showAllHistory)}
+                        className="w-full py-2 text-xs font-semibold text-sage-700 dark:text-sage-400 hover:underline text-center"
+                      >
+                        {showAllHistory
+                          ? locale === Locale.UZ
+                            ? 'Qisqartirish'
+                            : locale === Locale.RU
+                            ? 'Свернуть'
+                            : 'Show less'
+                          : locale === Locale.UZ
+                          ? `Yana ${searchHistory.length - 5} ta yozuvni ko'rsatish`
+                          : locale === Locale.RU
+                          ? `Показать ещё ${searchHistory.length - 5}`
+                          : `Show ${searchHistory.length - 5} more`}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Filter and Sort Toolbar */}
       {hasSearched && (

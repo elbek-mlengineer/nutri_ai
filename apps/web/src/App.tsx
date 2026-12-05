@@ -13,7 +13,7 @@ import {
   Theme,
   UserDto,
 } from '@recipe-finder/contracts';
-import { api } from './lib/api.js';
+import { api, SearchHistoryItem } from './lib/api.js';
 import {
   applyThemeToDocument,
   getStoredTheme,
@@ -78,8 +78,10 @@ export const App: React.FC = () => {
   const [showWizardModal, setShowWizardModal] = useState<boolean>(false);
   const [editingPrivateRecipe, setEditingPrivateRecipe] = useState<PrivateRecipeDto | null>(null);
 
-  // Favorites State
+  // Favorites & Search History State
   const [favorites, setFavorites] = useState<RecipeCardDto[]>([]);
+  const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
+  const [homeSearchQuery, setHomeSearchQuery] = useState<string>('');
 
   // Modals
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
@@ -176,17 +178,19 @@ export const App: React.FC = () => {
 
   const loadUserPersonalData = async () => {
     try {
-      const [favs, privates, notifs, sess] = await Promise.all([
+      const [favs, privates, notifs, sess, history] = await Promise.all([
         api.getFavorites(),
         api.getMyRecipes(),
         api.getNotifications(),
         api.getSessions(),
+        api.getSearchHistory(),
       ]);
       setFavorites(favs);
       setMyRecipes(privates);
       setNotifications(notifs.items);
       setUnreadCount(notifs.unreadCount);
       setActiveSessions(sess);
+      setSearchHistory(history);
     } catch (err) {
       console.error('Personal data load error:', err);
     }
@@ -209,6 +213,7 @@ export const App: React.FC = () => {
     setFavorites([]);
     setMyRecipes([]);
     setActiveSessions([]);
+    setSearchHistory([]);
   };
 
   // Ingredient Selection Handlers
@@ -227,19 +232,39 @@ export const App: React.FC = () => {
   };
 
   // Run Matching Engine
-  const handleFindRecipes = async (currentPage = 1) => {
-    if (selectedIngredientIds.length === 0) return;
+  const handleFindRecipes = async (
+    currentPage = 1,
+    override?: {
+      ingredientIds?: string[];
+      matchType?: 'ALL' | 'FULL' | 'PARTIAL';
+      cuisine?: 'ALL' | CuisineType;
+      maxTimeMinutes?: number | undefined;
+      difficulty?: Difficulty | undefined;
+      sort?: SortOption;
+    },
+  ) => {
+    const activeIngredientIds = override?.ingredientIds ?? selectedIngredientIds;
+    if (activeIngredientIds.length === 0) return;
+
+    const activeMatchType = override?.matchType ?? matchTypeFilter;
+    const activeCuisine = override?.cuisine ?? cuisineFilter;
+    const activeMaxTime =
+      override && 'maxTimeMinutes' in override ? override.maxTimeMinutes : maxTimeFilter;
+    const activeDifficulty =
+      override && 'difficulty' in override ? override.difficulty : difficultyFilter;
+    const activeSort = override?.sort ?? sortBy;
+
     try {
       setIsMatchingLoading(true);
       const res = await api.matchRecipes({
-        ingredientIds: selectedIngredientIds,
+        ingredientIds: activeIngredientIds,
         filters: {
-          matchType: matchTypeFilter,
-          cuisine: cuisineFilter,
-          maxTimeMinutes: maxTimeFilter,
-          difficulty: difficultyFilter,
+          matchType: activeMatchType,
+          cuisine: activeCuisine,
+          maxTimeMinutes: activeMaxTime,
+          difficulty: activeDifficulty,
         },
-        sort: sortBy,
+        sort: activeSort,
         page: currentPage,
         limit: 6,
       });
@@ -255,11 +280,86 @@ export const App: React.FC = () => {
       setTotalFullMatches(res.fullMatches.total);
       setTotalPartialMatches(res.partialMatches.total);
       setPage(currentPage);
+
+      // Refresh search history list after a new search is logged on backend
+      if (currentPage === 1 && currentUser && currentUser.preferences?.historyEnabled !== false) {
+        api.getSearchHistory().then(setSearchHistory).catch(() => {});
+      }
     } catch (err: any) {
       alert(err.message || 'Qidiruvda xatolik');
     } finally {
       setIsMatchingLoading(false);
     }
+  };
+
+  // Search History Handlers
+  const handleRerunSearchHistory = async (item: SearchHistoryItem) => {
+    // Dish-name search history entry -> jump to Home with prefilled search query
+    if (item.queryText && item.ingredientIds.length === 0) {
+      setHomeSearchQuery(item.queryText);
+      setActiveTab('home');
+      setSelectedRecipeId(null);
+      return;
+    }
+
+    const nextMatchType = item.filters?.matchType || 'ALL';
+    const nextCuisine = item.filters?.cuisine || 'ALL';
+    const nextMaxTime = item.filters?.maxTimeMinutes;
+    const nextDifficulty = item.filters?.difficulty;
+
+    setSelectedIngredientIds(item.ingredientIds);
+    setMatchTypeFilter(nextMatchType);
+    setCuisineFilter(nextCuisine);
+    setMaxTimeFilter(nextMaxTime);
+    setDifficultyFilter(nextDifficulty);
+
+    await handleFindRecipes(1, {
+      ingredientIds: item.ingredientIds,
+      matchType: nextMatchType,
+      cuisine: nextCuisine,
+      maxTimeMinutes: nextMaxTime,
+      difficulty: nextDifficulty,
+    });
+  };
+
+  const handleDeleteSearchHistoryItem = async (id: string) => {
+    const prev = searchHistory;
+    setSearchHistory((list) => list.filter((item) => item.id !== id));
+    try {
+      await api.deleteSearchHistoryItem(id);
+    } catch {
+      setSearchHistory(prev);
+    }
+  };
+
+  const handleClearSearchHistory = async () => {
+    const prev = searchHistory;
+    setSearchHistory([]);
+    try {
+      await api.clearSearchHistory();
+    } catch {
+      setSearchHistory(prev);
+    }
+  };
+
+  const handleUpdateUserPreferences = async (prefs: Record<string, any>) => {
+    await api.updatePreferences(prefs);
+    setCurrentUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            preferences: {
+              language: prev.preferences?.language ?? locale,
+              theme: prev.preferences?.theme ?? theme,
+              historyEnabled: prev.preferences?.historyEnabled ?? true,
+              notifySuggestions: prev.preferences?.notifySuggestions ?? true,
+              notifyReports: prev.preferences?.notifyReports ?? true,
+              notifySecurity: prev.preferences?.notifySecurity ?? true,
+              ...prefs,
+            },
+          }
+        : prev,
+    );
   };
 
   // Open Recipe Detail
@@ -428,6 +528,13 @@ export const App: React.FC = () => {
                   onToggleFavorite={handleToggleFavorite}
                   recipes={featuredRecipesWithFav}
                   favoriteIds={favoriteIdSet}
+                  searchQuery={homeSearchQuery}
+                  onSearchQueryChange={setHomeSearchQuery}
+                  onDishSearchComplete={() => {
+                    if (currentUser && currentUser.preferences?.historyEnabled !== false) {
+                      api.getSearchHistory().then(setSearchHistory).catch(() => {});
+                    }
+                  }}
                   locale={locale}
                 />
               )}
@@ -453,30 +560,38 @@ export const App: React.FC = () => {
                   matchTypeFilter={matchTypeFilter}
                   setMatchTypeFilter={(val) => {
                     setMatchTypeFilter(val);
-                    handleFindRecipes(1);
+                    handleFindRecipes(1, { matchType: val });
                   }}
                   cuisineFilter={cuisineFilter}
                   setCuisineFilter={(val) => {
                     setCuisineFilter(val);
-                    handleFindRecipes(1);
+                    handleFindRecipes(1, { cuisine: val });
                   }}
                   maxTimeFilter={maxTimeFilter}
                   setMaxTimeFilter={(val) => {
                     setMaxTimeFilter(val);
-                    handleFindRecipes(1);
+                    handleFindRecipes(1, { maxTimeMinutes: val });
                   }}
                   difficultyFilter={difficultyFilter}
                   setDifficultyFilter={(val) => {
                     setDifficultyFilter(val);
-                    handleFindRecipes(1);
+                    handleFindRecipes(1, { difficulty: val });
                   }}
                   sortBy={sortBy}
                   setSortBy={(val) => {
                     setSortBy(val);
-                    handleFindRecipes(1);
+                    handleFindRecipes(1, { sort: val });
                   }}
                   onLoadMore={() => handleFindRecipes(page + 1)}
                   hasMore={fullMatches.length + partialMatches.length < totalFullMatches + totalPartialMatches}
+                  isAuthenticated={!!currentUser}
+                  historyEnabled={currentUser?.preferences?.historyEnabled ?? true}
+                  searchHistory={searchHistory}
+                  onRerunHistory={handleRerunSearchHistory}
+                  onDeleteHistoryItem={handleDeleteSearchHistoryItem}
+                  onClearHistory={handleClearSearchHistory}
+                  onEnableHistory={() => handleUpdateUserPreferences({ historyEnabled: true })}
+                  onOpenAuth={() => setShowAuthModal(true)}
                 />
               )}
 
@@ -518,7 +633,7 @@ export const App: React.FC = () => {
                   onLoginMock={handleLoginMock}
                   onOpenAuth={() => setShowAuthModal(true)}
                   onLogout={handleLogout}
-                  onUpdatePreferences={(p) => api.updatePreferences(p)}
+                  onUpdatePreferences={handleUpdateUserPreferences}
                   locale={locale}
                   onChangeLocale={(newLoc) => {
                     setLocale(newLoc);

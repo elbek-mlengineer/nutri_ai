@@ -28,15 +28,18 @@ export class RecipeController {
   }
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   async listPublished(
     @Query('cuisine') cuisine?: CuisineType,
     @Query('limit') limit?: number,
     @Query('q') q?: string,
+    @CurrentUser() user?: any,
   ) {
     return this.recipeService.listPublished(
       cuisine,
       limit ? Number(limit) : q ? 24 : 12,
       q,
+      user?.userId,
     );
   }
 

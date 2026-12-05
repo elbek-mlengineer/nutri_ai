@@ -157,8 +157,57 @@ export class RecipeService {
     };
   }
 
-  async listPublished(cuisine?: CuisineType, limit = 12, q?: string): Promise<RecipeCardDto[]> {
+  async listPublished(
+    cuisine?: CuisineType,
+    limit = 12,
+    q?: string,
+    userId?: string,
+  ): Promise<RecipeCardDto[]> {
     const trimmed = q?.trim();
+
+    // Log dish-name search into user's SearchHistory if authenticated & enabled
+    if (userId && trimmed && trimmed.length >= 2) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        include: { preferences: true },
+      });
+
+      if (user?.preferences?.historyEnabled) {
+        const latest = await this.prisma.searchHistory.findFirst({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+          select: { queryText: true },
+        });
+
+        const isDuplicateLatest =
+          latest?.queryText && latest.queryText.toLowerCase() === trimmed.toLowerCase();
+
+        if (!isDuplicateLatest) {
+          await this.prisma.searchHistory.create({
+            data: {
+              userId,
+              ingredientIds: [],
+              queryText: trimmed,
+              filters: (cuisine ? { cuisine } : {}) as any,
+            },
+          });
+
+          const count = await this.prisma.searchHistory.count({ where: { userId } });
+          if (count > 100) {
+            const oldest = await this.prisma.searchHistory.findMany({
+              where: { userId },
+              orderBy: { createdAt: 'asc' },
+              take: count - 100,
+              select: { id: true },
+            });
+            await this.prisma.searchHistory.deleteMany({
+              where: { id: { in: oldest.map((o) => o.id) } },
+            });
+          }
+        }
+      }
+    }
+
     const searchTerms: string[] = [];
     if (trimmed) {
       searchTerms.push(trimmed);
