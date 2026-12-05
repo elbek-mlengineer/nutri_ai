@@ -10,9 +10,13 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  Plus,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 import { RecipeStatus } from '@recipe-finder/contracts';
+import { RecipeFormModal } from '../components/RecipeFormModal.js';
 
 interface AdminRecipesPageProps {
   initialStatusFilter?: 'ALL' | RecipeStatus;
@@ -43,6 +47,12 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [selectedRecipe, setSelectedRecipe] = useState<any | null>(null);
+  const [formModalState, setFormModalState] = useState<{
+    open: boolean;
+    recipe: any | null;
+  }>({ open: false, recipe: null });
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
@@ -162,6 +172,57 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
     }
   };
 
+  const handleRecipeSaved = (savedRecipe: any, isEdit: boolean) => {
+    setFormModalState({ open: false, recipe: null });
+
+    if (isEdit) {
+      setRecipes((prev) =>
+        prev.map((item) => (item.id === savedRecipe.id ? savedRecipe : item)),
+      );
+      setSelectedRecipe((prev: any | null) =>
+        prev && prev.id === savedRecipe.id ? savedRecipe : prev,
+      );
+      showToast('success', `"${savedRecipe.titleUz}" yangilandi`);
+    } else {
+      if (statusFilter === 'ALL' || statusFilter === RecipeStatus.DRAFT) {
+        setRecipes((prev) => [savedRecipe, ...prev]);
+      }
+      showToast('success', `"${savedRecipe.titleUz}" qoralama sifatida yaratildi`);
+    }
+
+    setHighlightedId(savedRecipe.id);
+    window.setTimeout(() => {
+      setHighlightedId((curr) => (curr === savedRecipe.id ? null : curr));
+    }, 1200);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    try {
+      setIsDeleting(true);
+      await adminApi.deleteRecipe(target.id);
+      setDeleteTarget(null);
+      if (selectedRecipe?.id === target.id) {
+        setSelectedRecipe(null);
+      }
+      setExitingIds((prev) => new Set(prev).add(target.id));
+      window.setTimeout(() => {
+        setRecipes((prev) => prev.filter((item) => item.id !== target.id));
+        setExitingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(target.id);
+          return next;
+        });
+      }, 260);
+      showToast('success', `"${target.titleUz}" o'chirildi`);
+    } catch (err: any) {
+      showToast('error', err.message || "Retseptni o'chirishda xatolik yuz berdi");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -174,15 +235,25 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={fetchRecipes}
-          disabled={isFetching}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 transition self-start sm:self-auto disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-          <span>Yangilash</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={fetchRecipes}
+            disabled={isFetching}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200 transition disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+            <span>Yangilash</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormModalState({ open: true, recipe: null })}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-xs shadow-sm transition"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Yangi Retsept</span>
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200 dark:border-stone-800">
@@ -306,10 +377,11 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                         <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => setSelectedRecipe(r)}
-                            className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-[11px] transition"
+                            onClick={() => setFormModalState({ open: true, recipe: r })}
+                            title="Tahrirlash"
+                            className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 transition"
                           >
-                            Ko'rish
+                            <Pencil className="w-3.5 h-3.5" />
                           </button>
                           {r.status !== 'PUBLISHED' && (
                             <button
@@ -339,6 +411,14 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                               )}
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(r)}
+                            title="O'chirish"
+                            className="p-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-200 dark:hover:border-red-900 text-stone-400 hover:text-red-600 dark:hover:text-red-400 transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -468,39 +548,108 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
-              {selectedRecipe.status !== 'PUBLISHED' && (
-                <button
-                  type="button"
-                  disabled={updatingIds.has(selectedRecipe.id)}
-                  onClick={() => handleStatusChange(selectedRecipe, RecipeStatus.PUBLISHED)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs transition"
-                >
-                  {updatingIds.has(selectedRecipe.id) && (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  )}
-                  <span>Nashr qilish</span>
-                </button>
-              )}
-              {selectedRecipe.status !== 'ARCHIVED' && (
-                <button
-                  type="button"
-                  disabled={updatingIds.has(selectedRecipe.id)}
-                  onClick={() => handleStatusChange(selectedRecipe, RecipeStatus.ARCHIVED)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-50 text-stone-700 dark:text-stone-200 font-semibold text-xs transition"
-                >
-                  {updatingIds.has(selectedRecipe.id) && (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  )}
-                  <span>Arxivlash</span>
-                </button>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
               <button
                 type="button"
-                onClick={() => setSelectedRecipe(null)}
-                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-semibold text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
+                onClick={() => setDeleteTarget(selectedRecipe)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-900/60 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold text-xs transition"
               >
-                Yopish
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>O'chirish</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedRecipe;
+                    setSelectedRecipe(null);
+                    setFormModalState({ open: true, recipe: target });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-xs transition"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Tahrirlash</span>
+                </button>
+                {selectedRecipe.status !== 'PUBLISHED' && (
+                  <button
+                    type="button"
+                    disabled={updatingIds.has(selectedRecipe.id)}
+                    onClick={() => handleStatusChange(selectedRecipe, RecipeStatus.PUBLISHED)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs transition"
+                  >
+                    {updatingIds.has(selectedRecipe.id) && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    )}
+                    <span>Nashr qilish</span>
+                  </button>
+                )}
+                {selectedRecipe.status !== 'ARCHIVED' && (
+                  <button
+                    type="button"
+                    disabled={updatingIds.has(selectedRecipe.id)}
+                    onClick={() => handleStatusChange(selectedRecipe, RecipeStatus.ARCHIVED)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-50 text-stone-700 dark:text-stone-200 font-semibold text-xs transition"
+                  >
+                    {updatingIds.has(selectedRecipe.id) && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    )}
+                    <span>Arxivlash</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedRecipe(null)}
+                  className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-semibold text-xs text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
+                >
+                  Yopish
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit Recipe Form Modal */}
+      {formModalState.open && (
+        <RecipeFormModal
+          recipe={formModalState.recipe}
+          onClose={() => setFormModalState({ open: false, recipe: null })}
+          onSaved={handleRecipeSaved}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !isDeleting && setDeleteTarget(null)}
+        >
+          <div
+            className="bg-white dark:bg-stone-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-bold text-stone-900 dark:text-white">Retseptni o'chirish</h3>
+            <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+              <strong>"{deleteTarget.titleUz}"</strong> retseptini butunlay o'chirmoqchimisiz? Bu amalni ortga qaytarib bo'lmaydi.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs transition"
+              >
+                {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Ha, o'chirish</span>
               </button>
             </div>
           </div>

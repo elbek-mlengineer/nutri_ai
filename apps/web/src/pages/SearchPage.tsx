@@ -478,7 +478,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition text-stone-700 dark:text-stone-300"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Filtrlar</span>
+              <span>{t('filtersBtn')}</span>
             </button>
 
             {/* Quick Match Filter */}
@@ -539,50 +539,50 @@ export const SearchPage: React.FC<SearchPageProps> = ({
           {/* 1. Cuisine */}
           <div>
             <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-              Oshxona turi
+              {t('filterCuisineLabel')}
             </label>
             <select
               value={cuisineFilter}
               onChange={(e) => setCuisineFilter(e.target.value as any)}
               className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
             >
-              <option value="ALL">Barcha oshxonalar</option>
-              <option value={CuisineType.UZBEK}>O'zbek milliy taomlari</option>
-              <option value={CuisineType.INTERNATIONAL}>Xalqaro taomlar</option>
+              <option value="ALL">{t('filterAllCuisines')}</option>
+              <option value={CuisineType.UZBEK}>{t('filterUzbek')}</option>
+              <option value={CuisineType.INTERNATIONAL}>{t('filterInternational')}</option>
             </select>
           </div>
 
           {/* 2. Preparation/Total Time */}
           <div>
             <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-              Maksimal vaqt
+              {t('filterMaxTimeLabel')}
             </label>
             <select
               value={maxTimeFilter || ''}
               onChange={(e) => setMaxTimeFilter(e.target.value ? Number(e.target.value) : undefined)}
               className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
             >
-              <option value="">Ixtiyoriy vaqt</option>
-              <option value="30">30 daqiqagacha (Tezkor)</option>
-              <option value="60">60 daqiqagacha</option>
-              <option value="90">90 daqiqagacha</option>
+              <option value="">{t('filterAnyTime')}</option>
+              <option value="30">{t('filterUpTo30m')}</option>
+              <option value="60">{t('filterUpTo60m')}</option>
+              <option value="90">{t('filterUpTo90m')}</option>
             </select>
           </div>
 
           {/* 3. Difficulty */}
           <div>
             <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-              Murakkablik
+              {t('filterDifficultyLabel')}
             </label>
             <select
               value={difficultyFilter || ''}
               onChange={(e) => setDifficultyFilter(e.target.value ? (e.target.value as Difficulty) : undefined)}
               className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
             >
-              <option value="">Barcha darajalar</option>
-              <option value={Difficulty.EASY}>Oson</option>
-              <option value={Difficulty.MEDIUM}>O'rtacha</option>
-              <option value={Difficulty.HARD}>Murakkab</option>
+              <option value="">{t('filterAllDifficulties')}</option>
+              <option value={Difficulty.EASY}>{t('easy')}</option>
+              <option value={Difficulty.MEDIUM}>{t('medium')}</option>
+              <option value={Difficulty.HARD}>{t('hard')}</option>
             </select>
           </div>
         </div>
@@ -592,7 +592,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
       {isLoading && (
         <div className="py-16 text-center text-stone-500">
           <RefreshCw className="w-8 h-8 animate-spin mx-auto text-sage-700 mb-2" />
-          <p className="text-xs font-medium">Retseptlar solishtirilmoqda...</p>
+          <p className="text-xs font-medium">{t('matchingRecipesLoading')}</p>
         </div>
       )}
 
@@ -644,7 +644,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               {partialMatches.length === 0 ? (
                 <div className="p-6 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 text-center">
                   <p className="text-xs text-stone-500">
-                    1-2 ta masalliq yetishmayotgan taomlar topilmadi.
+                    {t('noPartialMatches')}
                   </p>
                 </div>
               ) : (
@@ -670,7 +670,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 onClick={onLoadMore}
                 className="px-6 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 font-bold text-xs text-stone-800 dark:text-stone-200 shadow-sm transition"
               >
-                Ko'proq natijalarni ko'rish (+6)
+                {t('loadMoreResults')}
               </button>
             </div>
           )}
@@ -680,7 +680,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             <div className="py-12 text-center max-w-md mx-auto">
               <AlertCircle className="w-10 h-10 text-stone-400 mx-auto mb-3" />
               <h3 className="text-base font-bold text-stone-800 dark:text-stone-200 mb-1">
-                Mos keladigan retsept topilmadi
+                {t('noMatchesHeading')}
               </h3>
               <p className="text-xs text-stone-500 leading-relaxed mb-4">
                 {t('noMatches')}

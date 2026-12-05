@@ -58,12 +58,12 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
-      setUploadError('Faqat JPG, PNG, WEBP yoki GIF formatdagi rasm yuklang');
+      setUploadError(t('wizardUploadFormatErr'));
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setUploadError('Rasm hajmi 5 MB dan oshmasligi kerak');
+      setUploadError(t('wizardUploadSizeErr'));
       return;
     }
 
@@ -72,7 +72,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
       const uploaded = await api.uploadImage(file);
       setImageUrl(uploaded.url);
     } catch (err: any) {
-      setUploadError(err.message || 'Rasmni yuklashda xatolik yuz berdi');
+      setUploadError(err.message || t('wizardUploadGenericErr'));
     } finally {
       setUploadingImage(false);
       if (fileInputRef.current) {
@@ -97,7 +97,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
       : [{ stepNumber: 1, instruction: '', durationMinutes: 5 }],
   );
 
-  const [autoSaveStatus, setAutoSaveStatus] = useState<string>('Saqlangan');
+  const [autoSaveStatus, setAutoSaveStatus] = useState<string>(() => t('wizardSaved'));
   const [savedId, setSavedId] = useState<string | null>(initialRecipe?.id || null);
   const [revision, setRevision] = useState<number>(initialRecipe?.revision || 1);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -176,7 +176,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
       setRevision(recoverableDraft.revision);
     }
     setRecoverableDraft(null);
-    setAutoSaveStatus('Lokal nusxadan tiklandi');
+    setAutoSaveStatus(t('wizardRestored'));
   };
 
   const handleDismissDraft = () => {
@@ -225,14 +225,14 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
     } catch {}
 
     setHasUnsavedChanges(true);
-    setAutoSaveStatus(title.trim() ? 'Lokal saqlandi...' : 'Lokal saqlandi ✓');
+    setAutoSaveStatus(title.trim() ? t('wizardSavedLocalPending') : t('wizardSavedLocal'));
 
     // 2. Debounced server sync (requires title)
     if (!title.trim()) return;
 
     const timeout = setTimeout(async () => {
       try {
-        setAutoSaveStatus('Serverga saqlanmoqda...');
+        setAutoSaveStatus(t('wizardSaving'));
         const payload: PrivateRecipeInputDto = {
           title,
           description,
@@ -257,9 +257,9 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
         }
         clearLocalDraft();
         setHasUnsavedChanges(false);
-        setAutoSaveStatus('Avtomatik saqlandi ✓');
+        setAutoSaveStatus(t('wizardSavedServer'));
       } catch (err: any) {
-        setAutoSaveStatus('Lokal saqlandi (serverga ulanmadi)');
+        setAutoSaveStatus(t('wizardSavedOffline'));
       }
     }, 1500);
 
@@ -302,7 +302,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
 
   const handleFinalize = async () => {
     if (!title.trim()) {
-      alert('Iltimos, retsept nomini kiriting');
+      alert(t('wizardNameRequiredAlert'));
       return;
     }
 
@@ -343,7 +343,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
             </h2>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-xs text-stone-500">
-                Bosqich {currentStage} / 5
+                {t('wizardStageOf')} {currentStage} / 5
               </span>
               <span className="text-[11px] font-medium text-sage-600 dark:text-sage-400 bg-sage-50 dark:bg-sage-950/50 px-2 py-0.5 rounded">
                 {autoSaveStatus}
@@ -365,11 +365,11 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
             <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                  Avvalgi tugallanmagan o'zgarishlar topildi
+                  {t('wizardDraftFoundTitle')}
                 </p>
                 <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
                   {recoverableDraft.title ? `"${recoverableDraft.title}" — ` : ''}
-                  {recoverableDraft.currentStage}-bosqichda to'xtagan edingiz.
+                  {t('wizardStageOf')} {recoverableDraft.currentStage} — {t('wizardDraftStoppedAt')}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -378,14 +378,14 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                   onClick={handleRestoreDraft}
                   className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition"
                 >
-                  Tiklash
+                  {t('wizardRestoreBtn')}
                 </button>
                 <button
                   type="button"
                   onClick={handleDismissDraft}
                   className="px-2.5 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40 transition"
                 >
-                  Bekor qilish
+                  {t('cancel')}
                 </button>
               </div>
             </div>
@@ -395,29 +395,29 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
           {currentStage === 1 && (
             <div className="space-y-4">
               <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
-                1. Asosiy ma'lumotlar
+                1. {t('wizardStep1')}
               </h3>
               <div>
                 <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                  Taom nomi *
+                  {t('wizardDishNameLabel')}
                 </label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Masalan: Uy sharoitida tayyorlangan Chuchvara"
+                  placeholder={t('wizardDishNamePlaceholder')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-sm focus:ring-2 focus:ring-sage-600 outline-none"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                  Qisqacha tavsif
+                  {t('wizardDescLabel')}
                 </label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Bu taomning o'ziga xosligi nimada?"
+                  placeholder={t('wizardDescPlaceholder')}
                   rows={3}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-sm focus:ring-2 focus:ring-sage-600 outline-none"
                 />
@@ -426,7 +426,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                    Tayyorlash (daq)
+                    {t('wizardPrepMinLabel')}
                   </label>
                   <input
                     type="number"
@@ -437,7 +437,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                    Pishirish (daq)
+                    {t('wizardCookMinLabel')}
                   </label>
                   <input
                     type="number"
@@ -448,7 +448,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                    Porsiya
+                    {t('wizardServingsLabel')}
                   </label>
                   <input
                     type="number"
@@ -459,16 +459,16 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                    Murakkablik
+                    {t('difficulty')}
                   </label>
                   <select
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value as Difficulty)}
                     className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-sm"
                   >
-                    <option value={Difficulty.EASY}>Oson</option>
-                    <option value={Difficulty.MEDIUM}>O'rtacha</option>
-                    <option value={Difficulty.HARD}>Murakkab</option>
+                    <option value={Difficulty.EASY}>{t('easy')}</option>
+                    <option value={Difficulty.MEDIUM}>{t('medium')}</option>
+                    <option value={Difficulty.HARD}>{t('hard')}</option>
                   </select>
                 </div>
               </div>
@@ -480,7 +480,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
-                  2. Kerakli masalliqlar
+                  2. {t('wizardStep2')}
                 </h3>
                 <button
                   onClick={addIngredientRow}
@@ -496,7 +496,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                   <div key={idx} className="flex items-center gap-2">
                     <input
                       type="text"
-                      placeholder="Masalliq nomi (masalan: Piyoz)"
+                      placeholder={t('wizardIngNamePlaceholder')}
                       value={ing.name}
                       onChange={(e) => {
                         const copy = [...ingredients];
@@ -507,7 +507,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                     />
                     <input
                       type="text"
-                      placeholder="Miqdori (400)"
+                      placeholder={t('wizardIngAmountPlaceholder')}
                       value={ing.amount}
                       onChange={(e) => {
                         const copy = [...ingredients];
@@ -518,7 +518,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                     />
                     <input
                       type="text"
-                      placeholder="Birlik (g, ta)"
+                      placeholder={t('wizardIngUnitPlaceholder')}
                       value={ing.unit}
                       onChange={(e) => {
                         const copy = [...ingredients];
@@ -546,7 +546,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
-                  3. Pishirish bosqichlari
+                  3. {t('wizardStep3')}
                 </h3>
                 <button
                   onClick={addStepRow}
@@ -562,7 +562,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                   <div key={idx} className="p-3 bg-stone-50 dark:bg-stone-800/40 rounded-xl border border-stone-200 dark:border-stone-700 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-stone-700 dark:text-stone-300">
-                        {idx + 1}-bosqich
+                        {locale === Locale.EN ? `${t('wizardStepNum')} ${idx + 1}` : `${idx + 1}-${t('wizardStepNum')}`}
                       </span>
                       {steps.length > 1 && (
                         <button
@@ -580,7 +580,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                         copy[idx].instruction = e.target.value;
                         setSteps(copy);
                       }}
-                      placeholder="Ushbu bosqichda nima qilinadi?"
+                      placeholder={t('wizardStepPlaceholder')}
                       rows={2}
                       className="w-full px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 dark:bg-stone-800 text-xs outline-none"
                     />
@@ -595,9 +595,9 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
-                  4. Rasm va Qo'shimcha ma'lumotlar
+                  {t('wizardMediaTitle')}
                 </h3>
-                <span className="text-[11px] text-stone-400">Ixtiyoriy</span>
+                <span className="text-[11px] text-stone-400">{t('wizardOptionalBadge')}</span>
               </div>
 
               {/* Mode switcher: Device upload vs URL */}
@@ -615,7 +615,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                   }`}
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Qurilmadan yuklash</span>
+                  <span>{t('wizardUploadFromDevice')}</span>
                 </button>
                 <button
                   type="button"
@@ -630,7 +630,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                   }`}
                 >
                   <Link2 className="w-3.5 h-3.5" />
-                  <span>URL havola</span>
+                  <span>{t('wizardUrlLink')}</span>
                 </button>
               </div>
 
@@ -674,7 +674,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                       <div className="flex flex-col items-center gap-2 py-2">
                         <Loader2 className="w-7 h-7 text-sage-700 animate-spin" />
                         <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                          Rasm yuklanmoqda...
+                          {t('wizardUploading')}
                         </p>
                       </div>
                     ) : (
@@ -683,10 +683,10 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                           <ImageIcon className="w-5 h-5" />
                         </div>
                         <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                          Rasmni shu yerga tashlang yoki tanlang
+                          {t('wizardDropzoneTitle')}
                         </p>
                         <p className="text-[11px] text-stone-500">
-                          JPG, PNG, WEBP, GIF — maksimal 5 MB
+                          {t('wizardDropzoneHint')}
                         </p>
                       </div>
                     )}
@@ -695,7 +695,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
               ) : (
                 <div>
                   <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
-                    Taom rasmi (URL havola)
+                    {t('wizardImageUrlLabel')}
                   </label>
                   <input
                     type="text"
@@ -715,14 +715,14 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
 
               {imageUrl && (
                 <div className="relative w-full h-48 rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800">
-                  <img src={imageUrl} alt="Taom rasmi" className="w-full h-full object-cover" />
+                  <img src={imageUrl} alt={title || t('wizardUntitledDish')} className="w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setImageUrl('')}
                     className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-900/75 hover:bg-stone-900 text-white text-xs font-semibold shadow-sm transition"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>O'chirish</span>
+                    <span>{t('wizardRemoveImage')}</span>
                   </button>
                 </div>
               )}
@@ -733,31 +733,31 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
           {currentStage === 5 && (
             <div className="space-y-4">
               <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
-                5. Ko'rib chiqish va Saqlash
+                {t('wizardPreviewTitle')}
               </h3>
 
               <div className="p-4 bg-cream-50 dark:bg-stone-800 rounded-2xl border border-stone-200 dark:border-stone-700">
                 {imageUrl && (
                   <div className="w-full h-40 rounded-xl overflow-hidden mb-3 border border-stone-200 dark:border-stone-700">
-                    <img src={imageUrl} alt={title || 'Taom rasmi'} className="w-full h-full object-cover" />
+                    <img src={imageUrl} alt={title || t('wizardUntitledDish')} className="w-full h-full object-cover" />
                   </div>
                 )}
                 <h4 className="font-bold text-base text-stone-900 dark:text-white mb-1">
-                  {title || 'Nomsiz taom'}
+                  {title || t('wizardUntitledDish')}
                 </h4>
                 <p className="text-xs text-stone-600 dark:text-stone-400 mb-3">
-                  {description || 'Tavsif berilmagan'}
+                  {description || t('wizardNoDescription')}
                 </p>
 
                 <div className="flex gap-4 text-xs text-stone-500 mb-4 font-medium">
-                  <span>⏱ {prepTime + cookTime} daqiqa</span>
-                  <span>👥 {servings} porsiya</span>
+                  <span>⏱ {prepTime + cookTime} {t('wizardMinutesUnit')}</span>
+                  <span>👥 {servings} {t('wizardServingsUnit')}</span>
                   <span>⚡ {t(difficulty.toLowerCase() as any)}</span>
                 </div>
 
                 <div className="mb-3">
                   <span className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                    Masalliqlar ({ingredients.filter((i) => i.name).length}):
+                    {t('wizardStep2')} ({ingredients.filter((i) => i.name).length}):
                   </span>
                   <ul className="text-xs text-stone-600 dark:text-stone-400 list-disc list-inside">
                     {ingredients.filter((i) => i.name).map((ing, idx) => (
@@ -770,7 +770,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
 
                 <div>
                   <span className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                    Bosqichlar ({steps.filter((s) => s.instruction).length}):
+                    {t('wizardStep3')} ({steps.filter((s) => s.instruction).length}):
                   </span>
                   <ol className="text-xs text-stone-600 dark:text-stone-400 list-decimal list-inside space-y-1">
                     {steps.filter((s) => s.instruction).map((st, idx) => (
@@ -791,7 +791,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-600 text-xs font-semibold disabled:opacity-30"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Ortga</span>
+            <span>{t('wizardBackBtn')}</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -800,7 +800,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
                 onClick={() => setCurrentStage(currentStage + 1)}
                 className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold shadow-sm transition"
               >
-                <span>Davom etish</span>
+                <span>{t('wizardNextBtn')}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             ) : (

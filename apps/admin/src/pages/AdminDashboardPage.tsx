@@ -26,6 +26,7 @@ export type AdminSection =
   | 'suggestions'
   | 'reports'
   | 'users'
+  | 'admins'
   | 'imports'
   | 'audit';
 

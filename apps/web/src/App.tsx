@@ -15,6 +15,15 @@ import {
 } from '@recipe-finder/contracts';
 import { api, SearchHistoryItem } from './lib/api.js';
 import {
+  AppTab,
+  buildRoutePath,
+  getLocalizedRecipeSlug,
+  navigateToPath,
+  parseLocation,
+  saveLocale,
+} from './lib/router.js';
+import { applySeoMetadata } from './lib/seo.js';
+import {
   applyThemeToDocument,
   getStoredTheme,
   resolveIsDark,
@@ -35,10 +44,13 @@ import { SuggestionModal } from './components/SuggestionModal.js';
 import { AuthModal } from './components/AuthModal.js';
 
 export const App: React.FC = () => {
+  // Parse initial browser URL so refresh / direct links stay on the right page or recipe
+  const initialRoute = useMemo(() => parseLocation(window.location.pathname), []);
+
   // Navigation & View state
-  const [activeTab, setActiveTab] = useState<'home' | 'search' | 'my-recipes' | 'favorites' | 'profile'>('home');
-  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
-  const [locale, setLocale] = useState<Locale>(Locale.UZ);
+  const [activeTab, setActiveTab] = useState<AppTab>(initialRoute.tab);
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(initialRoute.recipeSlug);
+  const [locale, setLocale] = useState<Locale>(initialRoute.locale);
   const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
   const [isDark, setIsDark] = useState<boolean>(() => resolveIsDark(getStoredTheme()));
 
@@ -135,10 +147,67 @@ export const App: React.FC = () => {
     handleChangeTheme(isDark ? Theme.LIGHT : Theme.DARK);
   };
 
-  // Initial load
+  // Initial load + URL canonicalization + recipe hydration on refresh
   useEffect(() => {
+    if (!initialRoute.hasExplicitLocale) {
+      navigateToPath(
+        buildRoutePath(initialRoute.locale, initialRoute.tab, initialRoute.recipeSlug),
+        { replace: true },
+      );
+    }
     loadInitialData();
+    if (initialRoute.recipeSlug) {
+      handleSelectRecipe(initialRoute.recipeSlug, undefined, { skipPush: true });
+    }
   }, []);
+
+  // Sync browser Back / Forward navigation (popstate)
+  useEffect(() => {
+    const handlePopState = () => {
+      const parsed = parseLocation(window.location.pathname, locale);
+      setLocale(parsed.locale);
+      saveLocale(parsed.locale);
+      if (parsed.recipeSlug) {
+        handleSelectRecipe(parsed.recipeSlug, undefined, { skipPush: true });
+      } else {
+        setSelectedRecipeId(null);
+        setCurrentRecipeDetail(null);
+        setActiveTab(parsed.tab);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [locale]);
+
+  // Keep <title>, meta description, canonical, hreflang, OpenGraph & JSON-LD in sync
+  useEffect(() => {
+    applySeoMetadata({
+      locale,
+      tab: activeTab,
+      recipe: selectedRecipeId ? currentRecipeDetail : null,
+    });
+  }, [locale, activeTab, selectedRecipeId, currentRecipeDetail]);
+
+  const handleSelectTab = (tab: AppTab) => {
+    setActiveTab(tab);
+    setSelectedRecipeId(null);
+    setCurrentRecipeDetail(null);
+    navigateToPath(buildRoutePath(locale, tab));
+  };
+
+  const handleChangeLocale = (newLoc: Locale) => {
+    setLocale(newLoc);
+    saveLocale(newLoc);
+    const nextSlug =
+      selectedRecipeId && currentRecipeDetail
+        ? getLocalizedRecipeSlug(currentRecipeDetail, newLoc)
+        : selectedRecipeId;
+    navigateToPath(buildRoutePath(newLoc, activeTab, nextSlug), { replace: true });
+    if (currentUser) {
+      api.updatePreferences({ language: newLoc }).catch(() => {});
+    }
+  };
 
   const loadInitialData = async () => {
     try {
@@ -147,8 +216,14 @@ export const App: React.FC = () => {
         try {
           const me = await api.getMe();
           setCurrentUser(me);
-          if (me.preferences?.language) {
-            setLocale(me.preferences.language as Locale);
+          if (me.preferences?.language && !initialRoute.hasExplicitLocale) {
+            const prefLoc = me.preferences.language as Locale;
+            setLocale(prefLoc);
+            saveLocale(prefLoc);
+            navigateToPath(
+              buildRoutePath(prefLoc, initialRoute.tab, initialRoute.recipeSlug),
+              { replace: true },
+            );
           }
           if (me.preferences?.theme) {
             setTheme(me.preferences.theme as Theme);
@@ -297,8 +372,7 @@ export const App: React.FC = () => {
     // Dish-name search history entry -> jump to Home with prefilled search query
     if (item.queryText && item.ingredientIds.length === 0) {
       setHomeSearchQuery(item.queryText);
-      setActiveTab('home');
-      setSelectedRecipeId(null);
+      handleSelectTab('home');
       return;
     }
 
@@ -362,20 +436,40 @@ export const App: React.FC = () => {
     );
   };
 
-  // Open Recipe Detail
-  const handleSelectRecipe = async (recipeId: string, servings?: number) => {
+  // Open Recipe Detail (supports slug or UUID, syncs localized URL)
+  const handleSelectRecipe = async (
+    recipeSlugOrId: string,
+    servings?: number,
+    options?: { skipPush?: boolean },
+  ) => {
     try {
-      const detail = await api.getRecipe(recipeId, servings);
+      const detail = await api.getRecipe(recipeSlugOrId, servings);
       setCurrentRecipeDetail(detail);
-      setSelectedRecipeId(recipeId);
+      setSelectedRecipeId(detail.id);
+      const canonicalPath = buildRoutePath(
+        locale,
+        activeTab,
+        getLocalizedRecipeSlug(detail, locale),
+      );
+      if (options?.skipPush) {
+        navigateToPath(canonicalPath, { replace: true });
+      } else {
+        navigateToPath(canonicalPath);
+      }
     } catch (err: any) {
-      alert(err.message || 'Retseptni ochishda xatolik');
+      if (options?.skipPush) {
+        setSelectedRecipeId(null);
+        setCurrentRecipeDetail(null);
+        navigateToPath(buildRoutePath(locale, 'home'), { replace: true });
+      } else {
+        alert(err.message || 'Retseptni ochishda xatolik');
+      }
     }
   };
 
   const handleChangeServings = async (newServings: number) => {
     if (selectedRecipeId) {
-      await handleSelectRecipe(selectedRecipeId, newServings);
+      await handleSelectRecipe(selectedRecipeId, newServings, { skipPush: true });
     }
   };
 
@@ -477,10 +571,7 @@ export const App: React.FC = () => {
       {/* 5-item Navigation */}
       <Navigation
         activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          setSelectedRecipeId(null);
-        }}
+        onSelectTab={handleSelectTab}
         locale={locale}
       />
 
@@ -488,12 +579,7 @@ export const App: React.FC = () => {
       <div className="flex-1 md:pl-64 flex flex-col min-w-0">
         <Header
           locale={locale}
-          onChangeLocale={(newLoc) => {
-            setLocale(newLoc);
-            if (currentUser) {
-              api.updatePreferences({ language: newLoc });
-            }
-          }}
+          onChangeLocale={handleChangeLocale}
           isDark={isDark}
           onToggleDarkMode={handleToggleDarkMode}
           currentUser={currentUser}
@@ -511,7 +597,7 @@ export const App: React.FC = () => {
           {selectedRecipeId && currentRecipeDetail ? (
             <RecipeDetailPage
               recipe={currentRecipeDetail}
-              onBack={() => setSelectedRecipeId(null)}
+              onBack={() => handleSelectTab(activeTab)}
               onStartCooking={handleStartCooking}
               onToggleFavorite={handleToggleFavorite}
               onRateRecipe={handleRateRecipe}
@@ -523,7 +609,7 @@ export const App: React.FC = () => {
             <>
               {activeTab === 'home' && (
                 <HomePage
-                  onGoToSearch={() => setActiveTab('search')}
+                  onGoToSearch={() => handleSelectTab('search')}
                   onSelectRecipe={(id) => handleSelectRecipe(id)}
                   onToggleFavorite={handleToggleFavorite}
                   recipes={featuredRecipesWithFav}
@@ -635,12 +721,7 @@ export const App: React.FC = () => {
                   onLogout={handleLogout}
                   onUpdatePreferences={handleUpdateUserPreferences}
                   locale={locale}
-                  onChangeLocale={(newLoc) => {
-                    setLocale(newLoc);
-                    if (currentUser) {
-                      api.updatePreferences({ language: newLoc }).catch(() => {});
-                    }
-                  }}
+                  onChangeLocale={handleChangeLocale}
                   theme={theme}
                   onChangeTheme={handleChangeTheme}
                   activeSessions={activeSessions}
@@ -709,6 +790,7 @@ export const App: React.FC = () => {
         <AuthModal
           isOpen={showAuthModal}
           onClose={() => setShowAuthModal(false)}
+          locale={locale}
           onSuccess={(user) => {
             setCurrentUser(user);
             if (user.preferences?.theme) {

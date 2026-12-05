@@ -68,58 +68,86 @@ export class AdminService {
           : {}),
       },
       include: {
-        ingredients: { include: { ingredient: true } },
-        steps: true,
+        ingredients: {
+          include: { ingredient: true },
+          orderBy: { displayOrder: 'asc' },
+        },
+        steps: { orderBy: { stepNumber: 'asc' } },
       },
       orderBy: { updatedAt: 'desc' },
     });
   }
 
   async createRecipe(adminUserId: string, data: any) {
+    if (!data.titleUz?.trim() || !data.titleEn?.trim()) {
+      throw new BadRequestException('titleUz and titleEn are required');
+    }
+
+    const baseSlug = (data.slugEn || data.titleEn)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'recipe';
+    const stamp = Date.now();
+    const prep = Number(data.prepTimeMinutes) || 15;
+    const cook = Number(data.cookTimeMinutes) || 30;
+
     const recipe = await this.prisma.publicRecipe.create({
       data: {
-        slugUz: data.slugUz || `recipe-${Date.now()}-uz`,
-        slugRu: data.slugRu || `recipe-${Date.now()}-ru`,
-        slugEn: data.slugEn || `recipe-${Date.now()}-en`,
-        titleUz: data.titleUz,
-        titleRu: data.titleRu,
-        titleEn: data.titleEn,
-        descriptionUz: data.descriptionUz,
-        descriptionRu: data.descriptionRu,
-        descriptionEn: data.descriptionEn,
+        slugUz: data.slugUz || `${baseSlug}-${stamp}-uz`,
+        slugRu: data.slugRu || `${baseSlug}-${stamp}-ru`,
+        slugEn: data.slugEn || `${baseSlug}-${stamp}-en`,
+        titleUz: data.titleUz.trim(),
+        titleRu: (data.titleRu || data.titleUz).trim(),
+        titleEn: data.titleEn.trim(),
+        descriptionUz: data.descriptionUz || null,
+        descriptionRu: data.descriptionRu || null,
+        descriptionEn: data.descriptionEn || null,
         cuisine: data.cuisine || CuisineType.UZBEK,
         difficulty: data.difficulty || Difficulty.MEDIUM,
-        prepTimeMinutes: data.prepTimeMinutes || 15,
-        cookTimeMinutes: data.cookTimeMinutes || 30,
-        totalTimeMinutes: (data.prepTimeMinutes || 15) + (data.cookTimeMinutes || 30),
-        baseServings: data.baseServings || 4,
+        prepTimeMinutes: prep,
+        cookTimeMinutes: cook,
+        totalTimeMinutes: prep + cook,
+        baseServings: Number(data.baseServings) || 4,
         status: RecipeStatus.DRAFT,
-        featuredImage: data.featuredImage,
+        featuredImage: data.featuredImage || null,
         ingredients: {
-          create: data.ingredients?.map((ing: any, i: number) => ({
-            ingredientId: ing.ingredientId,
-            amountNumeric: ing.amountNumeric,
-            amountDisplay: ing.amountDisplay,
-            unit: ing.unit,
-            isRequired: ing.isRequired ?? true,
-            isPrimary: ing.isPrimary ?? true,
-            notes: ing.notes,
-            displayOrder: i + 1,
-          })),
+          create: (data.ingredients || [])
+            .filter((ing: any) => ing.ingredientId)
+            .map((ing: any, i: number) => ({
+              ingredientId: ing.ingredientId,
+              amountNumeric:
+                ing.amountNumeric !== '' && ing.amountNumeric !== null && ing.amountNumeric !== undefined
+                  ? Number(ing.amountNumeric)
+                  : null,
+              amountDisplay: ing.amountDisplay || null,
+              unit: ing.unit || null,
+              isRequired: ing.isRequired ?? true,
+              isPrimary: ing.isPrimary ?? true,
+              notes: ing.notes || null,
+              displayOrder: i + 1,
+            })),
         },
         steps: {
-          create: data.steps?.map((step: any, i: number) => ({
-            stepNumber: step.stepNumber || i + 1,
-            instructionUz: step.instructionUz,
-            instructionRu: step.instructionRu,
-            instructionEn: step.instructionEn,
-            durationMinutes: step.durationMinutes,
-          })),
+          create: (data.steps || [])
+            .filter((step: any) => step.instructionUz?.trim())
+            .map((step: any, i: number) => ({
+              stepNumber: i + 1,
+              instructionUz: step.instructionUz.trim(),
+              instructionRu: (step.instructionRu || step.instructionUz).trim(),
+              instructionEn: (step.instructionEn || step.instructionUz).trim(),
+              imageUrl: step.imageUrl || null,
+              durationMinutes:
+                step.durationMinutes !== '' &&
+                step.durationMinutes !== null &&
+                step.durationMinutes !== undefined
+                  ? Number(step.durationMinutes)
+                  : null,
+            })),
         },
       },
       include: {
-        ingredients: { include: { ingredient: true } },
-        steps: true,
+        ingredients: { include: { ingredient: true }, orderBy: { displayOrder: 'asc' } },
+        steps: { orderBy: { stepNumber: 'asc' } },
       },
     });
 
@@ -134,6 +162,129 @@ export class AdminService {
     });
 
     return recipe;
+  }
+
+  async updateRecipe(adminUserId: string, recipeId: string, data: any) {
+    const existing = await this.prisma.publicRecipe.findUnique({ where: { id: recipeId } });
+    if (!existing) {
+      throw new NotFoundException('Recipe not found');
+    }
+
+    if (!data.titleUz?.trim() || !data.titleEn?.trim()) {
+      throw new BadRequestException('titleUz and titleEn are required');
+    }
+
+    const prep = Number(data.prepTimeMinutes) || 0;
+    const cook = Number(data.cookTimeMinutes) || 0;
+
+    const recipe = await this.prisma.$transaction(async (tx) => {
+      if (Array.isArray(data.ingredients)) {
+        await tx.recipeIngredient.deleteMany({ where: { recipeId } });
+      }
+      if (Array.isArray(data.steps)) {
+        await tx.recipeStep.deleteMany({ where: { recipeId } });
+      }
+
+      return tx.publicRecipe.update({
+        where: { id: recipeId },
+        data: {
+          titleUz: data.titleUz.trim(),
+          titleRu: (data.titleRu || data.titleUz).trim(),
+          titleEn: data.titleEn.trim(),
+          descriptionUz: data.descriptionUz || null,
+          descriptionRu: data.descriptionRu || null,
+          descriptionEn: data.descriptionEn || null,
+          cuisine: data.cuisine || existing.cuisine,
+          difficulty: data.difficulty || existing.difficulty,
+          prepTimeMinutes: prep,
+          cookTimeMinutes: cook,
+          totalTimeMinutes: prep + cook,
+          baseServings: Number(data.baseServings) || existing.baseServings,
+          featuredImage: data.featuredImage ?? existing.featuredImage,
+          ...(Array.isArray(data.ingredients)
+            ? {
+                ingredients: {
+                  create: data.ingredients
+                    .filter((ing: any) => ing.ingredientId)
+                    .map((ing: any, i: number) => ({
+                      ingredientId: ing.ingredientId,
+                      amountNumeric:
+                        ing.amountNumeric !== '' &&
+                        ing.amountNumeric !== null &&
+                        ing.amountNumeric !== undefined
+                          ? Number(ing.amountNumeric)
+                          : null,
+                      amountDisplay: ing.amountDisplay || null,
+                      unit: ing.unit || null,
+                      isRequired: ing.isRequired ?? true,
+                      isPrimary: ing.isPrimary ?? true,
+                      notes: ing.notes || null,
+                      displayOrder: i + 1,
+                    })),
+                },
+              }
+            : {}),
+          ...(Array.isArray(data.steps)
+            ? {
+                steps: {
+                  create: data.steps
+                    .filter((step: any) => step.instructionUz?.trim())
+                    .map((step: any, i: number) => ({
+                      stepNumber: i + 1,
+                      instructionUz: step.instructionUz.trim(),
+                      instructionRu: (step.instructionRu || step.instructionUz).trim(),
+                      instructionEn: (step.instructionEn || step.instructionUz).trim(),
+                      imageUrl: step.imageUrl || null,
+                      durationMinutes:
+                        step.durationMinutes !== '' &&
+                        step.durationMinutes !== null &&
+                        step.durationMinutes !== undefined
+                          ? Number(step.durationMinutes)
+                          : null,
+                    })),
+                },
+              }
+            : {}),
+        },
+        include: {
+          ingredients: { include: { ingredient: true }, orderBy: { displayOrder: 'asc' } },
+          steps: { orderBy: { stepNumber: 'asc' } },
+        },
+      });
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminUserId,
+        action: 'RECIPE_UPDATED',
+        entityType: 'PublicRecipe',
+        entityId: recipe.id,
+        ipAddress: '127.0.0.1',
+      },
+    });
+
+    return recipe;
+  }
+
+  async deleteRecipe(adminUserId: string, recipeId: string) {
+    const existing = await this.prisma.publicRecipe.findUnique({ where: { id: recipeId } });
+    if (!existing) {
+      throw new NotFoundException('Recipe not found');
+    }
+
+    await this.prisma.publicRecipe.delete({ where: { id: recipeId } });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminUserId,
+        action: 'RECIPE_DELETED',
+        entityType: 'PublicRecipe',
+        entityId: recipeId,
+        ipAddress: '127.0.0.1',
+      },
+    });
+
+    return { success: true, id: recipeId };
   }
 
   async publishRecipe(adminUserId: string, recipeId: string) {
@@ -760,9 +911,55 @@ export class AdminService {
     return updated;
   }
 
-  async createAdmin(currentAdminRole: AdminRole, data: any) {
+  async getCurrentAdmin(adminUserId: string) {
+    const admin = await this.prisma.adminUser.findUnique({
+      where: { id: adminUserId },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        lastLoginAt: true,
+        createdAt: true,
+      },
+    });
+    if (!admin) {
+      throw new NotFoundException('Admin account not found');
+    }
+    return admin;
+  }
+
+  async listAdmins(currentAdminRole: AdminRole) {
+    if (currentAdminRole !== AdminRole.SUPER_ADMIN) {
+      throw new ForbiddenException('Only SUPER_ADMIN can view administrator accounts');
+    }
+
+    return this.prisma.adminUser.findMany({
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        lastLoginAt: true,
+        createdAt: true,
+        _count: {
+          select: {
+            auditLogs: true,
+            importBatches: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createAdmin(currentAdminId: string, currentAdminRole: AdminRole, data: any) {
     if (currentAdminRole !== AdminRole.SUPER_ADMIN) {
       throw new ForbiddenException('Only SUPER_ADMIN can create administrator accounts');
+    }
+
+    if (!data.email?.trim() || !data.displayName?.trim() || !data.password || data.password.length < 8) {
+      throw new BadRequestException('Email, displayName and password (min 8 chars) are required');
     }
 
     const existing = await this.prisma.adminUser.findUnique({
@@ -779,10 +976,10 @@ export class AdminService {
       parallelism: 4,
     });
 
-    return this.prisma.adminUser.create({
+    const created = await this.prisma.adminUser.create({
       data: {
         email: data.email.toLowerCase().trim(),
-        displayName: data.displayName,
+        displayName: data.displayName.trim(),
         passwordHash,
         role: data.role || AdminRole.ADMIN,
       },
@@ -791,8 +988,110 @@ export class AdminService {
         email: true,
         displayName: true,
         role: true,
+        lastLoginAt: true,
         createdAt: true,
+        _count: {
+          select: {
+            auditLogs: true,
+            importBatches: true,
+          },
+        },
       },
     });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminUserId: currentAdminId,
+        action: 'ADMIN_CREATED',
+        entityType: 'AdminUser',
+        entityId: created.id,
+        ipAddress: '127.0.0.1',
+      },
+    });
+
+    return created;
+  }
+
+  async updateAdmin(
+    currentAdminId: string,
+    currentAdminRole: AdminRole,
+    targetAdminId: string,
+    data: { displayName?: string; role?: AdminRole },
+  ) {
+    if (currentAdminRole !== AdminRole.SUPER_ADMIN) {
+      throw new ForbiddenException('Only SUPER_ADMIN can update administrator accounts');
+    }
+
+    const existing = await this.prisma.adminUser.findUnique({ where: { id: targetAdminId } });
+    if (!existing) {
+      throw new NotFoundException('Administrator not found');
+    }
+
+    if (currentAdminId === targetAdminId && data.role && data.role !== AdminRole.SUPER_ADMIN) {
+      throw new BadRequestException('You cannot demote your own SUPER_ADMIN role');
+    }
+
+    const updated = await this.prisma.adminUser.update({
+      where: { id: targetAdminId },
+      data: {
+        ...(data.displayName?.trim() ? { displayName: data.displayName.trim() } : {}),
+        ...(data.role ? { role: data.role } : {}),
+      },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        lastLoginAt: true,
+        createdAt: true,
+        _count: {
+          select: {
+            auditLogs: true,
+            importBatches: true,
+          },
+        },
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminUserId: currentAdminId,
+        action: 'ADMIN_UPDATED',
+        entityType: 'AdminUser',
+        entityId: targetAdminId,
+        ipAddress: '127.0.0.1',
+      },
+    });
+
+    return updated;
+  }
+
+  async deleteAdmin(currentAdminId: string, currentAdminRole: AdminRole, targetAdminId: string) {
+    if (currentAdminRole !== AdminRole.SUPER_ADMIN) {
+      throw new ForbiddenException('Only SUPER_ADMIN can delete administrator accounts');
+    }
+
+    if (currentAdminId === targetAdminId) {
+      throw new BadRequestException('You cannot delete your own account');
+    }
+
+    const existing = await this.prisma.adminUser.findUnique({ where: { id: targetAdminId } });
+    if (!existing) {
+      throw new NotFoundException('Administrator not found');
+    }
+
+    await this.prisma.adminUser.delete({ where: { id: targetAdminId } });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminUserId: currentAdminId,
+        action: 'ADMIN_DELETED',
+        entityType: 'AdminUser',
+        entityId: targetAdminId,
+        ipAddress: '127.0.0.1',
+      },
+    });
+
+    return { success: true, id: targetAdminId };
   }
 }

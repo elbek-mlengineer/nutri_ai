@@ -1,5 +1,6 @@
 import {
   AdminMetricsDto,
+  AdminRole,
   AdminUserDto,
   ErrorReportStatus,
   RecipeStatus,
@@ -7,25 +8,44 @@ import {
 } from '@recipe-finder/contracts';
 
 const API_BASE = 'http://localhost:4000/api/v1/admin';
+const TOKEN_KEY = 'rf_admin_token';
+const ADMIN_USER_KEY = 'rf_admin_user';
 
 class AdminApiClient {
   private token: string | null = null;
 
   constructor() {
-    this.token = localStorage.getItem('rf_admin_token');
+    this.token = localStorage.getItem(TOKEN_KEY);
   }
 
   setToken(token: string | null) {
     this.token = token;
     if (token) {
-      localStorage.setItem('rf_admin_token', token);
+      localStorage.setItem(TOKEN_KEY, token);
     } else {
-      localStorage.removeItem('rf_admin_token');
+      localStorage.removeItem(TOKEN_KEY);
     }
   }
 
   getToken(): string | null {
     return this.token;
+  }
+
+  setStoredAdmin(admin: AdminUserDto | null) {
+    if (admin) {
+      localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(admin));
+    } else {
+      localStorage.removeItem(ADMIN_USER_KEY);
+    }
+  }
+
+  getStoredAdmin(): AdminUserDto | null {
+    try {
+      const raw = localStorage.getItem(ADMIN_USER_KEY);
+      return raw ? (JSON.parse(raw) as AdminUserDto) : null;
+    } catch {
+      return null;
+    }
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -47,23 +67,48 @@ class AdminApiClient {
         const errJson = await res.json();
         errorMsg = errJson.message || errorMsg;
       } catch {}
-      throw new Error(errorMsg);
+      throw new Error(Array.isArray(errorMsg) ? errorMsg.join(', ') : errorMsg);
     }
 
     return res.json();
   }
 
-  async login(email: string, password: string): Promise<{ accessToken: string; admin: AdminUserDto }> {
+  async login(
+    email: string,
+    password: string,
+  ): Promise<{ accessToken: string; admin: AdminUserDto }> {
     const res = await this.request<{ accessToken: string; admin: AdminUserDto }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
     this.setToken(res.accessToken);
+    this.setStoredAdmin(res.admin);
     return res;
+  }
+
+  async getMe(): Promise<AdminUserDto> {
+    const admin = await this.request<AdminUserDto>('/auth/me');
+    this.setStoredAdmin(admin);
+    return admin;
+  }
+
+  async forgotPassword(email: string): Promise<{ success: boolean; token?: string }> {
+    return this.request<{ success: boolean; token?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<{ success: boolean }> {
+    return this.request<{ success: boolean }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
+    });
   }
 
   logout() {
     this.setToken(null);
+    this.setStoredAdmin(null);
   }
 
   async getDashboard(): Promise<AdminMetricsDto> {
@@ -82,6 +127,17 @@ class AdminApiClient {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  async updateRecipe(id: string, data: any): Promise<any> {
+    return this.request(`/recipes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteRecipe(id: string): Promise<{ success: boolean; id: string }> {
+    return this.request(`/recipes/${id}`, { method: 'DELETE' });
   }
 
   async publishRecipe(id: string): Promise<any> {
@@ -158,6 +214,36 @@ class AdminApiClient {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     });
+  }
+
+  async listAdmins(): Promise<any[]> {
+    return this.request<any[]>('/admins');
+  }
+
+  async createAdmin(data: {
+    email: string;
+    displayName: string;
+    password: string;
+    role: AdminRole;
+  }): Promise<any> {
+    return this.request('/admins', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateAdmin(
+    id: string,
+    data: { displayName?: string; role?: AdminRole },
+  ): Promise<any> {
+    return this.request(`/admins/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteAdmin(id: string): Promise<{ success: boolean; id: string }> {
+    return this.request(`/admins/${id}`, { method: 'DELETE' });
   }
 }
 

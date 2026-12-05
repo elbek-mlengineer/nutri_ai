@@ -118,7 +118,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {t('loginPrompt')}
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-xs mx-auto">
-              Sevimlilar, shaxsiy retseptlar va pishirish tarixi kabi barcha imkoniyatlardan foydalanish uchun hisobingizga kiring.
+              {t('profileGuestDesc')}
             </p>
           </div>
 
@@ -129,7 +129,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             }}
             className="w-full py-3 px-4 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
           >
-            <span>Kirish / Ro‘yxatdan o‘tish</span>
+            <span>{t('profileLoginSignupBtn')}</span>
           </button>
         </div>
 
@@ -148,7 +148,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           {t('profileTitle')}
         </h1>
         <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-          Shaxsiy ma'lumotlar, ilova parametrlari va xavfsizlik
+          {t('profileSubtitle')}
         </p>
       </div>
 
@@ -162,7 +162,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <h2 className="font-bold text-base text-stone-900 dark:text-white">
               {user.displayName}
             </h2>
-            <p className="text-xs text-stone-500 dark:text-stone-400">{user.email || 'Google / Telegram orqali ulangan'}</p>
+            <p className="text-xs text-stone-500 dark:text-stone-400">{user.email || t('profileConnectedViaSocial')}</p>
           </div>
         </div>
 
@@ -178,7 +178,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       {/* 2. Preferences (Language & Theme) */}
       <div className="bg-white dark:bg-stone-900 rounded-3xl p-6 border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
         <h3 className="font-bold text-xs uppercase tracking-wider text-stone-400">
-          Afzalliklar va Til
+          {t('profilePrefsHeading')}
         </h3>
 
         <div className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-stone-100 dark:border-stone-800">
@@ -229,7 +229,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 {t('historySetting')}
               </span>
               <span className="text-[11px] text-stone-400">
-                Qidirgan masalliqlaringizni qayta foydalanish uchun eslab qolish
+                {t('profileHistoryDesc')}
               </span>
             </div>
           </div>
@@ -273,12 +273,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 <Smartphone className="w-4 h-4 text-stone-400" />
                 <div>
                   <span className="font-semibold text-stone-800 dark:text-stone-200">
-                    {s.deviceInfo || 'Veb brauzer'}
+                    {s.deviceInfo || t('profileWebBrowser')}
                   </span>
                   <span className="text-stone-400 ml-2">({s.ipAddress})</span>
                   {s.isCurrent && (
                     <span className="ml-2 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
-                      Hozirgi
+                      {t('profileCurrentSession')}
                     </span>
                   )}
                 </div>
@@ -300,10 +300,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       {/* 4. Privacy & Account Deletion */}
       <div className="bg-red-50/40 dark:bg-red-950/20 rounded-3xl p-6 border border-red-200 dark:border-red-900/40 space-y-3">
         <h3 className="font-bold text-xs uppercase tracking-wider text-red-600 dark:text-red-400">
-          Xavfli zona (Account Management)
+          {t('profileDangerZone')}
         </h3>
         <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-          Hisobingizni o'chirish barcha shaxsiy retseptlaringizni, sevimlilaringizni va qidiruv tarixingizni qaytarib bo'lmas tarzda yo'q qiladi.
+          {t('profileDangerDesc')}
         </p>
 
         {showDeleteConfirm ? (
@@ -316,13 +316,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 onClick={onDeleteAccount}
                 className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 shadow"
               >
-                Ha, butunlay o'chirilsin
+                {t('profileConfirmDeleteBtn')}
               </button>
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"
               >
-                Bekor qilish
+                {t('cancel')}
               </button>
             </div>
           </div>

@@ -4,6 +4,7 @@ import {
   Post,
   Put,
   Patch,
+  Delete,
   Body,
   Param,
   Query,
@@ -54,6 +55,12 @@ export class AdminController {
     return this.adminAuthService.resetPassword(token, newPassword);
   }
 
+  @Get('auth/me')
+  @UseGuards(AdminAuthGuard)
+  async getMe(@CurrentAdmin() admin: any) {
+    return this.adminService.getCurrentAdmin(admin.adminId);
+  }
+
   // ----------------------------------------
   // DASHBOARD & METRICS
   // ----------------------------------------
@@ -81,6 +88,22 @@ export class AdminController {
   @UseGuards(AdminAuthGuard)
   async createRecipe(@CurrentAdmin() admin: any, @Body() data: any) {
     return this.adminService.createRecipe(admin.adminId, data);
+  }
+
+  @Put('recipes/:id')
+  @UseGuards(AdminAuthGuard)
+  async updateRecipe(
+    @CurrentAdmin() admin: any,
+    @Param('id') id: string,
+    @Body() data: any,
+  ) {
+    return this.adminService.updateRecipe(admin.adminId, id, data);
+  }
+
+  @Delete('recipes/:id')
+  @UseGuards(AdminAuthGuard)
+  async deleteRecipe(@CurrentAdmin() admin: any, @Param('id') id: string) {
+    return this.adminService.deleteRecipe(admin.adminId, id);
   }
 
   @Post('recipes/:id/publish')
@@ -204,9 +227,31 @@ export class AdminController {
     return this.adminService.updateUserStatus(admin.adminId, id, status);
   }
 
+  @Get('admins')
+  @UseGuards(AdminAuthGuard)
+  async listAdmins(@CurrentAdmin() admin: any) {
+    return this.adminService.listAdmins(admin.role);
+  }
+
   @Post('admins')
   @UseGuards(AdminAuthGuard)
   async createAdmin(@CurrentAdmin() admin: any, @Body() data: any) {
-    return this.adminService.createAdmin(admin.role, data);
+    return this.adminService.createAdmin(admin.adminId, admin.role, data);
+  }
+
+  @Patch('admins/:id')
+  @UseGuards(AdminAuthGuard)
+  async updateAdmin(
+    @CurrentAdmin() admin: any,
+    @Param('id') id: string,
+    @Body() data: any,
+  ) {
+    return this.adminService.updateAdmin(admin.adminId, admin.role, id, data);
+  }
+
+  @Delete('admins/:id')
+  @UseGuards(AdminAuthGuard)
+  async deleteAdmin(@CurrentAdmin() admin: any, @Param('id') id: string) {
+    return this.adminService.deleteAdmin(admin.adminId, admin.role, id);
   }
 }

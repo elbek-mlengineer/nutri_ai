@@ -6,6 +6,7 @@ import {
   Sparkles,
   AlertTriangle,
   Users,
+  ShieldCheck,
   UploadCloud,
   History,
   LogOut,
@@ -20,6 +21,7 @@ import {
   saveTheme,
 } from './lib/theme.js';
 import {
+  AdminRole,
   AdminUserDto,
   ErrorReportStatus,
   RecipeStatus,
@@ -37,22 +39,39 @@ import { AdminIngredientsPage } from './pages/AdminIngredientsPage.js';
 import { AdminSuggestionsPage } from './pages/AdminSuggestionsPage.js';
 import { AdminReportsPage } from './pages/AdminReportsPage.js';
 import { AdminUsersPage, UserStatusFilter } from './pages/AdminUsersPage.js';
+import { AdminAdminsPage } from './pages/AdminAdminsPage.js';
 import { AdminImportsPage } from './pages/AdminImportsPage.js';
 import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage.js';
 
 export const App: React.FC = () => {
   const [currentAdmin, setCurrentAdmin] = useState<AdminUserDto | null>(() => {
     const token = adminApi.getToken();
-    if (token) {
-      return {
+    if (!token) return null;
+    return (
+      adminApi.getStoredAdmin() || {
         id: 'admin-id',
         email: 'admin@recipefinder.uz',
         displayName: 'Recipe Finder Superadmin',
-        role: 'SUPER_ADMIN' as any,
-      };
-    }
-    return null;
+        role: AdminRole.SUPER_ADMIN,
+      }
+    );
   });
+
+  useEffect(() => {
+    if (!adminApi.getToken()) return;
+    let active = true;
+    adminApi
+      .getMe()
+      .then((me) => {
+        if (active) setCurrentAdmin(me);
+      })
+      .catch((err) => {
+        console.error(err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentAdmin?.id]);
 
   const [activeSection, setActiveSection] = useState<AdminSection>('dashboard');
   const [recipeStatusFilter, setRecipeStatusFilter] = useState<'ALL' | RecipeStatus>('ALL');
@@ -129,16 +148,23 @@ export const App: React.FC = () => {
     );
   }
 
-  const navItems = [
+  const navItems: Array<{
+    id: AdminSection;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
     { id: 'dashboard', label: 'Boshqaruv paneli', icon: LayoutDashboard },
     { id: 'recipes', label: 'Retseptlar', icon: BookOpen },
     { id: 'ingredients', label: 'Kanonik Masalliqlar', icon: Layers },
     { id: 'suggestions', label: 'Masalliq Takliflari', icon: Sparkles },
     { id: 'reports', label: 'Xato Xabarlari', icon: AlertTriangle },
     { id: 'users', label: 'Foydalanuvchilar', icon: Users },
+    ...(currentAdmin.role === AdminRole.SUPER_ADMIN
+      ? [{ id: 'admins' as const, label: 'Adminlar', icon: ShieldCheck }]
+      : []),
     { id: 'imports', label: 'Dataset Import', icon: UploadCloud },
     { id: 'audit', label: 'Audit Jurnali', icon: History },
-  ] as const;
+  ];
 
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex transition-colors">
@@ -244,6 +270,9 @@ export const App: React.FC = () => {
           )}
           {activeSection === 'users' && (
             <AdminUsersPage initialStatusFilter={userStatusFilter} />
+          )}
+          {activeSection === 'admins' && (
+            <AdminAdminsPage currentAdmin={currentAdmin} />
           )}
           {activeSection === 'imports' && <AdminImportsPage />}
           {activeSection === 'audit' && <AdminAuditLogsPage />}
