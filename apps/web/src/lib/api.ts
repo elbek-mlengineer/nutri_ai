@@ -34,9 +34,26 @@ const API_BASE = 'http://localhost:4000/api/v1';
 
 class ApiClient {
   private token: string | null = null;
+  private refreshPromise: Promise<string | null> | null = null;
+  private onUnauthorizedCallback: (() => void) | null = null;
+
+  private static readonly SKIP_REFRESH_PATHS = new Set([
+    '/auth/refresh',
+    '/auth/sign-in',
+    '/auth/login',
+    '/auth/sign-up',
+    '/auth/register',
+    '/auth/google',
+    '/auth/telegram',
+    '/auth/logout',
+  ]);
 
   constructor() {
     this.token = localStorage.getItem('rf_access_token');
+  }
+
+  onUnauthorized(cb: (() => void) | null) {
+    this.onUnauthorizedCallback = cb;
   }
 
   setToken(token: string | null) {
@@ -52,7 +69,60 @@ class ApiClient {
     return this.token;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  private shouldSkipRefresh(endpoint: string): boolean {
+    const path = endpoint.split('?')[0];
+    return ApiClient.SKIP_REFRESH_PATHS.has(path);
+  }
+
+  /**
+   * Single-flight access token refresh using the HttpOnly refresh_token cookie.
+   * Deduplicates concurrent 401 refreshes so refresh-token rotation never triggers false replay detection.
+   */
+  async refreshAccessToken(): Promise<string | null> {
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        if (!res.ok) {
+          this.setToken(null);
+          this.onUnauthorizedCallback?.();
+          return null;
+        }
+
+        const data: AuthTokensDto = await res.json();
+        if (!data?.accessToken) {
+          this.setToken(null);
+          this.onUnauthorizedCallback?.();
+          return null;
+        }
+
+        this.setToken(data.accessToken);
+        return data.accessToken;
+      } catch {
+        this.setToken(null);
+        this.onUnauthorizedCallback?.();
+        return null;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+
+    return this.refreshPromise;
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    isRetry = false,
+  ): Promise<T> {
     const headers = new Headers(options.headers || {});
     headers.set('Content-Type', 'application/json');
 
@@ -65,6 +135,13 @@ class ApiClient {
       credentials: 'include',
       headers,
     });
+
+    if (res.status === 401 && !isRetry && !this.shouldSkipRefresh(endpoint)) {
+      const newToken = await this.refreshAccessToken();
+      if (newToken) {
+        return this.request<T>(endpoint, options, true);
+      }
+    }
 
     if (!res.ok) {
       let errorMsg = `HTTP Error ${res.status}`;
@@ -283,6 +360,7 @@ class ApiClient {
   // Uploads
   async uploadImage(
     file: File,
+    isRetry = false,
   ): Promise<{ url: string; filename: string; size: number; mimeType: string }> {
     const formData = new FormData();
     formData.append('file', file);
@@ -298,6 +376,13 @@ class ApiClient {
       headers,
       body: formData,
     });
+
+    if (res.status === 401 && !isRetry) {
+      const newToken = await this.refreshAccessToken();
+      if (newToken) {
+        return this.uploadImage(file, true);
+      }
+    }
 
     if (!res.ok) {
       let errorMsg = `HTTP Error ${res.status}`;

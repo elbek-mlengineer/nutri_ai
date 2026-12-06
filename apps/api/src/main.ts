@@ -3,11 +3,19 @@ import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import express, { json, urlencoded } from 'express';
 import { UPLOADS_ROOT_DIR } from './upload/upload.service.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // HTTP security headers (allow cross-origin static images from /uploads)
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
   // Allow larger dataset import payloads (default Express limit is 100kb)
   app.use(json({ limit: '10mb' }));

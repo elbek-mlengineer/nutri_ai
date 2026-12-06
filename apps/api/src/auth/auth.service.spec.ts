@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AuthService } from './auth.service.js';
 import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import * as crypto from 'crypto';
 import { UserStatus } from '@recipe-finder/contracts';
 
 describe('AuthService (Email & Password Sign-Up / Sign-In)', () => {
@@ -14,6 +15,9 @@ describe('AuthService (Email & Password Sign-Up / Sign-In)', () => {
       user: {
         findUnique: vi.fn(),
         create: vi.fn(),
+      },
+      authIdentity: {
+        findUnique: vi.fn(),
       },
       userSession: {
         create: vi.fn().mockResolvedValue({ id: 'mock-session-id' }),
@@ -156,6 +160,133 @@ describe('AuthService (Email & Password Sign-Up / Sign-In)', () => {
       expect(result.accessToken).toBe('mock-jwt-access-token');
       expect(result.user.email).toBe('user@example.com');
       expect(result.user.displayName).toBe('User Bir');
+    });
+  });
+
+  describe('Google & Telegram security verification', () => {
+    const originalEnv = { ...process.env };
+
+    afterEach(() => {
+      process.env = { ...originalEnv };
+      vi.restoreAllMocks();
+    });
+
+    it('production muhitda mock-google-token ni rad etishi kerak', async () => {
+      process.env.NODE_ENV = 'production';
+      process.env.GOOGLE_CLIENT_ID = 'real-google-client-id.apps.googleusercontent.com';
+
+      await expect(
+        authService.loginWithGoogle('mock-google-token-attacker'),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('imzosiz / soxta JWT Google tokenini decode qilib kiritib yubormasligi kerak', async () => {
+      process.env.NODE_ENV = 'development';
+      process.env.GOOGLE_CLIENT_ID = 'real-google-client-id.apps.googleusercontent.com';
+
+      // Fake unsigned JWT-like token that jwtService.decode would parse
+      const fakeJwt = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJmYWtlLTEyMyIsImVtYWlsIjoiZXZpbEBleGFtcGxlLmNvbSJ9.';
+      await expect(authService.loginWithGoogle(fakeJwt)).rejects.toThrow(UnauthorizedException);
+      expect(mockJwtService.decode).not.toHaveBeenCalled();
+    });
+
+    it('verifyGoogleIdToken tasdiqlagan Google payload bilan muvaffaqiyatli kirishi kerak', async () => {
+      process.env.NODE_ENV = 'production';
+      process.env.GOOGLE_CLIENT_ID = 'real-google-client-id.apps.googleusercontent.com';
+
+      vi.spyOn(authService as any, 'verifyGoogleIdToken').mockResolvedValue({
+        sub: 'google-verified-sub-1',
+        email: 'verified@gmail.com',
+        email_verified: true,
+        name: 'Verified User',
+        picture: 'https://example.com/avatar.png',
+      });
+
+      mockPrisma.authIdentity.findUnique.mockResolvedValue(null);
+      mockPrisma.user.create.mockResolvedValue({
+        id: 'user-g1',
+        email: 'verified@gmail.com',
+        displayName: 'Verified User',
+        avatarUrl: 'https://example.com/avatar.png',
+        status: UserStatus.ACTIVE,
+        createdAt: new Date(),
+        preferences: { language: 'UZ', theme: 'SYSTEM', historyEnabled: true },
+        identities: [],
+      });
+
+      const res = await authService.loginWithGoogle('valid.signed.google.id.token');
+      expect(res.accessToken).toBe('mock-jwt-access-token');
+      expect(res.user.email).toBe('verified@gmail.com');
+    });
+
+    it('production muhitda Telegram mock-hash orqali HMAC chetlab o‘tilishiga yo‘l qo‘ymasligi kerak', async () => {
+      process.env.NODE_ENV = 'production';
+      process.env.TELEGRAM_BOT_TOKEN = '123456:REAL_BOT_TOKEN';
+
+      await expect(
+        authService.loginWithTelegram({
+          id: 99999,
+          first_name: 'Attacker',
+          auth_date: Math.floor(Date.now() / 1000),
+          hash: 'mock-hash',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('haqiqiy TELEGRAM_BOT_TOKEN sozlanganda dev muhitda ham mock-hash ni rad etishi kerak', async () => {
+      process.env.NODE_ENV = 'development';
+      process.env.TELEGRAM_BOT_TOKEN = '123456:REAL_BOT_TOKEN';
+
+      await expect(
+        authService.loginWithTelegram({
+          id: 99999,
+          first_name: 'Attacker',
+          auth_date: Math.floor(Date.now() / 1000),
+          hash: 'mock-hash',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('to‘g‘ri HMAC-SHA256 hash va yangi auth_date bilan Telegram login ishlashi kerak', async () => {
+      process.env.NODE_ENV = 'production';
+      const botToken = '123456:REAL_BOT_TOKEN';
+      process.env.TELEGRAM_BOT_TOKEN = botToken;
+
+      const auth_date = Math.floor(Date.now() / 1000);
+      const data: any = {
+        id: 777123,
+        first_name: 'Ali',
+        username: 'ali_uz',
+        auth_date,
+      };
+      const checkString = Object.keys(data)
+        .sort()
+        .map((k) => `${k}=${data[k]}`)
+        .join('\n');
+      const secretKey = crypto.createHash('sha256').update(botToken).digest();
+      const validHash = crypto.createHmac('sha256', secretKey).update(checkString).digest('hex');
+
+      mockPrisma.authIdentity.findUnique.mockResolvedValue(null);
+      mockPrisma.user.create.mockResolvedValue({
+        id: 'user-tg-1',
+        email: null,
+        displayName: 'Ali',
+        avatarUrl: null,
+        status: UserStatus.ACTIVE,
+        createdAt: new Date(),
+        preferences: { language: 'UZ', theme: 'SYSTEM', historyEnabled: true },
+        identities: [],
+      });
+
+      const res = await authService.loginWithTelegram({ ...data, hash: validHash });
+      expect(res.accessToken).toBe('mock-jwt-access-token');
+      expect(res.user.displayName).toBe('Ali');
+    });
+
+    it('refreshSession bo‘sh token kelganda UnauthorizedException tashlashi kerak', async () => {
+      await expect(authService.refreshSession(undefined as any)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 });

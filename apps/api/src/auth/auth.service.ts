@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service.js';
 import * as crypto from 'crypto';
 import * as argon2 from 'argon2';
+import { OAuth2Client } from 'google-auth-library';
 import {
   AuthProvider,
   AuthTokensDto,
@@ -131,41 +132,68 @@ export class AuthService {
   }
 
   /**
-   * Google Sign-In or dev mock identity
+   * Verify Google ID token cryptographically using Google's OAuth2Client
+   */
+  protected async verifyGoogleIdToken(idToken: string, clientId: string) {
+    const client = new OAuth2Client(clientId);
+    const ticket = await client.verifyIdToken({
+      idToken,
+      audience: clientId,
+    });
+    return ticket.getPayload();
+  }
+
+  /**
+   * Google Sign-In (cryptographic ID token verification; dev mock allowed only outside production)
    */
   async loginWithGoogle(
     idToken: string,
     ipAddress = '127.0.0.1',
     userAgent = 'Unknown',
   ): Promise<AuthTokensDto> {
+    if (!idToken || typeof idToken !== 'string') {
+      throw new BadRequestException('Google ID token is required');
+    }
+
+    const isProduction = process.env.NODE_ENV === 'production';
+
     let googleUserId: string;
     let email: string | undefined;
     let displayName: string;
     let avatarUrl: string | undefined;
 
-    // Handle dev test mock or verify token
-    if (idToken.startsWith('mock-google-token-')) {
+    if (!isProduction && idToken.startsWith('mock-google-token-')) {
       const suffix = idToken.replace('mock-google-token-', '');
+      if (!suffix) {
+        throw new BadRequestException('Invalid mock Google token');
+      }
       googleUserId = `google-${suffix}`;
       email = `user-${suffix}@example.com`;
       displayName = `Google User ${suffix}`;
     } else {
-      // In production, verify with Google Auth Library
-      // For standalone runnable dev without requiring paid keys:
+      const googleClientId = process.env.GOOGLE_CLIENT_ID;
+      if (!googleClientId || googleClientId === 'mock-google-client-id') {
+        throw new UnauthorizedException('Google OAuth is not configured on the server');
+      }
+
       try {
-        const decoded = this.jwtService.decode(idToken) as any;
-        if (decoded && decoded.sub) {
-          googleUserId = decoded.sub;
-          email = decoded.email;
-          displayName = decoded.name || 'Google User';
-          avatarUrl = decoded.picture;
-        } else {
-          googleUserId = `google-${crypto.createHash('sha256').update(idToken).digest('hex').slice(0, 16)}`;
-          displayName = 'Google User';
+        const payload = await this.verifyGoogleIdToken(idToken, googleClientId);
+        if (!payload || !payload.sub) {
+          throw new UnauthorizedException('Invalid Google ID token payload');
         }
-      } catch {
-        googleUserId = `google-${Date.now()}`;
-        displayName = 'Google User';
+        if (payload.email && payload.email_verified === false) {
+          throw new UnauthorizedException('Google account email is not verified');
+        }
+
+        googleUserId = payload.sub;
+        email = payload.email;
+        displayName = payload.name || payload.email?.split('@')[0] || 'Google User';
+        avatarUrl = payload.picture;
+      } catch (err) {
+        if (err instanceof UnauthorizedException || err instanceof BadRequestException) {
+          throw err;
+        }
+        throw new UnauthorizedException('Invalid or expired Google ID token');
       }
     }
 
@@ -183,6 +211,9 @@ export class AuthService {
     let user: any;
     if (identity) {
       user = identity.user;
+      if (user.status === UserStatus.DEACTIVATED || user.status === UserStatus.DELETED) {
+        throw new ForbiddenException('Foydalanuvchi hisobi faol emas yoki o‘chirilgan');
+      }
     } else {
       // Create user + identity + default preferences
       user = await this.prisma.user.create({
@@ -214,7 +245,7 @@ export class AuthService {
   }
 
   /**
-   * Telegram Login Widget verification
+   * Telegram Login Widget verification (strict HMAC-SHA256; dev mock forbidden in production)
    */
   async loginWithTelegram(
     telegramData: {
@@ -229,26 +260,62 @@ export class AuthService {
     ipAddress = '127.0.0.1',
     userAgent = 'Unknown',
   ): Promise<AuthTokensDto> {
-    const { id, first_name, last_name, username, photo_url, auth_date, hash } = telegramData;
+    if (!telegramData || !telegramData.id || !telegramData.hash || !telegramData.auth_date) {
+      throw new BadRequestException('Invalid Telegram authentication payload');
+    }
 
-    // Verify hash if bot token configured and not mock
+    const { id, first_name, last_name, username, photo_url, auth_date, hash } = telegramData;
+    const isProduction = process.env.NODE_ENV === 'production';
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    if (botToken && botToken !== 'mock-telegram-bot-token' && hash !== 'mock-hash') {
+    const isRealBotToken = Boolean(botToken && botToken !== 'mock-telegram-bot-token');
+
+    // Mock bypass is strictly disallowed in production and whenever a real bot token is configured
+    const allowDevMock = !isProduction && !isRealBotToken && hash === 'mock-hash';
+
+    if (!allowDevMock) {
+      if (!isRealBotToken || !botToken) {
+        throw new UnauthorizedException('Telegram authentication is not configured on the server');
+      }
+
+      if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/i.test(hash)) {
+        throw new UnauthorizedException('Telegram authentication hash mismatch');
+      }
+
       const secretKey = crypto.createHash('sha256').update(botToken).digest();
       const checkString = Object.keys(telegramData)
-        .filter((k) => k !== 'hash')
+        .filter(
+          (k) =>
+            k !== 'hash' &&
+            (telegramData as any)[k] !== undefined &&
+            (telegramData as any)[k] !== null,
+        )
         .sort()
         .map((k) => `${k}=${(telegramData as any)[k]}`)
         .join('\n');
 
-      const hmac = crypto.createHmac('sha256', secretKey).update(checkString).digest('hex');
-      if (hmac !== hash) {
+      const expectedHmac = crypto
+        .createHmac('sha256', secretKey)
+        .update(checkString)
+        .digest('hex');
+
+      const expectedBuf = Buffer.from(expectedHmac, 'hex');
+      const receivedBuf = Buffer.from(hash, 'hex');
+
+      if (
+        expectedBuf.length !== receivedBuf.length ||
+        !crypto.timingSafeEqual(expectedBuf, receivedBuf)
+      ) {
         throw new UnauthorizedException('Telegram authentication hash mismatch');
       }
 
-      // Check auth date is within 24 hours
+      // Check auth_date is valid and within 24 hours (and not far in the future)
+      const authDateSeconds = Number(auth_date);
       const nowSeconds = Math.floor(Date.now() / 1000);
-      if (nowSeconds - auth_date > 86400) {
+      if (
+        !Number.isFinite(authDateSeconds) ||
+        nowSeconds - authDateSeconds > 86400 ||
+        authDateSeconds - nowSeconds > 300
+      ) {
         throw new UnauthorizedException('Telegram authentication expired');
       }
     }
@@ -269,6 +336,9 @@ export class AuthService {
     let user: any;
     if (identity) {
       user = identity.user;
+      if (user.status === UserStatus.DEACTIVATED || user.status === UserStatus.DELETED) {
+        throw new ForbiddenException('Foydalanuvchi hisobi faol emas yoki o‘chirilgan');
+      }
     } else {
       user = await this.prisma.user.create({
         data: {
@@ -361,6 +431,10 @@ export class AuthService {
    * Refresh Token rotation with Replay Protection
    */
   async refreshSession(rawSessionToken: string): Promise<AuthTokensDto> {
+    if (!rawSessionToken || typeof rawSessionToken !== 'string') {
+      throw new UnauthorizedException('Refresh token is missing');
+    }
+
     const [sessionId, rawToken] = rawSessionToken.split(':');
     if (!sessionId || !rawToken) {
       throw new UnauthorizedException('Invalid refresh token format');

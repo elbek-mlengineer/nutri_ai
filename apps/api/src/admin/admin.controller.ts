@@ -11,6 +11,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AdminService } from './admin.service.js';
 import { AdminAuthService } from './admin-auth.service.js';
 import { AdminAuthGuard, CurrentAdmin } from '../common/guards/admin-auth.guard.js';
@@ -33,6 +34,7 @@ export class AdminController {
   // ----------------------------------------
 
   @Post('auth/login')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   async login(
     @Body('email') email: string,
     @Body('password') password: string,
@@ -43,11 +45,13 @@ export class AdminController {
   }
 
   @Post('auth/forgot-password')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   async forgotPassword(@Body('email') email: string) {
     return this.adminAuthService.forgotPassword(email);
   }
 
   @Post('auth/reset-password')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   async resetPassword(
     @Body('token') token: string,
     @Body('newPassword') newPassword: string,

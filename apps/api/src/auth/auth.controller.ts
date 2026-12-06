@@ -12,6 +12,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard, CurrentUser } from '../common/guards/jwt-auth.guard.js';
 import { Request, Response } from 'express';
@@ -23,6 +24,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post(['sign-up', 'register'])
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @HttpCode(HttpStatus.CREATED)
   async signUp(
     @Body() dto: SignUpDto,
@@ -46,6 +48,7 @@ export class AuthController {
   }
 
   @Post(['sign-in', 'login'])
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @HttpCode(HttpStatus.OK)
   async signIn(
     @Body() dto: SignInDto,
@@ -69,6 +72,7 @@ export class AuthController {
   }
 
   @Post('google')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @HttpCode(HttpStatus.OK)
   async loginGoogle(
     @Body('idToken') idToken: string,
@@ -92,6 +96,7 @@ export class AuthController {
   }
 
   @Post('telegram')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @HttpCode(HttpStatus.OK)
   async loginTelegram(
     @Body() telegramData: any,
@@ -115,6 +120,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   @HttpCode(HttpStatus.OK)
   async refresh(
     @Req() req: Request,

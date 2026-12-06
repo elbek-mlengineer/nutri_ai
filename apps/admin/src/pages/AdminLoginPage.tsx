@@ -28,8 +28,8 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
   onToggleDarkMode,
 }) => {
   const [mode, setMode] = useState<AuthMode>('login');
-  const [email, setEmail] = useState('admin@recipefinder.uz');
-  const [password, setPassword] = useState('RecipeFinder2026!SecureAdmin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [devIssuedToken, setDevIssuedToken] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');

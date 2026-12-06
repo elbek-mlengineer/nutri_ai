@@ -147,6 +147,18 @@ export const App: React.FC = () => {
     handleChangeTheme(isDark ? Theme.LIGHT : Theme.DARK);
   };
 
+  // Sync session expiration (when refresh token is revoked/expired)
+  useEffect(() => {
+    api.onUnauthorized(() => {
+      setCurrentUser(null);
+      setFavorites([]);
+      setMyRecipes([]);
+      setActiveSessions([]);
+      setSearchHistory([]);
+    });
+    return () => api.onUnauthorized(null);
+  }, []);
+
   // Initial load + URL canonicalization + recipe hydration on refresh
   useEffect(() => {
     if (!initialRoute.hasExplicitLocale) {
@@ -271,15 +283,13 @@ export const App: React.FC = () => {
     }
   };
 
-  // Auth Handler
-  const handleLoginMock = async () => {
-    try {
-      const res = await api.loginGoogle('mock-google-token-user-demo');
-      setCurrentUser(res.user);
-      loadUserPersonalData();
-    } catch (err: any) {
-      alert(err.message || 'Kirishda xatolik');
+  // Auth Handlers
+  const requireAuth = (): boolean => {
+    if (!currentUser) {
+      setShowAuthModal(true);
+      return false;
     }
+    return true;
   };
 
   const handleLogout = async () => {
@@ -493,8 +503,7 @@ export const App: React.FC = () => {
 
   // Favorite Toggle (optimistic update + backend sync)
   const handleToggleFavorite = async (recipeId: string) => {
-    if (!currentUser) {
-      handleLoginMock();
+    if (!requireAuth()) {
       return;
     }
 
@@ -540,8 +549,7 @@ export const App: React.FC = () => {
 
   // Rate Recipe
   const handleRateRecipe = async (recipeId: string, rating: number) => {
-    if (!currentUser) {
-      handleLoginMock();
+    if (!requireAuth()) {
       return;
     }
     const res = await api.rateRecipe(recipeId, rating);
@@ -558,8 +566,8 @@ export const App: React.FC = () => {
   // Cooking Mode
   const handleStartCooking = async () => {
     if (!currentRecipeDetail) return;
-    if (!currentUser) {
-      await handleLoginMock();
+    if (!requireAuth()) {
+      return;
     }
     const sess = await api.startCookingSession(currentRecipeDetail.id, currentRecipeDetail.baseServings);
     setActiveCookingSession(sess);
@@ -685,8 +693,7 @@ export const App: React.FC = () => {
                 <MyRecipesPage
                   recipes={myRecipes}
                   onOpenCreateWizard={() => {
-                    if (!currentUser) {
-                      handleLoginMock();
+                    if (!requireAuth()) {
                       return;
                     }
                     setEditingPrivateRecipe(null);
@@ -716,7 +723,6 @@ export const App: React.FC = () => {
               {activeTab === 'profile' && (
                 <ProfilePage
                   user={currentUser}
-                  onLoginMock={handleLoginMock}
                   onOpenAuth={() => setShowAuthModal(true)}
                   onLogout={handleLogout}
                   onUpdatePreferences={handleUpdateUserPreferences}

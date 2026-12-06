@@ -99,7 +99,12 @@ export class AdminAuthService {
       },
     });
 
-    // In dev / test, return token for verification
+    // Never expose raw reset tokens in API responses in production (must be delivered via email only)
+    if (process.env.NODE_ENV === 'production') {
+      return { success: true };
+    }
+
+    // In development / test environments only, return token for local verification
     return { success: true, token: resetToken };
   }
 
