@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Play, X, Flame } from 'lucide-react';
 import {
+  AuthProvider,
+  CookingSessionDto,
+  CookingSessionStatus,
   CuisineType,
   Difficulty,
   IngredientCategoryDto,
@@ -34,7 +38,7 @@ import { Header } from './components/Header.js';
 import { HomePage } from './pages/HomePage.js';
 import { SearchPage } from './pages/SearchPage.js';
 import { RecipeDetailPage } from './pages/RecipeDetailPage.js';
-import { MyRecipesPage } from './pages/MyRecipesPage.js';
+import { MyRecipesPage, DeletedPrivateRecipeDto } from './pages/MyRecipesPage.js';
 import { FavoritesPage } from './pages/FavoritesPage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
 import { CookingModeModal } from './components/CookingModeModal.js';
@@ -82,11 +86,13 @@ export const App: React.FC = () => {
 
   // Recipe Detail & Cooking Mode State
   const [currentRecipeDetail, setCurrentRecipeDetail] = useState<RecipeDetailDto | null>(null);
-  const [activeCookingSession, setActiveCookingSession] = useState<any | null>(null);
+  const [activeCookingSession, setActiveCookingSession] = useState<CookingSessionDto | null>(null);
+  const [cookingRecipeDetail, setCookingRecipeDetail] = useState<RecipeDetailDto | null>(null);
   const [showCookingModal, setShowCookingModal] = useState<boolean>(false);
 
   // Private Recipes (My Recipes)
   const [myRecipes, setMyRecipes] = useState<PrivateRecipeDto[]>([]);
+  const [deletedMyRecipes, setDeletedMyRecipes] = useState<DeletedPrivateRecipeDto[]>([]);
   const [showWizardModal, setShowWizardModal] = useState<boolean>(false);
   const [editingPrivateRecipe, setEditingPrivateRecipe] = useState<PrivateRecipeDto | null>(null);
 
@@ -153,8 +159,11 @@ export const App: React.FC = () => {
       setCurrentUser(null);
       setFavorites([]);
       setMyRecipes([]);
+      setDeletedMyRecipes([]);
       setActiveSessions([]);
       setSearchHistory([]);
+      setActiveCookingSession(null);
+      setShowCookingModal(false);
     });
     return () => api.onUnauthorized(null);
   }, []);
@@ -265,19 +274,27 @@ export const App: React.FC = () => {
 
   const loadUserPersonalData = async () => {
     try {
-      const [favs, privates, notifs, sess, history] = await Promise.all([
+      const [favs, privates, deletedPrivates, notifs, sess, history, activeCooking] = await Promise.all([
         api.getFavorites(),
         api.getMyRecipes(),
+        api.getDeletedMyRecipes().catch(() => [] as DeletedPrivateRecipeDto[]),
         api.getNotifications(),
         api.getSessions(),
         api.getSearchHistory(),
+        api.getActiveCookingSession().catch(() => null),
       ]);
       setFavorites(favs);
       setMyRecipes(privates);
+      setDeletedMyRecipes(deletedPrivates);
       setNotifications(notifs.items);
       setUnreadCount(notifs.unreadCount);
       setActiveSessions(sess);
       setSearchHistory(history);
+      setActiveCookingSession(
+        activeCooking && activeCooking.status === CookingSessionStatus.ACTIVE
+          ? activeCooking
+          : null,
+      );
     } catch (err) {
       console.error('Personal data load error:', err);
     }
@@ -297,8 +314,12 @@ export const App: React.FC = () => {
     setCurrentUser(null);
     setFavorites([]);
     setMyRecipes([]);
+    setDeletedMyRecipes([]);
     setActiveSessions([]);
     setSearchHistory([]);
+    setActiveCookingSession(null);
+    setCookingRecipeDetail(null);
+    setShowCookingModal(false);
   };
 
   // Ingredient Selection Handlers
@@ -571,7 +592,35 @@ export const App: React.FC = () => {
     }
     const sess = await api.startCookingSession(currentRecipeDetail.id, currentRecipeDetail.baseServings);
     setActiveCookingSession(sess);
+    setCookingRecipeDetail(currentRecipeDetail);
     setShowCookingModal(true);
+  };
+
+  const handleResumeCookingSession = async () => {
+    if (!activeCookingSession) return;
+    try {
+      const detail =
+        currentRecipeDetail?.id === activeCookingSession.recipeId
+          ? currentRecipeDetail
+          : await api.getRecipe(activeCookingSession.recipeId, activeCookingSession.servings);
+      setCookingRecipeDetail(detail);
+      setShowCookingModal(true);
+    } catch (err) {
+      console.error('Resume cooking error:', err);
+    }
+  };
+
+  const handleCancelCookingSession = async () => {
+    if (!activeCookingSession) return;
+    try {
+      await api.cancelCookingSession(activeCookingSession.id);
+    } catch (err) {
+      console.error('Cancel cooking error:', err);
+    } finally {
+      setActiveCookingSession(null);
+      setCookingRecipeDetail(null);
+      setShowCookingModal(false);
+    }
   };
 
   return (
@@ -692,6 +741,7 @@ export const App: React.FC = () => {
               {activeTab === 'my-recipes' && (
                 <MyRecipesPage
                   recipes={myRecipes}
+                  deletedRecipes={deletedMyRecipes}
                   onOpenCreateWizard={() => {
                     if (!requireAuth()) {
                       return;
@@ -705,7 +755,21 @@ export const App: React.FC = () => {
                   }}
                   onDeleteRecipe={async (id) => {
                     await api.deleteMyRecipe(id);
-                    setMyRecipes((prev) => prev.filter((r) => r.id !== id));
+                    const [updated, deleted] = await Promise.all([
+                      api.getMyRecipes(),
+                      api.getDeletedMyRecipes(),
+                    ]);
+                    setMyRecipes(updated);
+                    setDeletedMyRecipes(deleted);
+                  }}
+                  onRestoreRecipe={async (id) => {
+                    await api.restoreMyRecipe(id);
+                    const [updated, deleted] = await Promise.all([
+                      api.getMyRecipes(),
+                      api.getDeletedMyRecipes(),
+                    ]);
+                    setMyRecipes(updated);
+                    setDeletedMyRecipes(deleted);
                   }}
                   locale={locale}
                 />
@@ -736,8 +800,19 @@ export const App: React.FC = () => {
                     setActiveSessions((prev) => prev.filter((s) => s.id !== sessId));
                   }}
                   onRevokeAllSessions={async () => {
-                    const remaining = activeSessions.filter((s) => s.isCurrent);
-                    setActiveSessions(remaining);
+                    await api.revokeAllOtherSessions();
+                    const updatedSessions = await api.getSessions();
+                    setActiveSessions(updatedSessions);
+                  }}
+                  onLinkIdentity={async (provider: AuthProvider, providerUserId: string, email?: string) => {
+                    await api.linkIdentity(provider, providerUserId, email);
+                    const refreshedMe = await api.getMe();
+                    setCurrentUser(refreshedMe);
+                  }}
+                  onUnlinkIdentity={async (provider: AuthProvider) => {
+                    await api.unlinkIdentity(provider);
+                    const refreshedMe = await api.getMe();
+                    setCurrentUser(refreshedMe);
                   }}
                   onDeleteAccount={async () => {
                     await api.deleteAccount();
@@ -752,13 +827,61 @@ export const App: React.FC = () => {
         </main>
       </div>
 
+      {/* Active Cooking Session Resume Banner */}
+      {activeCookingSession &&
+        activeCookingSession.status === CookingSessionStatus.ACTIVE &&
+        !showCookingModal && (
+          <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 max-w-sm w-[calc(100%-2rem)]">
+            <div className="bg-stone-900 text-white rounded-2xl p-4 shadow-2xl border border-stone-700 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-sage-700/30 border border-sage-500/40 text-sage-400 flex items-center justify-center shrink-0">
+                  <Flame className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-sage-400 font-bold">
+                    Faol pishirish sessiyasi
+                  </p>
+                  <p className="text-xs font-bold text-white truncate">
+                    {activeCookingSession.recipeTitle || 'Retsept'} • {activeCookingSession.currentStep}-bosqich
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleResumeCookingSession}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sage-600 hover:bg-sage-500 text-white text-xs font-bold transition"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>Davom etish</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelCookingSession}
+                  title="Sessiyani bekor qilish"
+                  className="p-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-400 hover:text-white transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       {/* Modals */}
-      {showCookingModal && currentRecipeDetail && activeCookingSession && (
+      {showCookingModal && (cookingRecipeDetail || currentRecipeDetail) && activeCookingSession && (
         <CookingModeModal
-          recipe={currentRecipeDetail}
+          recipe={(cookingRecipeDetail || currentRecipeDetail)!}
           session={activeCookingSession}
           onClose={() => setShowCookingModal(false)}
+          onSessionUpdate={(updated) => {
+            setActiveCookingSession(
+              updated.status === CookingSessionStatus.ACTIVE ? updated : null,
+            );
+          }}
           onComplete={async () => {
+            setActiveCookingSession(null);
+            setCookingRecipeDetail(null);
             if (currentRecipeDetail) {
               await handleSelectRecipe(currentRecipeDetail.id);
             }

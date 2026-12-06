@@ -7,15 +7,21 @@ import {
   SuggestionStatus,
 } from '@recipe-finder/contracts';
 
-const API_BASE = 'http://localhost:4000/api/v1/admin';
+const API_ORIGIN = 'http://localhost:4000/api/v1';
+const API_BASE = `${API_ORIGIN}/admin`;
 const TOKEN_KEY = 'rf_admin_token';
 const ADMIN_USER_KEY = 'rf_admin_user';
 
 class AdminApiClient {
   private token: string | null = null;
+  private onUnauthorizedCallback: (() => void) | null = null;
 
   constructor() {
     this.token = localStorage.getItem(TOKEN_KEY);
+  }
+
+  onUnauthorized(cb: (() => void) | null) {
+    this.onUnauthorizedCallback = cb;
   }
 
   setToken(token: string | null) {
@@ -60,6 +66,11 @@ class AdminApiClient {
       ...options,
       headers,
     });
+
+    if (res.status === 401 && !endpoint.startsWith('/auth/login')) {
+      this.logout();
+      this.onUnauthorizedCallback?.();
+    }
 
     if (!res.ok) {
       let errorMsg = `HTTP Error ${res.status}`;
@@ -244,6 +255,42 @@ class AdminApiClient {
 
   async deleteAdmin(id: string): Promise<{ success: boolean; id: string }> {
     return this.request(`/admins/${id}`, { method: 'DELETE' });
+  }
+
+  async uploadImage(
+    file: File,
+  ): Promise<{ url: string; filename: string; size: number; mimeType: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const headers = new Headers();
+    if (this.token) {
+      headers.set('Authorization', `Bearer ${this.token}`);
+    }
+
+    const res = await fetch(`${API_ORIGIN}/uploads/admin/image`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (res.status === 401) {
+      this.logout();
+      this.onUnauthorizedCallback?.();
+    }
+
+    if (!res.ok) {
+      let errorMsg = `HTTP Error ${res.status}`;
+      try {
+        const errJson = await res.json();
+        errorMsg = Array.isArray(errJson.message)
+          ? errJson.message.join(', ')
+          : errJson.message || errorMsg;
+      } catch {}
+      throw new Error(errorMsg);
+    }
+
+    return res.json();
   }
 }
 

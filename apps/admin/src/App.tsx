@@ -58,6 +58,14 @@ export const App: React.FC = () => {
   });
 
   useEffect(() => {
+    adminApi.onUnauthorized(() => {
+      setCurrentAdmin(null);
+      setActiveSection('dashboard');
+    });
+    return () => adminApi.onUnauthorized(null);
+  }, []);
+
+  useEffect(() => {
     if (!adminApi.getToken()) return;
     let active = true;
     adminApi
@@ -67,6 +75,9 @@ export const App: React.FC = () => {
       })
       .catch((err) => {
         console.error(err);
+        if (active && !adminApi.getToken()) {
+          setCurrentAdmin(null);
+        }
       });
     return () => {
       active = false;

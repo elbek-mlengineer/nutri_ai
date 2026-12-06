@@ -147,7 +147,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async logout(@CurrentUser() user: any, @Res({ passthrough: true }) res: Response) {
     res.clearCookie('refresh_token');
-    return this.authService.logout(user.userId);
+    return this.authService.logout(user.userId, user.sessionId);
   }
 
   @Get('me')
@@ -165,7 +165,7 @@ export class AuthController {
   @Get('sessions')
   @UseGuards(JwtAuthGuard)
   async getSessions(@CurrentUser() user: any) {
-    return this.authService.listSessions(user.userId);
+    return this.authService.listSessions(user.userId, user.sessionId);
   }
 
   @Delete('sessions/:sessionId')
@@ -177,7 +177,7 @@ export class AuthController {
   @Delete('sessions')
   @UseGuards(JwtAuthGuard)
   async revokeAllOtherSessions(@CurrentUser() user: any) {
-    return this.authService.revokeAllOtherSessions(user.userId);
+    return this.authService.revokeAllOtherSessions(user.userId, user.sessionId);
   }
 
   @Post('identities/link')

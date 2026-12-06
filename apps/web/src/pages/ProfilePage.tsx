@@ -9,8 +9,12 @@ import {
   Trash2,
   LogOut,
   Smartphone,
+  Link2,
+  Unlink,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
-import { Locale, Theme, UserDto } from '@recipe-finder/contracts';
+import { AuthProvider, Locale, Theme, UserDto } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 
 interface ProfilePageProps {
@@ -25,6 +29,8 @@ interface ProfilePageProps {
   activeSessions: any[];
   onRevokeSession: (sessionId: string) => void;
   onRevokeAllSessions: () => void;
+  onLinkIdentity: (provider: AuthProvider, providerUserId: string, email?: string) => Promise<void>;
+  onUnlinkIdentity: (provider: AuthProvider) => Promise<void>;
   onDeleteAccount: () => void;
 }
 
@@ -40,6 +46,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   activeSessions,
   onRevokeSession,
   onRevokeAllSessions,
+  onLinkIdentity,
+  onUnlinkIdentity,
   onDeleteAccount,
 }) => {
   const t = getT(locale);
@@ -47,6 +55,47 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     user?.preferences?.historyEnabled ?? true,
   );
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [linkingProvider, setLinkingProvider] = useState<AuthProvider | null>(null);
+  const [linkInput, setLinkInput] = useState('');
+  const [identityBusy, setIdentityBusy] = useState<AuthProvider | null>(null);
+  const [identityError, setIdentityError] = useState<string | null>(null);
+
+  const identities = user?.identities || [];
+  const findIdentity = (provider: AuthProvider) =>
+    identities.find((i) => i.provider === provider);
+
+  const handleLinkSubmit = async (e: React.FormEvent, provider: AuthProvider) => {
+    e.preventDefault();
+    const val = linkInput.trim();
+    if (!val) return;
+    setIdentityError(null);
+    try {
+      setIdentityBusy(provider);
+      await onLinkIdentity(
+        provider,
+        val,
+        provider === AuthProvider.GOOGLE ? val : undefined,
+      );
+      setLinkingProvider(null);
+      setLinkInput('');
+    } catch (err: any) {
+      setIdentityError(err.message || "Hisobni ulab bo'lmadi");
+    } finally {
+      setIdentityBusy(null);
+    }
+  };
+
+  const handleUnlink = async (provider: AuthProvider) => {
+    setIdentityError(null);
+    try {
+      setIdentityBusy(provider);
+      await onUnlinkIdentity(provider);
+    } catch (err: any) {
+      setIdentityError(err.message || "Hisobni uzib bo'lmadi");
+    } finally {
+      setIdentityBusy(null);
+    }
+  };
 
   const toggleHistory = () => {
     const next = !historyEnabled;
@@ -237,6 +286,159 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           >
             <div className="w-4 h-4 rounded-full bg-white shadow-md transform" />
           </button>
+        </div>
+      </div>
+
+      {/* 2.5 Connected Accounts */}
+      <div className="bg-white dark:bg-stone-900 rounded-3xl p-6 border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-xs uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
+            <Link2 className="w-3.5 h-3.5 text-sage-600 dark:text-sage-400" />
+            <span>Ulangan hisoblar</span>
+          </h3>
+          <span className="text-[11px] text-stone-400">
+            {identities.length} ta ulangan
+          </span>
+        </div>
+
+        {identityError && (
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-400 font-medium">
+            {identityError}
+          </div>
+        )}
+
+        <div className="space-y-2.5">
+          {(
+            [
+              {
+                provider: AuthProvider.LOCAL,
+                label: 'Email va Parol',
+                badge: '✉️',
+                canLinkManually: false,
+                placeholder: '',
+              },
+              {
+                provider: AuthProvider.GOOGLE,
+                label: 'Google',
+                badge: 'G',
+                canLinkManually: true,
+                placeholder: 'Google email (masalan: user@gmail.com)',
+              },
+              {
+                provider: AuthProvider.TELEGRAM,
+                label: 'Telegram',
+                badge: '✈️',
+                canLinkManually: true,
+                placeholder: 'Telegram username yoki ID (masalan: @username)',
+              },
+            ] as const
+          ).map((item) => {
+            const linked = findIdentity(item.provider);
+            const canUnlink = Boolean(linked && identities.length > 1);
+            const isBusy = identityBusy === item.provider;
+
+            return (
+              <div
+                key={item.provider}
+                className="p-3.5 bg-stone-50 dark:bg-stone-800/50 rounded-2xl border border-stone-100 dark:border-stone-800 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center font-bold text-sm shrink-0">
+                      {item.badge}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-stone-900 dark:text-white">
+                          {item.label}
+                        </span>
+                        {linked && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Ulangan
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-stone-400 truncate">
+                        {linked
+                          ? linked.providerEmail || linked.providerUserId
+                          : 'Ulanmagan'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {linked ? (
+                    <button
+                      type="button"
+                      disabled={!canUnlink || isBusy}
+                      onClick={() => handleUnlink(item.provider)}
+                      title={
+                        !canUnlink
+                          ? "Yagona kirish usulini uzib bo'lmaydi"
+                          : "Ulanishni uzish"
+                      }
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40 text-stone-600 dark:text-stone-300 font-semibold text-[11px] transition shrink-0"
+                    >
+                      {isBusy ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Unlink className="w-3 h-3" />
+                      )}
+                      <span>Uzish</span>
+                    </button>
+                  ) : item.canLinkManually ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIdentityError(null);
+                        setLinkingProvider(
+                          linkingProvider === item.provider ? null : item.provider,
+                        );
+                        setLinkInput('');
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-[11px] transition shrink-0"
+                    >
+                      <Link2 className="w-3 h-3" />
+                      <span>Ulash</span>
+                    </button>
+                  ) : null}
+                </div>
+
+                {linkingProvider === item.provider && !linked && (
+                  <form
+                    onSubmit={(e) => handleLinkSubmit(e, item.provider)}
+                    className="flex flex-col sm:flex-row gap-2 pt-1"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={linkInput}
+                      onChange={(e) => setLinkInput(e.target.value)}
+                      placeholder={item.placeholder}
+                      className="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sage-600"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="submit"
+                        disabled={isBusy}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 disabled:opacity-50 text-white font-bold text-xs"
+                      >
+                        {isBusy && <Loader2 className="w-3 h-3 animate-spin" />}
+                        <span>Tasdiqlash</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkingProvider(null)}
+                        className="px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold text-stone-600 dark:text-stone-300"
+                      >
+                        Bekor
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 

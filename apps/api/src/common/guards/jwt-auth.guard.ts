@@ -10,6 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 
 export interface AuthenticatedUserPayload {
   userId: string;
+  sessionId?: string;
   email?: string;
   displayName: string;
 }
@@ -45,6 +46,7 @@ export class JwtAuthGuard implements CanActivate {
 
       request.user = {
         userId: user.id,
+        sessionId: payload.sessionId,
         email: user.email,
         displayName: user.displayName,
         preferences: user.preferences,

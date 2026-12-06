@@ -1,4 +1,5 @@
 import {
+  AuthProvider,
   AuthTokensDto,
   CookingSessionDto,
   CuisineType,
@@ -223,6 +224,25 @@ class ApiClient {
     return this.request(`/auth/sessions/${sessionId}`, { method: 'DELETE' });
   }
 
+  async revokeAllOtherSessions(): Promise<{ success: boolean }> {
+    return this.request('/auth/sessions', { method: 'DELETE' });
+  }
+
+  async linkIdentity(
+    provider: AuthProvider,
+    providerUserId: string,
+    email?: string,
+  ): Promise<{ success: boolean }> {
+    return this.request('/auth/identities/link', {
+      method: 'POST',
+      body: JSON.stringify({ provider, providerUserId, email }),
+    });
+  }
+
+  async unlinkIdentity(provider: AuthProvider): Promise<{ success: boolean }> {
+    return this.request(`/auth/identities/${provider}`, { method: 'DELETE' });
+  }
+
   async deleteAccount(): Promise<void> {
     await this.request('/auth/delete-account', { method: 'POST' });
     this.setToken(null);
@@ -327,6 +347,12 @@ class ApiClient {
     });
   }
 
+  async cancelCookingSession(sessionId: string): Promise<CookingSessionDto> {
+    return this.request<CookingSessionDto>(`/cooking-sessions/${sessionId}/cancel`, {
+      method: 'POST',
+    });
+  }
+
   // My Recipes
   async getMyRecipes(status?: string, search?: string): Promise<PrivateRecipeDto[]> {
     const params = new URLSearchParams();
@@ -355,6 +381,14 @@ class ApiClient {
 
   async deleteMyRecipe(id: string): Promise<void> {
     return this.request(`/my-recipes/${id}`, { method: 'DELETE' });
+  }
+
+  async getDeletedMyRecipes(): Promise<(PrivateRecipeDto & { deletedAt: string })[]> {
+    return this.request<(PrivateRecipeDto & { deletedAt: string })[]>('/my-recipes/deleted');
+  }
+
+  async restoreMyRecipe(id: string): Promise<{ success: boolean }> {
+    return this.request(`/my-recipes/${id}/restore`, { method: 'POST' });
   }
 
   // Uploads

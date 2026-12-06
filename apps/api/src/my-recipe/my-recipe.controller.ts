@@ -27,6 +27,11 @@ export class MyRecipeController {
     return this.myRecipeService.list(user.userId, status, search);
   }
 
+  @Get('deleted')
+  async listDeleted(@CurrentUser() user: any) {
+    return this.myRecipeService.listDeleted(user.userId);
+  }
+
   @Get(':id')
   async getById(
     @CurrentUser() user: any,

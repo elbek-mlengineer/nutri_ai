@@ -36,6 +36,30 @@ export class MyRecipeService {
     return recipes.map((r) => this.mapToDto(r));
   }
 
+  async listDeleted(userId: string): Promise<(PrivateRecipeDto & { deletedAt: string })[]> {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+    const recipes = await this.prisma.privateRecipe.findMany({
+      where: {
+        userId,
+        deletedAt: {
+          not: null,
+          gte: sevenDaysAgo,
+        },
+      },
+      include: {
+        ingredients: { orderBy: { displayOrder: 'asc' } },
+        steps: { orderBy: { stepNumber: 'asc' } },
+      },
+      orderBy: { deletedAt: 'desc' },
+    });
+
+    return recipes.map((r) => ({
+      ...this.mapToDto(r),
+      deletedAt: r.deletedAt!.toISOString(),
+    }));
+  }
+
   async getById(userId: string, id: string): Promise<PrivateRecipeDto> {
     const recipe = await this.prisma.privateRecipe.findUnique({
       where: { id },
@@ -180,6 +204,11 @@ export class MyRecipeService {
     const existing = await this.prisma.privateRecipe.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Recipe not found');
     if (existing.userId !== userId) throw new ForbiddenException();
+
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    if (existing.deletedAt && existing.deletedAt < sevenDaysAgo) {
+      throw new NotFoundException('Restore window (7 days) has expired');
+    }
 
     await this.prisma.privateRecipe.update({
       where: { id },

@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ArrowDown,
   Image as ImageIcon,
+  Upload,
   Loader2,
   BookOpen,
   Layers,
@@ -68,6 +69,7 @@ export const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
   const [canonicalIngredients, setCanonicalIngredients] = useState<any[]>([]);
   const [isLoadingIngredients, setIsLoadingIngredients] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [uploadingTarget, setUploadingTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Basic fields
@@ -226,6 +228,27 @@ export const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
       copy.splice(nextIndex, 0, item);
       return copy;
     });
+  };
+
+  const handleUploadImage = async (
+    file: File | undefined,
+    target: 'featured' | string,
+  ) => {
+    if (!file) return;
+    setError(null);
+    try {
+      setUploadingTarget(target);
+      const uploaded = await adminApi.uploadImage(file);
+      if (target === 'featured') {
+        setFeaturedImage(uploaded.url);
+      } else {
+        updateStep(target, { imageUrl: uploaded.url });
+      }
+    } catch (err: any) {
+      setError(err.message || "Rasmni yuklab bo'lmadi (maksimum 5MB, JPG/PNG/WebP)");
+    } finally {
+      setUploadingTarget(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -528,35 +551,57 @@ export const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="font-semibold text-stone-700 flex items-center gap-1.5">
-                      <ImageIcon className="w-4 h-4 text-sage-700" />
-                      <span>Asosiy rasm URL manzili</span>
+                <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-700 space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <label className="font-semibold text-stone-700 dark:text-stone-200 flex items-center gap-1.5">
+                      <ImageIcon className="w-4 h-4 text-sage-700 dark:text-sage-400" />
+                      <span>Asosiy rasm (yuklash yoki URL)</span>
                     </label>
-                    <span className="text-[11px] text-stone-500">
+                    <span className="text-[11px] text-stone-500 dark:text-stone-400">
                       Umumiy vaqt: <strong>{totalTime} daqiqa</strong>
                     </span>
                   </div>
-                  <input
-                    type="url"
-                    value={featuredImage}
-                    onChange={(e) => setFeaturedImage(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white outline-none focus:ring-2 focus:ring-sage-600"
-                  />
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="url"
+                      value={featuredImage}
+                      onChange={(e) => setFeaturedImage(e.target.value)}
+                      placeholder="https://images.unsplash.com/... yoki fayl yuklang"
+                      className="flex-1 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white outline-none focus:ring-2 focus:ring-sage-600"
+                    />
+                    <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-xs cursor-pointer transition shrink-0">
+                      {uploadingTarget === 'featured' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {uploadingTarget === 'featured' ? 'Yuklanmoqda...' : 'Rasm yuklash'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        className="hidden"
+                        disabled={uploadingTarget === 'featured'}
+                        onChange={(e) => {
+                          handleUploadImage(e.target.files?.[0], 'featured');
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
                   {featuredImage.trim() && (
                     <div className="flex items-center gap-3 pt-1">
                       <img
                         src={featuredImage}
                         alt="Preview"
-                        className="w-28 h-20 object-cover rounded-xl border border-stone-200 bg-white"
+                        className="w-28 h-20 object-cover rounded-xl border border-stone-200 dark:border-stone-700 bg-white"
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).style.display = 'none';
                         }}
                       />
-                      <span className="text-[11px] text-stone-500">
-                        Rasm ko'rinishi (URL to'g'ri bo'lsa shu yerda chiqadi)
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                        Rasm ko'rinishi (yuklangan rasm avtomatik URL sifatida saqlanadi)
                       </span>
                     </div>
                   )}
@@ -865,17 +910,37 @@ export const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
                           </div>
                           <div className="md:col-span-2">
                             <label className="block text-[10px] font-semibold text-stone-500 mb-0.5">
-                              Bosqich rasmi URL (ixtiyoriy)
+                              Bosqich rasmi (URL yoki fayl yuklash, ixtiyoriy)
                             </label>
-                            <input
-                              type="url"
-                              value={step.imageUrl}
-                              onChange={(e) =>
-                                updateStep(step.key, { imageUrl: e.target.value })
-                              }
-                              placeholder="https://..."
-                              className="w-full px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white outline-none"
-                            />
+                            <div className="flex gap-2">
+                              <input
+                                type="url"
+                                value={step.imageUrl}
+                                onChange={(e) =>
+                                  updateStep(step.key, { imageUrl: e.target.value })
+                                }
+                                placeholder="https://..."
+                                className="flex-1 px-2.5 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-white outline-none"
+                              />
+                              <label className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 font-semibold text-[11px] cursor-pointer transition shrink-0">
+                                {uploadingTarget === step.key ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Upload className="w-3 h-3" />
+                                )}
+                                <span>Yuklash</span>
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp,image/gif"
+                                  className="hidden"
+                                  disabled={uploadingTarget === step.key}
+                                  onChange={(e) => {
+                                    handleUploadImage(e.target.files?.[0], step.key);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                            </div>
                           </div>
                         </div>
                       </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   ChevronLeft,
@@ -10,8 +10,6 @@ import {
   RotateCcw,
   Sun,
   Star,
-  Heart,
-  Volume2,
 } from 'lucide-react';
 import { CookingSessionDto, Locale, RecipeDetailDto } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
@@ -22,7 +20,44 @@ interface CookingModeModalProps {
   session: CookingSessionDto;
   onClose: () => void;
   onComplete: () => void;
+  onSessionUpdate?: (session: CookingSessionDto) => void;
   locale: Locale;
+}
+
+function computeInitialTimerState(
+  session: CookingSessionDto,
+  fallbackSeconds: number,
+): { remaining: number; running: boolean; duration: number } {
+  const duration = session.timerDurationSeconds ?? fallbackSeconds;
+
+  if (session.timerIsRunning && session.timerDeadline) {
+    const remaining = Math.max(
+      0,
+      Math.round((new Date(session.timerDeadline).getTime() - Date.now()) / 1000),
+    );
+    return {
+      remaining,
+      running: remaining > 0,
+      duration,
+    };
+  }
+
+  if (
+    session.timerRemainingSeconds !== null &&
+    session.timerRemainingSeconds !== undefined
+  ) {
+    return {
+      remaining: Math.max(0, session.timerRemainingSeconds),
+      running: false,
+      duration,
+    };
+  }
+
+  return {
+    remaining: fallbackSeconds,
+    running: false,
+    duration: fallbackSeconds,
+  };
 }
 
 export const CookingModeModal: React.FC<CookingModeModalProps> = ({
@@ -30,12 +65,19 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
   session: initialSession,
   onClose,
   onComplete,
+  onSessionUpdate,
   locale,
 }) => {
   const t = getT(locale);
-  const [currentStepIndex, setCurrentStepIndex] = useState(
-    Math.max(0, initialSession.currentStep - 1),
+  const steps = recipe.steps || [];
+  const initialStepIndex = Math.min(
+    Math.max(0, (initialSession.currentStep || 1) - 1),
+    Math.max(0, steps.length - 1),
   );
+  const initialFallbackSeconds = (steps[initialStepIndex]?.durationMinutes || 5) * 60;
+  const initialTimer = computeInitialTimerState(initialSession, initialFallbackSeconds);
+
+  const [currentStepIndex, setCurrentStepIndex] = useState(initialStepIndex);
   const [completedSteps, setCompletedSteps] = useState<number[]>(
     initialSession.completedSteps || [],
   );
@@ -44,11 +86,17 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [wakeLockObj, setWakeLockObj] = useState<any>(null);
 
-  // Timer state
-  const [timerSeconds, setTimerSeconds] = useState(300);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  // Server-synced timer state
+  const [timerDuration, setTimerDuration] = useState(initialTimer.duration);
+  const [timerSeconds, setTimerSeconds] = useState(initialTimer.remaining);
+  const [isTimerRunning, setIsTimerRunning] = useState(initialTimer.running);
+  const [timerDeadlineMs, setTimerDeadlineMs] = useState<number | null>(
+    initialSession.timerIsRunning && initialSession.timerDeadline
+      ? new Date(initialSession.timerDeadline).getTime()
+      : null,
+  );
 
-  const steps = recipe.steps || [];
+  const isFirstStepEffect = useRef(true);
   const currentStep = steps[currentStepIndex];
 
   // Screen Wake Lock API
@@ -72,40 +120,139 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
     }
   };
 
-  // Step duration for timer
+  // Release wake lock on unmount
   useEffect(() => {
+    return () => {
+      if (wakeLockObj) {
+        wakeLockObj.release().catch(() => {});
+      }
+    };
+  }, [wakeLockObj]);
+
+  const syncTimerWithServer = async (
+    action: 'start' | 'pause' | 'reset' | 'adjust',
+    durationSeconds: number,
+    remainingSeconds: number,
+  ) => {
+    try {
+      const updated = await api.syncCookingTimer(
+        initialSession.id,
+        action,
+        durationSeconds,
+        remainingSeconds,
+      );
+      onSessionUpdate?.(updated);
+      if (updated.timerIsRunning && updated.timerDeadline) {
+        setTimerDeadlineMs(new Date(updated.timerDeadline).getTime());
+      } else {
+        setTimerDeadlineMs(null);
+      }
+    } catch (err) {
+      console.error('Timer sync failed:', err);
+    }
+  };
+
+  // Reset step timer only when user navigates to a different step (not on initial resume)
+  useEffect(() => {
+    if (isFirstStepEffect.current) {
+      isFirstStepEffect.current = false;
+      return;
+    }
     if (currentStep?.durationMinutes) {
-      setTimerSeconds(currentStep.durationMinutes * 60);
+      const nextDur = currentStep.durationMinutes * 60;
+      setTimerDuration(nextDur);
+      setTimerSeconds(nextDur);
       setIsTimerRunning(false);
+      setTimerDeadlineMs(null);
+      syncTimerWithServer('reset', nextDur, nextDur);
     }
   }, [currentStepIndex]);
 
-  // Interval timer tick
+  const playChime = () => {
+    try {
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+      osc.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.6);
+    } catch {}
+  };
+
+  // Accurate deadline-based countdown tick
   useEffect(() => {
-    let interval: any = null;
-    if (isTimerRunning && timerSeconds > 0) {
-      interval = setInterval(() => {
+    if (!isTimerRunning) return;
+
+    const interval = window.setInterval(() => {
+      if (timerDeadlineMs) {
+        const nextRem = Math.max(0, Math.round((timerDeadlineMs - Date.now()) / 1000));
+        setTimerSeconds(nextRem);
+        if (nextRem <= 0) {
+          setIsTimerRunning(false);
+          setTimerDeadlineMs(null);
+          playChime();
+          syncTimerWithServer('pause', timerDuration, 0);
+        }
+      } else {
         setTimerSeconds((prev) => {
           if (prev <= 1) {
             setIsTimerRunning(false);
-            // Optional chime sound
-            try {
-              const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-              const osc = audioCtx.createOscillator();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-              osc.connect(audioCtx.destination);
-              osc.start();
-              osc.stop(audioCtx.currentTime + 0.6);
-            } catch {}
+            playChime();
+            syncTimerWithServer('pause', timerDuration, 0);
             return 0;
           }
           return prev - 1;
         });
-      }, 1000);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [isTimerRunning, timerDeadlineMs, timerDuration]);
+
+  const handleToggleTimer = () => {
+    if (isTimerRunning) {
+      setIsTimerRunning(false);
+      setTimerDeadlineMs(null);
+      syncTimerWithServer('pause', timerDuration, timerSeconds);
+    } else {
+      const startSeconds = timerSeconds > 0 ? timerSeconds : timerDuration || 300;
+      const dur = Math.max(timerDuration, startSeconds);
+      setTimerDuration(dur);
+      setTimerSeconds(startSeconds);
+      setTimerDeadlineMs(Date.now() + startSeconds * 1000);
+      setIsTimerRunning(true);
+      syncTimerWithServer('start', dur, startSeconds);
     }
-    return () => clearInterval(interval);
-  }, [isTimerRunning, timerSeconds]);
+  };
+
+  const handleAdjustTimer = (deltaSeconds: number) => {
+    const nextSeconds = Math.max(0, timerSeconds + deltaSeconds);
+    const nextDuration = Math.max(timerDuration, nextSeconds);
+    setTimerDuration(nextDuration);
+    setTimerSeconds(nextSeconds);
+    if (isTimerRunning) {
+      if (nextSeconds <= 0) {
+        setIsTimerRunning(false);
+        setTimerDeadlineMs(null);
+        syncTimerWithServer('pause', nextDuration, 0);
+      } else {
+        setTimerDeadlineMs(Date.now() + nextSeconds * 1000);
+        syncTimerWithServer('adjust', nextDuration, nextSeconds);
+      }
+    } else {
+      syncTimerWithServer('adjust', nextDuration, nextSeconds);
+    }
+  };
+
+  const handleResetTimer = () => {
+    const defaultSec = (currentStep?.durationMinutes || 5) * 60;
+    setIsTimerRunning(false);
+    setTimerDeadlineMs(null);
+    setTimerDuration(defaultSec);
+    setTimerSeconds(defaultSec);
+    syncTimerWithServer('reset', defaultSec, defaultSec);
+  };
 
   const toggleStepDone = async (stepNum: number) => {
     let next: number[];
@@ -115,24 +262,37 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
       next = [...completedSteps, stepNum];
     }
     setCompletedSteps(next);
-    await api.updateCookingProgress(initialSession.id, currentStepIndex + 1, next);
+    const updated = await api.updateCookingProgress(initialSession.id, currentStepIndex + 1, next);
+    onSessionUpdate?.(updated);
   };
 
   const handleNext = async () => {
     if (currentStepIndex < steps.length - 1) {
       const nextIdx = currentStepIndex + 1;
       setCurrentStepIndex(nextIdx);
-      await api.updateCookingProgress(initialSession.id, nextIdx + 1, completedSteps);
+      const updated = await api.updateCookingProgress(
+        initialSession.id,
+        nextIdx + 1,
+        completedSteps,
+      );
+      onSessionUpdate?.(updated);
     } else {
-      // Finished all steps!
-      await api.completeCookingSession(initialSession.id);
+      const updated = await api.completeCookingSession(initialSession.id);
+      onSessionUpdate?.(updated);
       setIsCompleted(true);
     }
   };
 
-  const handlePrev = () => {
+  const handlePrev = async () => {
     if (currentStepIndex > 0) {
-      setCurrentStepIndex(currentStepIndex - 1);
+      const prevIdx = currentStepIndex - 1;
+      setCurrentStepIndex(prevIdx);
+      const updated = await api.updateCookingProgress(
+        initialSession.id,
+        prevIdx + 1,
+        completedSteps,
+      );
+      onSessionUpdate?.(updated);
     }
   };
 
@@ -198,7 +358,7 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
           <div className="w-full bg-stone-800 rounded-full h-2 mb-6 overflow-hidden">
             <div
               className="bg-sage-500 h-full transition-all duration-300"
-              style={{ width: `${((currentStepIndex + 1) / steps.length) * 100}%` }}
+              style={{ width: `${steps.length ? ((currentStepIndex + 1) / steps.length) * 100 : 100}%` }}
             />
           </div>
 
@@ -227,12 +387,14 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
             </p>
           </div>
 
-          {/* Integrated Simple Step Timer */}
+          {/* Server-Synced Step Timer */}
           <div className="bg-stone-800/50 rounded-2xl p-4 border border-stone-700/60 flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-3">
-              <Clock className="w-6 h-6 text-culinary-amber" />
+              <Clock className={`w-6 h-6 ${isTimerRunning ? 'text-emerald-400 animate-pulse' : 'text-culinary-amber'}`} />
               <div>
-                <span className="text-xs text-stone-400 block font-medium">Taymer</span>
+                <span className="text-xs text-stone-400 block font-medium">
+                  Taymer {isTimerRunning ? '(faol • sinxronlangan)' : ''}
+                </span>
                 <span className="text-2xl font-mono font-bold text-white tracking-wider">
                   {formatTimer(timerSeconds)}
                 </span>
@@ -241,29 +403,26 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
 
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setTimerSeconds((prev) => Math.max(0, prev - 60))}
+                onClick={() => handleAdjustTimer(-60)}
                 className="px-2.5 py-1.5 rounded bg-stone-700 text-xs font-semibold hover:bg-stone-600"
               >
                 -1m
               </button>
               <button
-                onClick={() => setTimerSeconds((prev) => prev + 60)}
+                onClick={() => handleAdjustTimer(60)}
                 className="px-2.5 py-1.5 rounded bg-stone-700 text-xs font-semibold hover:bg-stone-600"
               >
                 +1m
               </button>
               <button
-                onClick={() => setIsTimerRunning(!isTimerRunning)}
+                onClick={handleToggleTimer}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sage-700 hover:bg-sage-600 text-white font-bold text-xs shadow-md transition"
               >
                 {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                 <span>{isTimerRunning ? t('timerPause') : t('timerStart')}</span>
               </button>
               <button
-                onClick={() => {
-                  setIsTimerRunning(false);
-                  setTimerSeconds((currentStep?.durationMinutes || 5) * 60);
-                }}
+                onClick={handleResetTimer}
                 className="p-2 rounded-xl bg-stone-700 hover:bg-stone-600 text-stone-300"
                 title={t('timerReset')}
               >
