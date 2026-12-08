@@ -1,4 +1,10 @@
+import * as dotenv from 'dotenv';
+import * as path from 'path';
 import { NestFactory } from '@nestjs/core';
+
+// Load workspace root .env as well as local .env (without overriding already-set env vars)
+dotenv.config();
+dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -34,14 +40,30 @@ async function bootstrap() {
   // Cookie parser
   app.use(cookieParser());
 
-  // CORS configuration
+  // CORS configuration (read dynamically from WEB_URL, ADMIN_URL, and optional CORS_ORIGINS)
+  const normalizeOrigin = (origin: string) => origin.trim().replace(/\/+$/, '');
+  const envOrigins = [
+    process.env.WEB_URL,
+    process.env.ADMIN_URL,
+    ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
+  ]
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .map(normalizeOrigin);
+
+  const devFallbackOrigins =
+    process.env.NODE_ENV !== 'production' || envOrigins.length === 0
+      ? [
+          'http://localhost:3000',
+          'http://localhost:3001',
+          'http://127.0.0.1:3000',
+          'http://127.0.0.1:3001',
+        ]
+      : [];
+
+  const allowedOrigins = Array.from(new Set([...envOrigins, ...devFallbackOrigins]));
+
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001',
-    ],
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
@@ -77,6 +99,7 @@ async function bootstrap() {
   await app.listen(port);
   logger.log(`Server running on http://localhost:${port}/api/v1`, 'Bootstrap');
   logger.log(`Swagger docs available on http://localhost:${port}/api/docs`, 'Bootstrap');
+  logger.log(`Allowed CORS origins: ${allowedOrigins.join(', ')}`, 'Bootstrap');
 }
 
 bootstrap();

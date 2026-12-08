@@ -7,7 +7,13 @@ import {
   SuggestionStatus,
 } from '@recipe-finder/contracts';
 
-const API_ORIGIN = 'http://localhost:4000/api/v1';
+function resolveApiOrigin(): string {
+  const raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return 'http://localhost:4000/api/v1';
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+}
+
+const API_ORIGIN = resolveApiOrigin();
 const API_BASE = `${API_ORIGIN}/admin`;
 const TOKEN_KEY = 'rf_admin_token';
 const ADMIN_USER_KEY = 'rf_admin_user';

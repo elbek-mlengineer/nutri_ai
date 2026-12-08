@@ -31,7 +31,13 @@ export interface SearchHistoryItem {
   createdAt: string;
 }
 
-const API_BASE = 'http://localhost:4000/api/v1';
+function resolveApiBase(): string {
+  const raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return 'http://localhost:4000/api/v1';
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+}
+
+const API_BASE = resolveApiBase();
 
 class ApiClient {
   private token: string | null = null;
