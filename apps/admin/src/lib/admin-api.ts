@@ -257,6 +257,45 @@ class AdminApiClient {
     return this.request(`/admins/${id}`, { method: 'DELETE' });
   }
 
+  async listTranslations(
+    filter: 'ALL' | 'NEEDS_REVIEW' | 'COMPLETE' | 'REPORTED' = 'NEEDS_REVIEW',
+    locale: 'ALL' | 'UZ' | 'RU' | 'EN' = 'ALL',
+    search?: string,
+  ): Promise<{
+    summary: { total: number; needsReview: number; complete: number; reported: number };
+    items: any[];
+  }> {
+    const params = new URLSearchParams();
+    params.set('filter', filter);
+    params.set('locale', locale);
+    if (search?.trim()) params.set('search', search.trim());
+    return this.request(`/translations?${params.toString()}`);
+  }
+
+  async updateRecipeTranslations(
+    recipeId: string,
+    data: {
+      titleUz: string;
+      titleRu: string;
+      titleEn: string;
+      descriptionUz?: string | null;
+      descriptionRu?: string | null;
+      descriptionEn?: string | null;
+      steps?: Array<{
+        id: string;
+        instructionUz: string;
+        instructionRu: string;
+        instructionEn: string;
+      }>;
+      resolveTranslationReports?: boolean;
+    },
+  ): Promise<{ success: boolean; recipeId: string }> {
+    return this.request(`/translations/${recipeId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
   async uploadImage(
     file: File,
   ): Promise<{ url: string; filename: string; size: number; mimeType: string }> {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, AlertTriangle, Send } from 'lucide-react';
 import { ErrorReportCategory, Locale } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
+import { useToast } from './ToastProvider.js';
 
 interface ErrorReportModalProps {
   recipeId?: string;
@@ -16,6 +17,7 @@ export const ErrorReportModal: React.FC<ErrorReportModalProps> = ({
   onClose,
   locale,
 }) => {
+  const toast = useToast();
   const [category, setCategory] = useState<ErrorReportCategory>(
     ErrorReportCategory.INGREDIENT_ISSUE,
   );
@@ -35,7 +37,7 @@ export const ErrorReportModal: React.FC<ErrorReportModalProps> = ({
         onClose();
       }, 1500);
     } catch (err: any) {
-      alert(err.message || 'Xatolik yuz berdi');
+      toast.error(err.message || 'Xatolik yuz berdi');
     } finally {
       setIsSubmitting(false);
     }

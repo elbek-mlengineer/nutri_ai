@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
+import { useToast } from '../components/ToastProvider.js';
 import { ErrorReportStatus } from '@recipe-finder/contracts';
 
 interface AdminReportsPageProps {
@@ -10,6 +11,7 @@ interface AdminReportsPageProps {
 export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({
   initialStatusFilter = ErrorReportStatus.PENDING,
 }) => {
+  const toast = useToast();
   const [reports, setReports] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState<ErrorReportStatus>(initialStatusFilter);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,9 +40,10 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({
   const handleUpdate = async (id: string, status: ErrorReportStatus) => {
     try {
       await adminApi.updateReport(id, status, adminNotes[id]);
+      toast.success('Xato xabari holati yangilandi');
       fetchReports();
     } catch (err: any) {
-      alert(err.message || 'Xatolik');
+      toast.error(err.message || 'Xatolik');
     }
   };
 

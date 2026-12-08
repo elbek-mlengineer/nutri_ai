@@ -22,6 +22,7 @@ import type { UserStatusFilter } from './AdminUsersPage.js';
 export type AdminSection =
   | 'dashboard'
   | 'recipes'
+  | 'translations'
   | 'ingredients'
   | 'suggestions'
   | 'reports'

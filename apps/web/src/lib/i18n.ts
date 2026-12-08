@@ -144,6 +144,13 @@ export const translations = {
     authErrMinPass: "Parol kamida 8 ta belgidan iborat bo'lishi kerak",
     authErrPassMismatch: 'Kiritilgan parollar bir-biriga mos kelmadi! Iltimos, qayta tekshiring.',
     authErrGeneric: 'Xatolik yuz berdi',
+    authOrContinueWith: 'yoki tez kirish',
+    authContinueGoogle: 'Google orqali',
+    authContinueTelegram: 'Telegram orqali',
+    authGoogleNotConfigured: 'Google orqali kirish sozlanmagan (VITE_GOOGLE_CLIENT_ID)',
+    authTelegramNotConfigured: 'Telegram orqali kirish sozlanmagan (VITE_TELEGRAM_BOT_USERNAME)',
+    authGoogleScriptError: 'Google kirish xizmatini yuklab bo‘lmadi',
+    wakeLockUnsupported: 'Ushbu brauzerda ekranni yoniq saqlash (Wake Lock) qo‘llab-quvvatlanmaydi.',
 
     // SearchPage Filters & Results
     filtersBtn: 'Filtrlar',
@@ -356,6 +363,13 @@ export const translations = {
     authErrMinPass: 'Пароль должен содержать не менее 8 символов',
     authErrPassMismatch: 'Введённые пароли не совпадают! Проверьте ещё раз.',
     authErrGeneric: 'Произошла ошибка',
+    authOrContinueWith: 'или быстрый вход',
+    authContinueGoogle: 'Через Google',
+    authContinueTelegram: 'Через Telegram',
+    authGoogleNotConfigured: 'Вход через Google не настроен (VITE_GOOGLE_CLIENT_ID)',
+    authTelegramNotConfigured: 'Вход через Telegram не настроен (VITE_TELEGRAM_BOT_USERNAME)',
+    authGoogleScriptError: 'Не удалось загрузить сервис входа Google',
+    wakeLockUnsupported: 'Удержание экрана включённым (Wake Lock) не поддерживается в этом браузере.',
 
     // SearchPage Filters & Results
     filtersBtn: 'Фильтры',
@@ -568,6 +582,13 @@ export const translations = {
     authErrMinPass: 'Password must be at least 8 characters long',
     authErrPassMismatch: 'Passwords do not match! Please check again.',
     authErrGeneric: 'Something went wrong',
+    authOrContinueWith: 'or continue with',
+    authContinueGoogle: 'Google',
+    authContinueTelegram: 'Telegram',
+    authGoogleNotConfigured: 'Google Sign-In is not configured (VITE_GOOGLE_CLIENT_ID)',
+    authTelegramNotConfigured: 'Telegram Sign-In is not configured (VITE_TELEGRAM_BOT_USERNAME)',
+    authGoogleScriptError: 'Failed to load Google Sign-In script',
+    wakeLockUnsupported: 'Screen Wake Lock is not supported on this browser.',
 
     // SearchPage Filters & Results
     filtersBtn: 'Filters',

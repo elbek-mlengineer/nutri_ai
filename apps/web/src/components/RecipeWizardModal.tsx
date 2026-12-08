@@ -21,6 +21,7 @@ import {
 } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
 import { getT } from '../lib/i18n.js';
+import { useToast } from './ToastProvider.js';
 
 interface RecipeWizardModalProps {
   initialRecipe?: PrivateRecipeDto | null;
@@ -36,6 +37,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
   locale,
 }) => {
   const t = getT(locale);
+  const toast = useToast();
   const [currentStage, setCurrentStage] = useState(1);
 
   // Form State
@@ -302,7 +304,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
 
   const handleFinalize = async () => {
     if (!title.trim()) {
-      alert(t('wizardNameRequiredAlert'));
+      toast.warning(t('wizardNameRequiredAlert'));
       return;
     }
 

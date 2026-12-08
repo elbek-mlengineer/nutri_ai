@@ -46,8 +46,10 @@ import { RecipeWizardModal } from './components/RecipeWizardModal.js';
 import { ErrorReportModal } from './components/ErrorReportModal.js';
 import { SuggestionModal } from './components/SuggestionModal.js';
 import { AuthModal } from './components/AuthModal.js';
+import { useToast } from './components/ToastProvider.js';
 
 export const App: React.FC = () => {
+  const toast = useToast();
   // Parse initial browser URL so refresh / direct links stay on the right page or recipe
   const initialRoute = useMemo(() => parseLocation(window.location.pathname), []);
 
@@ -392,7 +394,7 @@ export const App: React.FC = () => {
         api.getSearchHistory().then(setSearchHistory).catch(() => {});
       }
     } catch (err: any) {
-      alert(err.message || 'Qidiruvda xatolik');
+      toast.error(err.message || 'Qidiruvda xatolik');
     } finally {
       setIsMatchingLoading(false);
     }
@@ -493,7 +495,7 @@ export const App: React.FC = () => {
         setCurrentRecipeDetail(null);
         navigateToPath(buildRoutePath(locale, 'home'), { replace: true });
       } else {
-        alert(err.message || 'Retseptni ochishda xatolik');
+        toast.error(err.message || 'Retseptni ochishda xatolik');
       }
     }
   };

@@ -1,8 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { UploadCloud, FileJson, CheckCircle, AlertTriangle, Play, X } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
+import { useToast } from '../components/ToastProvider.js';
 
 export const AdminImportsPage: React.FC = () => {
+  const toast = useToast();
   const [format, setFormat] = useState<'JSON' | 'CSV'>('JSON');
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [rawText, setRawText] = useState(`[
@@ -38,7 +40,7 @@ export const AdminImportsPage: React.FC = () => {
       setRawText(content);
       setResult(null);
     } catch (err: any) {
-      alert(err.message || 'Faylni o\'qishda xatolik yuz berdi');
+      toast.error(err.message || "Faylni o'qishda xatolik yuz berdi");
     } finally {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -61,8 +63,9 @@ export const AdminImportsPage: React.FC = () => {
       const fileName = selectedFileName || `import-${Date.now()}.${format.toLowerCase()}`;
       const res = await adminApi.importDataset(format, fileName, parsedData);
       setResult(res);
+      toast.success(`Import yakunlandi: ${res.importedCount ?? 0} ta retsept qo'shildi`);
     } catch (err: any) {
-      alert(err.message || 'Import qilishda xatolik yuz berdi');
+      toast.error(err.message || 'Import qilishda xatolik yuz berdi');
     } finally {
       setIsProcessing(false);
     }

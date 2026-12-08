@@ -10,6 +10,7 @@ import {
   AdminRole,
   CuisineType,
   Difficulty,
+  ErrorReportCategory,
   ErrorReportStatus,
   IngredientStatus,
   RecipeStatus,
@@ -1093,5 +1094,260 @@ export class AdminService {
     });
 
     return { success: true, id: targetAdminId };
+  }
+
+  // ----------------------------------------
+  // RECIPE TRANSLATIONS MODERATION
+  // ----------------------------------------
+
+  async listRecipeTranslations(
+    filter: 'ALL' | 'NEEDS_REVIEW' | 'COMPLETE' | 'REPORTED' = 'NEEDS_REVIEW',
+    localeFocus: 'ALL' | 'UZ' | 'RU' | 'EN' = 'ALL',
+    search?: string,
+  ) {
+    const trimmed = search?.trim().toLowerCase();
+
+    const recipes = await this.prisma.publicRecipe.findMany({
+      where: trimmed
+        ? {
+            OR: [
+              { titleUz: { contains: trimmed, mode: 'insensitive' } },
+              { titleRu: { contains: trimmed, mode: 'insensitive' } },
+              { titleEn: { contains: trimmed, mode: 'insensitive' } },
+            ],
+          }
+        : undefined,
+      include: {
+        steps: { orderBy: { stepNumber: 'asc' } },
+        errorReports: {
+          where: {
+            category: ErrorReportCategory.TRANSLATION_ERROR,
+            status: { in: [ErrorReportStatus.PENDING, ErrorReportStatus.IN_REVIEW] },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            description: true,
+            status: true,
+            createdAt: true,
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    const normalize = (v?: string | null) => (v || '').trim().toLowerCase();
+
+    const evaluated = recipes.map((recipe) => {
+      const totalSteps = recipe.steps.length;
+      const uzTitleNorm = normalize(recipe.titleUz);
+      const uzDescNorm = normalize(recipe.descriptionUz);
+
+      const uzStepsOk = recipe.steps.filter((s) => Boolean(s.instructionUz?.trim())).length;
+      const ruStepsOk = recipe.steps.filter((s) => {
+        const ru = normalize(s.instructionRu);
+        const uz = normalize(s.instructionUz);
+        return Boolean(ru) && ru !== uz;
+      }).length;
+      const enStepsOk = recipe.steps.filter((s) => {
+        const en = normalize(s.instructionEn);
+        const uz = normalize(s.instructionUz);
+        return Boolean(en) && en !== uz;
+      }).length;
+
+      const uzTitleOk = Boolean(uzTitleNorm);
+      const uzDescOk = Boolean(uzDescNorm);
+      const ruTitleOk = Boolean(normalize(recipe.titleRu)) && normalize(recipe.titleRu) !== uzTitleNorm;
+      const ruDescOk =
+        Boolean(normalize(recipe.descriptionRu)) &&
+        (!uzDescNorm || normalize(recipe.descriptionRu) !== uzDescNorm);
+      const enTitleOk = Boolean(normalize(recipe.titleEn)) && normalize(recipe.titleEn) !== uzTitleNorm;
+      const enDescOk =
+        Boolean(normalize(recipe.descriptionEn)) &&
+        (!uzDescNorm || normalize(recipe.descriptionEn) !== uzDescNorm);
+
+      const locales = {
+        uz: {
+          titleOk: uzTitleOk,
+          descriptionOk: uzDescOk,
+          stepsTranslated: uzStepsOk,
+          totalSteps,
+          isComplete: uzTitleOk && uzDescOk && uzStepsOk === totalSteps,
+        },
+        ru: {
+          titleOk: ruTitleOk,
+          descriptionOk: ruDescOk,
+          stepsTranslated: ruStepsOk,
+          totalSteps,
+          isComplete: ruTitleOk && ruDescOk && ruStepsOk === totalSteps,
+        },
+        en: {
+          titleOk: enTitleOk,
+          descriptionOk: enDescOk,
+          stepsTranslated: enStepsOk,
+          totalSteps,
+          isComplete: enTitleOk && enDescOk && enStepsOk === totalSteps,
+        },
+      };
+
+      const openTranslationReportsCount = recipe.errorReports.length;
+      const needsReview =
+        !locales.uz.isComplete ||
+        !locales.ru.isComplete ||
+        !locales.en.isComplete ||
+        openTranslationReportsCount > 0;
+
+      return {
+        id: recipe.id,
+        status: recipe.status,
+        cuisine: recipe.cuisine,
+        updatedAt: recipe.updatedAt,
+        titleUz: recipe.titleUz,
+        titleRu: recipe.titleRu,
+        titleEn: recipe.titleEn,
+        descriptionUz: recipe.descriptionUz || '',
+        descriptionRu: recipe.descriptionRu || '',
+        descriptionEn: recipe.descriptionEn || '',
+        steps: recipe.steps.map((s) => ({
+          id: s.id,
+          stepNumber: s.stepNumber,
+          instructionUz: s.instructionUz,
+          instructionRu: s.instructionRu,
+          instructionEn: s.instructionEn,
+        })),
+        locales,
+        needsReview,
+        openTranslationReportsCount,
+        openTranslationReports: recipe.errorReports,
+      };
+    });
+
+    evaluated.sort((a, b) => {
+      if (b.openTranslationReportsCount !== a.openTranslationReportsCount) {
+        return b.openTranslationReportsCount - a.openTranslationReportsCount;
+      }
+      if (a.needsReview !== b.needsReview) {
+        return a.needsReview ? -1 : 1;
+      }
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+
+    const summary = {
+      total: evaluated.length,
+      needsReview: evaluated.filter((r) => r.needsReview).length,
+      complete: evaluated.filter((r) => !r.needsReview).length,
+      reported: evaluated.filter((r) => r.openTranslationReportsCount > 0).length,
+    };
+
+    const items = evaluated.filter((item) => {
+      if (filter === 'NEEDS_REVIEW' && !item.needsReview) return false;
+      if (filter === 'COMPLETE' && item.needsReview) return false;
+      if (filter === 'REPORTED' && item.openTranslationReportsCount === 0) return false;
+
+      if (localeFocus === 'UZ' && filter === 'NEEDS_REVIEW' && item.locales.uz.isComplete) {
+        return false;
+      }
+      if (localeFocus === 'RU' && filter === 'NEEDS_REVIEW' && item.locales.ru.isComplete) {
+        return false;
+      }
+      if (localeFocus === 'EN' && filter === 'NEEDS_REVIEW' && item.locales.en.isComplete) {
+        return false;
+      }
+      return true;
+    });
+
+    return { summary, items };
+  }
+
+  async updateRecipeTranslations(
+    adminUserId: string,
+    recipeId: string,
+    data: {
+      titleUz: string;
+      titleRu: string;
+      titleEn: string;
+      descriptionUz?: string | null;
+      descriptionRu?: string | null;
+      descriptionEn?: string | null;
+      steps?: Array<{
+        id: string;
+        instructionUz: string;
+        instructionRu: string;
+        instructionEn: string;
+      }>;
+      resolveTranslationReports?: boolean;
+    },
+  ) {
+    const existing = await this.prisma.publicRecipe.findUnique({
+      where: { id: recipeId },
+      include: { steps: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('Recipe not found');
+    }
+
+    if (!data.titleUz?.trim() || !data.titleRu?.trim() || !data.titleEn?.trim()) {
+      throw new BadRequestException("Barcha 3 til (UZ, RU, EN) bo'yicha retsept nomi kiritilishi shart");
+    }
+
+    const existingStepIds = new Set(existing.steps.map((s) => s.id));
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.publicRecipe.update({
+        where: { id: recipeId },
+        data: {
+          titleUz: data.titleUz.trim(),
+          titleRu: data.titleRu.trim(),
+          titleEn: data.titleEn.trim(),
+          descriptionUz: data.descriptionUz?.trim() || null,
+          descriptionRu: data.descriptionRu?.trim() || null,
+          descriptionEn: data.descriptionEn?.trim() || null,
+        },
+      });
+
+      if (Array.isArray(data.steps)) {
+        for (const step of data.steps) {
+          if (!step.id || !existingStepIds.has(step.id)) continue;
+          await tx.recipeStep.update({
+            where: { id: step.id },
+            data: {
+              instructionUz: (step.instructionUz || '').trim(),
+              instructionRu: (step.instructionRu || '').trim(),
+              instructionEn: (step.instructionEn || '').trim(),
+            },
+          });
+        }
+      }
+
+      if (data.resolveTranslationReports) {
+        await tx.errorReport.updateMany({
+          where: {
+            recipeId,
+            category: ErrorReportCategory.TRANSLATION_ERROR,
+            status: { in: [ErrorReportStatus.PENDING, ErrorReportStatus.IN_REVIEW] },
+          },
+          data: {
+            status: ErrorReportStatus.RESOLVED,
+            adminNotes: 'Tarjima moderatsiya sahifasi orqali tuzatildi',
+          },
+        });
+      }
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminUserId,
+        action: 'RECIPE_TRANSLATIONS_UPDATED',
+        entityType: 'PublicRecipe',
+        entityId: recipeId,
+        details: {
+          resolvedReports: Boolean(data.resolveTranslationReports),
+          updatedSteps: Array.isArray(data.steps) ? data.steps.length : 0,
+        },
+        ipAddress: '127.0.0.1',
+      },
+    });
+
+    return { success: true, recipeId };
   }
 }

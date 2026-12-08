@@ -258,4 +258,28 @@ export class AdminController {
   async deleteAdmin(@CurrentAdmin() admin: any, @Param('id') id: string) {
     return this.adminService.deleteAdmin(admin.adminId, admin.role, id);
   }
+
+  // ----------------------------------------
+  // RECIPE TRANSLATIONS MODERATION
+  // ----------------------------------------
+
+  @Get('translations')
+  @UseGuards(AdminAuthGuard)
+  async listTranslations(
+    @Query('filter') filter?: 'ALL' | 'NEEDS_REVIEW' | 'COMPLETE' | 'REPORTED',
+    @Query('locale') locale?: 'ALL' | 'UZ' | 'RU' | 'EN',
+    @Query('search') search?: string,
+  ) {
+    return this.adminService.listRecipeTranslations(filter, locale, search);
+  }
+
+  @Patch('translations/:recipeId')
+  @UseGuards(AdminAuthGuard)
+  async updateRecipeTranslations(
+    @CurrentAdmin() admin: any,
+    @Param('recipeId') recipeId: string,
+    @Body() data: any,
+  ) {
+    return this.adminService.updateRecipeTranslations(admin.adminId, recipeId, data);
+  }
 }

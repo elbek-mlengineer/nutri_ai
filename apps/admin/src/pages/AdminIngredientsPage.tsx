@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Layers, Plus, Search, RefreshCw } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
+import { useToast } from '../components/ToastProvider.js';
 
 export const AdminIngredientsPage: React.FC = () => {
+  const toast = useToast();
   const [ingredients, setIngredients] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -63,9 +65,10 @@ export const AdminIngredientsPage: React.FC = () => {
       setNameRu('');
       setNameEn('');
       setAliases('');
+      toast.success("Yangi masalliq muvaffaqiyatli qo'shildi");
       fetchIngredients();
     } catch (err: any) {
-      alert(err.message || 'Xatolik');
+      toast.error(err.message || 'Xatolik');
     }
   };
 

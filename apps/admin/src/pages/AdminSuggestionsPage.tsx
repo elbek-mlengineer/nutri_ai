@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Check, GitMerge, X, RefreshCw } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
+import { useToast } from '../components/ToastProvider.js';
 import { SuggestionStatus } from '@recipe-finder/contracts';
 
 interface AdminSuggestionsPageProps {
@@ -10,6 +11,7 @@ interface AdminSuggestionsPageProps {
 export const AdminSuggestionsPage: React.FC<AdminSuggestionsPageProps> = ({
   initialStatusFilter = SuggestionStatus.PENDING,
 }) => {
+  const toast = useToast();
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [ingredients, setIngredients] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState<SuggestionStatus>(initialStatusFilter);
@@ -50,9 +52,10 @@ export const AdminSuggestionsPage: React.FC<AdminSuggestionsPageProps> = ({
     try {
       await adminApi.moderateSuggestion(id, action, targetId);
       setActiveMergeSuggestionId(null);
+      toast.success('Taklif holati yangilandi');
       fetchSuggestions();
     } catch (err: any) {
-      alert(err.message || 'Xatolik');
+      toast.error(err.message || 'Xatolik');
     }
   };
 

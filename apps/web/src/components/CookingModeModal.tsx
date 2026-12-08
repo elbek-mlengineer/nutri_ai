@@ -14,6 +14,7 @@ import {
 import { CookingSessionDto, Locale, RecipeDetailDto } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
 import { getT } from '../lib/i18n.js';
+import { useToast } from './ToastProvider.js';
 
 interface CookingModeModalProps {
   recipe: RecipeDetailDto;
@@ -69,6 +70,7 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
   locale,
 }) => {
   const t = getT(locale);
+  const toast = useToast();
   const steps = recipe.steps || [];
   const initialStepIndex = Math.min(
     Math.max(0, (initialSession.currentStep || 1) - 1),
@@ -116,7 +118,7 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
         console.warn('Wake Lock request failed:', err);
       }
     } else {
-      alert('Screen Wake Lock is not supported on this browser.');
+      toast.warning(t('wakeLockUnsupported'));
     }
   };
 

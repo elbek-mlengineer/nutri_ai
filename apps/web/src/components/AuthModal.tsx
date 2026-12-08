@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Mail, Lock, User as UserIcon, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Locale, UserDto } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
@@ -11,6 +11,76 @@ interface AuthModalProps {
   initialMode?: 'signIn' | 'signUp';
   locale: Locale;
 }
+
+interface TelegramAuthPayload {
+  id: number | string;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  photo_url?: string;
+  auth_date: number;
+  hash: string;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: Record<string, string | number>,
+          ) => void;
+        };
+      };
+    };
+    onRecipeFinderTelegramAuth?: (user: TelegramAuthPayload) => void;
+  }
+}
+
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+const TELEGRAM_BOT_USERNAME = (import.meta.env.VITE_TELEGRAM_BOT_USERNAME || '')
+  .trim()
+  .replace(/^@/, '');
+
+const hasRealGoogleClient =
+  Boolean(GOOGLE_CLIENT_ID) && GOOGLE_CLIENT_ID !== 'mock-google-client-id';
+const hasRealTelegramBot =
+  Boolean(TELEGRAM_BOT_USERNAME) && TELEGRAM_BOT_USERNAME !== 'mock_telegram_bot';
+
+const GoogleIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+    />
+  </svg>
+);
+
+const TelegramIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#26A5E4"
+      d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161-1.97 9.281c-.145.658-.537.818-1.084.508l-3-2.211-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.121l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.833.94z"
+    />
+  </svg>
+);
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
@@ -29,8 +99,157 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<'google' | 'telegram' | null>(null);
+  const [googleWidgetReady, setGoogleWidgetReady] = useState(false);
+
+  const googleBtnContainerRef = useRef<HTMLDivElement | null>(null);
+  const telegramBtnContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError(null);
+  }, [initialMode, isOpen]);
+
+  const handleGoogleToken = async (idToken: string) => {
+    setError(null);
+    try {
+      setSocialLoading('google');
+      const res = await api.loginGoogle(idToken);
+      onSuccess(res.user);
+      onClose();
+    } catch (err: any) {
+      setError(err.message || t('authErrGeneric'));
+    } finally {
+      setSocialLoading(null);
+    }
+  };
+
+  const handleTelegramPayload = async (payload: TelegramAuthPayload) => {
+    setError(null);
+    try {
+      setSocialLoading('telegram');
+      const res = await api.loginTelegram(payload);
+      onSuccess(res.user);
+      onClose();
+    } catch (err: any) {
+      setError(err.message || t('authErrGeneric'));
+    } finally {
+      setSocialLoading(null);
+    }
+  };
+
+  // Mount real Google Identity Services button when VITE_GOOGLE_CLIENT_ID is configured
+  useEffect(() => {
+    if (!isOpen || !hasRealGoogleClient) {
+      setGoogleWidgetReady(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const initGoogle = () => {
+      if (cancelled || !window.google?.accounts?.id || !googleBtnContainerRef.current) return;
+      googleBtnContainerRef.current.innerHTML = '';
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (response) => {
+          if (response.credential) {
+            void handleGoogleToken(response.credential);
+          }
+        },
+      });
+      window.google.accounts.id.renderButton(googleBtnContainerRef.current, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        width: 280,
+      });
+      setGoogleWidgetReady(true);
+    };
+
+    if (window.google?.accounts?.id) {
+      initGoogle();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+    if (existingScript) {
+      existingScript.addEventListener('load', initGoogle);
+      return () => {
+        cancelled = true;
+        existingScript.removeEventListener('load', initGoogle);
+      };
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initGoogle;
+    script.onerror = () => {
+      if (!cancelled) setError(t('authGoogleScriptError'));
+    };
+    document.head.appendChild(script);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  // Mount real Telegram Login Widget when VITE_TELEGRAM_BOT_USERNAME is configured
+  useEffect(() => {
+    if (!isOpen || !hasRealTelegramBot || !telegramBtnContainerRef.current) return;
+
+    window.onRecipeFinderTelegramAuth = (user: TelegramAuthPayload) => {
+      void handleTelegramPayload(user);
+    };
+
+    const container = telegramBtnContainerRef.current;
+    container.innerHTML = '';
+    const script = document.createElement('script');
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+    script.async = true;
+    script.setAttribute('data-telegram-login', TELEGRAM_BOT_USERNAME);
+    script.setAttribute('data-size', 'medium');
+    script.setAttribute('data-radius', '12');
+    script.setAttribute('data-onauth', 'onRecipeFinderTelegramAuth(user)');
+    script.setAttribute('data-request-access', 'write');
+    container.appendChild(script);
+
+    return () => {
+      container.innerHTML = '';
+      delete window.onRecipeFinderTelegramAuth;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const handleFallbackGoogleClick = async () => {
+    if (import.meta.env.DEV) {
+      await handleGoogleToken('mock-google-token-demo');
+      return;
+    }
+    setError(t('authGoogleNotConfigured'));
+  };
+
+  const handleFallbackTelegramClick = async () => {
+    if (import.meta.env.DEV) {
+      await handleTelegramPayload({
+        id: 100001,
+        first_name: 'Telegram',
+        last_name: 'User',
+        username: 'telegram_demo',
+        auth_date: Math.floor(Date.now() / 1000),
+        hash: 'mock-hash',
+      });
+      return;
+    }
+    setError(t('authTelegramNotConfigured'));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,9 +297,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  const isBusy = isLoading || socialLoading !== null;
+
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-md w-full border border-stone-200 dark:border-stone-800 shadow-2xl p-6 md:p-8 relative">
+      <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto border border-stone-200 dark:border-stone-800 shadow-2xl p-6 md:p-8 relative">
         <button
           onClick={onClose}
           className="absolute top-5 right-5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 transition"
@@ -234,12 +455,82 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isBusy}
             className="w-full mt-2 py-3 px-4 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-xs shadow-md transition disabled:opacity-50"
           >
             {isLoading ? t('authPleaseWait') : mode === 'signIn' ? t('authSignInBtn') : t('authSignUpBtn')}
           </button>
         </form>
+
+        {/* Social Auth Divider */}
+        <div className="relative my-5">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-stone-200 dark:border-stone-800" />
+          </div>
+          <div className="relative flex justify-center">
+            <span className="bg-white dark:bg-stone-900 px-3 text-[11px] font-medium text-stone-400 uppercase tracking-wider">
+              {t('authOrContinueWith')}
+            </span>
+          </div>
+        </div>
+
+        {/* Google & Telegram Auth Buttons */}
+        <div className="space-y-2.5">
+          {hasRealGoogleClient ? (
+            <div className="flex flex-col items-center">
+              <div ref={googleBtnContainerRef} className="min-h-[40px] flex items-center justify-center" />
+              {!googleWidgetReady && (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full py-2.5 px-4 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-xs flex items-center justify-center gap-2 opacity-60"
+                >
+                  <GoogleIcon />
+                  <span>{t('authPleaseWait')}</span>
+                </button>
+              )}
+            </div>
+          ) : null}
+
+          {hasRealTelegramBot ? (
+            <div
+              ref={telegramBtnContainerRef}
+              className="min-h-[38px] flex items-center justify-center"
+            />
+          ) : null}
+
+          {(!hasRealGoogleClient || !hasRealTelegramBot) && (
+            <div
+              className={`grid gap-2.5 ${
+                !hasRealGoogleClient && !hasRealTelegramBot ? 'grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
+              {!hasRealGoogleClient && (
+                <button
+                  type="button"
+                  onClick={handleFallbackGoogleClick}
+                  disabled={isBusy}
+                  className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700/80 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
+                >
+                  <GoogleIcon />
+                  <span>{socialLoading === 'google' ? t('authPleaseWait') : t('authContinueGoogle')}</span>
+                </button>
+              )}
+
+              {!hasRealTelegramBot && (
+                <button
+                  type="button"
+                  onClick={handleFallbackTelegramClick}
+                  disabled={isBusy}
+                  className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-800 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
+                >
+                  <TelegramIcon />
+                  <span>{socialLoading === 'telegram' ? t('authPleaseWait') : t('authContinueTelegram')}</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="mt-5 text-center">
           <p className="text-xs text-stone-500">

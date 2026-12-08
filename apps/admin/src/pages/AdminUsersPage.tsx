@@ -14,6 +14,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
+import { useToast } from '../components/ToastProvider.js';
 
 export type UserStatusFilter = 'ALL' | 'ACTIVE' | 'DEACTIVATED' | 'DELETED';
 
@@ -44,6 +45,7 @@ const STATUS_LABELS: Record<AdminUserListItem['status'], string> = {
 export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({
   initialStatusFilter = 'ALL',
 }) => {
+  const toast = useToast();
   const [users, setUsers] = useState<AdminUserListItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<UserStatusFilter>(initialStatusFilter);
   const [search, setSearch] = useState('');
@@ -106,8 +108,13 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({
       if (selectedUser?.id === user.id) {
         setSelectedUser(updated);
       }
+      toast.success(
+        nextStatus === 'ACTIVE'
+          ? 'Foydalanuvchi faollashtirildi'
+          : 'Foydalanuvchi vaqtincha bloklandi',
+      );
     } catch (err: any) {
-      alert(err.message || 'Foydalanuvchi holatini yangilab bo\'lmadi');
+      toast.error(err.message || "Foydalanuvchi holatini yangilab bo'lmadi");
     } finally {
       setUpdatingId(null);
     }

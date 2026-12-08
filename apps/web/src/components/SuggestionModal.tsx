@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { X, Sparkles, Send } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { useToast } from './ToastProvider.js';
 
 interface SuggestionModalProps {
   onClose: () => void;
 }
 
 export const SuggestionModal: React.FC<SuggestionModalProps> = ({ onClose }) => {
+  const toast = useToast();
   const [name, setName] = useState('');
   const [categoryGuess, setCategoryGuess] = useState('');
   const [notes, setNotes] = useState('');
@@ -23,7 +25,7 @@ export const SuggestionModal: React.FC<SuggestionModalProps> = ({ onClose }) => 
       setIsSent(true);
       setTimeout(() => onClose(), 1500);
     } catch (err: any) {
-      alert(err.message || 'Xatolik');
+      toast.error(err.message || 'Xatolik');
     } finally {
       setIsSubmitting(false);
     }
