@@ -44,6 +44,8 @@ class ApiClient {
     '/auth/login',
     '/auth/sign-up',
     '/auth/register',
+    '/auth/forgot-password',
+    '/auth/reset-password',
     '/auth/google',
     '/auth/telegram',
     '/auth/logout',
@@ -177,6 +179,24 @@ class ApiClient {
     });
     this.setToken(res.accessToken);
     return res;
+  }
+
+  async forgotPassword(email: string): Promise<{ success: boolean; token?: string }> {
+    return this.request<{ success: boolean; token?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    confirmPassword?: string,
+  ): Promise<{ success: boolean }> {
+    return this.request<{ success: boolean }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword, confirmPassword }),
+    });
   }
 
   async loginGoogle(idToken: string): Promise<AuthTokensDto> {

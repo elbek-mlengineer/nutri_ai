@@ -150,6 +150,25 @@ export const translations = {
     authGoogleNotConfigured: 'Google orqali kirish sozlanmagan (VITE_GOOGLE_CLIENT_ID)',
     authTelegramNotConfigured: 'Telegram orqali kirish sozlanmagan (VITE_TELEGRAM_BOT_USERNAME)',
     authGoogleScriptError: 'Google kirish xizmatini yuklab bo‘lmadi',
+    authForgotPasswordLink: 'Parolni unutdingizmi?',
+    authForgotTitle: 'Parolni tiklash',
+    authForgotSub: "Hisobingizga bog'langan emailni kiriting — tiklash kodi yuboriladi",
+    authForgotBtn: 'Tiklash kodini yuborish',
+    authForgotSentGeneric:
+      "Agar ushbu email tizimda mavjud bo'lsa, parolni tiklash ko'rsatmasi yuborildi.",
+    authForgotDevTokenHint:
+      "Tiklash tokeni yaratildi (15 daqiqa amal qiladi). Quyidagi tugma orqali yangi parol o'rnating.",
+    authResetTitle: "Yangi parol o'rnatish",
+    authResetSub: 'Tiklash tokeni va yangi parolingizni kiriting',
+    authResetTokenLabel: 'Tiklash tokeni',
+    authResetTokenPlaceholder: 'Emailga kelgan tokenni kiriting',
+    authNewPasswordLabel: 'Yangi parol',
+    authResetBtn: 'Parolni yangilash',
+    authResetSuccess: 'Parol muvaffaqiyatli yangilandi! Endi yangi parol bilan kiring.',
+    authHaveResetToken: 'Tiklash tokenim bor',
+    authBackToSignIn: 'Kirish sahifasiga qaytish',
+    authCopyToken: 'Nusxalash',
+    authCopiedToken: 'Nusxalandi',
     wakeLockUnsupported: 'Ushbu brauzerda ekranni yoniq saqlash (Wake Lock) qo‘llab-quvvatlanmaydi.',
 
     // SearchPage Filters & Results
@@ -369,6 +388,25 @@ export const translations = {
     authGoogleNotConfigured: 'Вход через Google не настроен (VITE_GOOGLE_CLIENT_ID)',
     authTelegramNotConfigured: 'Вход через Telegram не настроен (VITE_TELEGRAM_BOT_USERNAME)',
     authGoogleScriptError: 'Не удалось загрузить сервис входа Google',
+    authForgotPasswordLink: 'Забыли пароль?',
+    authForgotTitle: 'Восстановление пароля',
+    authForgotSub: 'Введите email вашего аккаунта — мы отправим код для сброса пароля',
+    authForgotBtn: 'Отправить код сброса',
+    authForgotSentGeneric:
+      'Если этот email зарегистрирован, мы отправили инструкцию по восстановлению пароля.',
+    authForgotDevTokenHint:
+      'Токен восстановления создан (действует 15 минут). Используйте его для установки нового пароля.',
+    authResetTitle: 'Новый пароль',
+    authResetSub: 'Введите токен восстановления и новый пароль',
+    authResetTokenLabel: 'Токен восстановления',
+    authResetTokenPlaceholder: 'Вставьте полученный токен',
+    authNewPasswordLabel: 'Новый пароль',
+    authResetBtn: 'Обновить пароль',
+    authResetSuccess: 'Пароль успешно обновлён! Теперь войдите с новым паролем.',
+    authHaveResetToken: 'У меня уже есть токен',
+    authBackToSignIn: 'Вернуться ко входу',
+    authCopyToken: 'Копировать',
+    authCopiedToken: 'Скопировано',
     wakeLockUnsupported: 'Удержание экрана включённым (Wake Lock) не поддерживается в этом браузере.',
 
     // SearchPage Filters & Results
@@ -588,6 +626,25 @@ export const translations = {
     authGoogleNotConfigured: 'Google Sign-In is not configured (VITE_GOOGLE_CLIENT_ID)',
     authTelegramNotConfigured: 'Telegram Sign-In is not configured (VITE_TELEGRAM_BOT_USERNAME)',
     authGoogleScriptError: 'Failed to load Google Sign-In script',
+    authForgotPasswordLink: 'Forgot password?',
+    authForgotTitle: 'Reset your password',
+    authForgotSub: 'Enter the email associated with your account to receive a reset token',
+    authForgotBtn: 'Send reset token',
+    authForgotSentGeneric:
+      'If an account exists for this email, password reset instructions have been sent.',
+    authForgotDevTokenHint:
+      'Reset token generated (valid for 15 minutes). Continue below to set a new password.',
+    authResetTitle: 'Set a new password',
+    authResetSub: 'Enter your reset token and choose a new password',
+    authResetTokenLabel: 'Reset token',
+    authResetTokenPlaceholder: 'Paste your reset token',
+    authNewPasswordLabel: 'New password',
+    authResetBtn: 'Update password',
+    authResetSuccess: 'Password updated successfully! You can now sign in.',
+    authHaveResetToken: 'I already have a reset token',
+    authBackToSignIn: 'Back to Sign In',
+    authCopyToken: 'Copy',
+    authCopiedToken: 'Copied',
     wakeLockUnsupported: 'Screen Wake Lock is not supported on this browser.',
 
     // SearchPage Filters & Results

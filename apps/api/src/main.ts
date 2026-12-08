@@ -6,9 +6,13 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import express, { json, urlencoded } from 'express';
 import { UPLOADS_ROOT_DIR } from './upload/upload.service.js';
+import { StructuredLoggerService } from './common/logger/structured-logger.service.js';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const logger = new StructuredLoggerService();
+  const app = await NestFactory.create(AppModule, { logger });
 
   // HTTP security headers (allow cross-origin static images from /uploads)
   app.use(
@@ -52,6 +56,10 @@ async function bootstrap() {
     }),
   );
 
+  // Global exception filter (normalizes HttpException + Prisma errors) & structured HTTP logger
+  app.useGlobalFilters(new HttpExceptionFilter(logger));
+  app.useGlobalInterceptors(new LoggingInterceptor(logger));
+
   // Swagger OpenAPI Documentation
   const config = new DocumentBuilder()
     .setTitle('Recipe Finder API')
@@ -67,8 +75,8 @@ async function bootstrap() {
 
   const port = process.env.PORT || 4000;
   await app.listen(port);
-  console.log(`[RECIPE FINDER API] Server running on http://localhost:${port}/api/v1`);
-  console.log(`[RECIPE FINDER API] Swagger docs available on http://localhost:${port}/api/docs`);
+  logger.log(`Server running on http://localhost:${port}/api/v1`, 'Bootstrap');
+  logger.log(`Swagger docs available on http://localhost:${port}/api/docs`, 'Bootstrap');
 }
 
 bootstrap();

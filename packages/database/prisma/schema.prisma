@@ -109,15 +109,17 @@ enum NotificationCategory {
 // ----------------------------------------------------
 
 model User {
-  id              String           @id @default(uuid())
-  email           String?          @unique
-  passwordHash    String?
-  displayName     String
-  avatarUrl       String?
-  status          UserStatus       @default(ACTIVE)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  deletedAt       DateTime?
+  id                   String           @id @default(uuid())
+  email                String?          @unique
+  passwordHash         String?
+  passwordResetToken   String?
+  passwordResetExpires DateTime?
+  displayName          String
+  avatarUrl            String?
+  status               UserStatus       @default(ACTIVE)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  deletedAt            DateTime?
 
   preferences     UserPreference?
   identities      AuthIdentity[]

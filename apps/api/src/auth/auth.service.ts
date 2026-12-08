@@ -20,7 +20,13 @@ import {
   UserSessionDto,
   UserStatus,
 } from '@recipe-finder/contracts';
-import { SignUpDto, SignInDto } from './dto/index.js';
+import {
+  SignUpDto,
+  SignInDto,
+  UpdatePreferencesDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/index.js';
 
 @Injectable()
 export class AuthService {
@@ -129,6 +135,91 @@ export class AuthService {
 
     // 5. Sessiya va tokenlarni yaratish
     return this.createSessionAndTokens(user, ipAddress, userAgent);
+  }
+
+  /**
+   * Oddiy foydalanuvchilar uchun parolni tiklash so'rovi (Forgot Password)
+   */
+  async forgotPassword(dto: ForgotPasswordDto): Promise<{ success: boolean; token?: string }> {
+    const normalizedEmail = dto.email.toLowerCase().trim();
+    const user = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    // Foydalanuvchi mavjudligini oshkor qilmaslik (enumeration protection)
+    if (
+      !user ||
+      !user.passwordHash ||
+      user.status === UserStatus.DEACTIVATED ||
+      user.status === UserStatus.DELETED
+    ) {
+      return { success: true };
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+    const expires = new Date(Date.now() + 15 * 60 * 1000); // 15 daqiqa
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordResetToken: hashedToken,
+        passwordResetExpires: expires,
+      },
+    });
+
+    if (process.env.NODE_ENV === 'production') {
+      return { success: true };
+    }
+
+    return { success: true, token: resetToken };
+  }
+
+  /**
+   * Token orqali yangi parol o'rnatish (Reset Password)
+   */
+  async resetPassword(dto: ResetPasswordDto): Promise<{ success: boolean }> {
+    if (dto.confirmPassword !== undefined && dto.newPassword !== dto.confirmPassword) {
+      throw new BadRequestException('Kiritilgan parollar bir-biriga mos kelmadi');
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(dto.token.trim()).digest('hex');
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        passwordResetToken: hashedToken,
+        passwordResetExpires: { gt: new Date() },
+      },
+    });
+
+    if (!user) {
+      throw new BadRequestException("Parolni tiklash tokeni noto'g'ri yoki muddati tugagan");
+    }
+
+    if (user.status === UserStatus.DEACTIVATED || user.status === UserStatus.DELETED) {
+      throw new ForbiddenException("Foydalanuvchi hisobi faol emas yoki o'chirilgan");
+    }
+
+    const passwordHash = await argon2.hash(dto.newPassword);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          passwordResetToken: null,
+          passwordResetExpires: null,
+        },
+      });
+
+      // Xavfsizlik uchun barcha faol sessiyalarni bekor qilish
+      await tx.userSession.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+
+    return { success: true };
   }
 
   /**
@@ -549,7 +640,7 @@ export class AuthService {
     };
   }
 
-  async updatePreferences(userId: string, data: Partial<any>): Promise<any> {
+  async updatePreferences(userId: string, data: UpdatePreferencesDto): Promise<any> {
     return this.prisma.userPreference.upsert({
       where: { userId },
       update: data,
@@ -558,6 +649,9 @@ export class AuthService {
         language: data.language || Locale.UZ,
         theme: data.theme || Theme.SYSTEM,
         historyEnabled: data.historyEnabled ?? true,
+        notifySuggestions: data.notifySuggestions ?? true,
+        notifyReports: data.notifyReports ?? true,
+        notifySecurity: data.notifySecurity ?? true,
       },
     });
   }

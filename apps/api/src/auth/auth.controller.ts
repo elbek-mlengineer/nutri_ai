@@ -17,7 +17,13 @@ import { AuthService } from './auth.service.js';
 import { JwtAuthGuard, CurrentUser } from '../common/guards/jwt-auth.guard.js';
 import { Request, Response } from 'express';
 import { AuthProvider } from '@recipe-finder/contracts';
-import { SignUpDto, SignInDto } from './dto/index.js';
+import {
+  SignUpDto,
+  SignInDto,
+  UpdatePreferencesDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/index.js';
 
 @Controller('auth')
 export class AuthController {
@@ -69,6 +75,20 @@ export class AuthController {
     }
 
     return result;
+  }
+
+  @Post('forgot-password')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto);
+  }
+
+  @Post('reset-password')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto);
   }
 
   @Post('google')
@@ -158,7 +178,7 @@ export class AuthController {
 
   @Patch('preferences')
   @UseGuards(JwtAuthGuard)
-  async updatePreferences(@CurrentUser() user: any, @Body() body: any) {
+  async updatePreferences(@CurrentUser() user: any, @Body() body: UpdatePreferencesDto) {
     return this.authService.updatePreferences(user.userId, body);
   }
 

@@ -1,8 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Mail, Lock, User as UserIcon, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  X,
+  Mail,
+  Lock,
+  User as UserIcon,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  CheckCircle2,
+  KeyRound,
+  ArrowLeft,
+  Copy,
+  Check,
+} from 'lucide-react';
 import { Locale, UserDto } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
 import { getT } from '../lib/i18n.js';
+import { useToast } from './ToastProvider.js';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -90,14 +104,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   locale,
 }) => {
   const t = getT(locale);
-  const [mode, setMode] = useState<'signIn' | 'signUp'>(initialMode);
+  const toast = useToast();
+  const [mode, setMode] = useState<'signIn' | 'signUp' | 'forgot' | 'reset'>(initialMode);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [devIssuedToken, setDevIssuedToken] = useState<string | null>(null);
+  const [copiedToken, setCopiedToken] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<'google' | 'telegram' | null>(null);
   const [googleWidgetReady, setGoogleWidgetReady] = useState(false);
@@ -108,6 +127,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   useEffect(() => {
     setMode(initialMode);
     setError(null);
+    setInfoMessage(null);
+    setDevIssuedToken(null);
   }, [initialMode, isOpen]);
 
   const handleGoogleToken = async (idToken: string) => {
@@ -254,6 +275,61 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoMessage(null);
+
+    if (mode === 'forgot') {
+      if (!email.trim()) {
+        setError(t('authErrRequired'));
+        return;
+      }
+      try {
+        setIsLoading(true);
+        setDevIssuedToken(null);
+        const res = await api.forgotPassword(email.trim());
+        if (res.token) {
+          setDevIssuedToken(res.token);
+          setResetToken(res.token);
+          setInfoMessage(t('authForgotDevTokenHint'));
+        } else {
+          setInfoMessage(t('authForgotSentGeneric'));
+        }
+      } catch (err: any) {
+        setError(err.message || t('authErrGeneric'));
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    if (mode === 'reset') {
+      if (!resetToken.trim() || !password) {
+        setError(t('authErrRequired'));
+        return;
+      }
+      if (password.length < 8) {
+        setError(t('authErrMinPass'));
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError(t('authErrPassMismatch'));
+        return;
+      }
+      try {
+        setIsLoading(true);
+        await api.resetPassword(resetToken.trim(), password, confirmPassword);
+        setConfirmPassword('');
+        setResetToken('');
+        setDevIssuedToken(null);
+        setMode('signIn');
+        setInfoMessage(t('authResetSuccess'));
+        toast.success(t('authResetSuccess'));
+      } catch (err: any) {
+        setError(err.message || t('authErrGeneric'));
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     // Client-side validations
     if (!email.trim() || !password) {
@@ -297,6 +373,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  const handleCopyToken = async () => {
+    if (!devIssuedToken) return;
+    try {
+      await navigator.clipboard.writeText(devIssuedToken);
+      setCopiedToken(true);
+      window.setTimeout(() => setCopiedToken(false), 1800);
+    } catch {}
+  };
+
+  const isPasswordRecoveryMode = mode === 'forgot' || mode === 'reset';
   const isBusy = isLoading || socialLoading !== null;
 
   return (
@@ -310,44 +396,73 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Tab switchers */}
-        <div className="flex bg-stone-100 dark:bg-stone-800 p-1 rounded-2xl mb-6">
+        {/* Tab switchers (hidden in forgot/reset recovery views) */}
+        {!isPasswordRecoveryMode ? (
+          <div className="flex bg-stone-100 dark:bg-stone-800 p-1 rounded-2xl mb-6">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signIn');
+                setError(null);
+                setInfoMessage(null);
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-xl transition ${
+                mode === 'signIn'
+                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-sm'
+                  : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+              }`}
+            >
+              {t('authTabSignIn')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signUp');
+                setError(null);
+                setInfoMessage(null);
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-xl transition ${
+                mode === 'signUp'
+                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-sm'
+                  : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
+              }`}
+            >
+              {t('authTabSignUp')}
+            </button>
+          </div>
+        ) : (
           <button
             type="button"
             onClick={() => {
               setMode('signIn');
               setError(null);
+              setInfoMessage(null);
             }}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition ${
-              mode === 'signIn'
-                ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-sm'
-                : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
-            }`}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 mb-5 transition"
           >
-            {t('authTabSignIn')}
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{t('authBackToSignIn')}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signUp');
-              setError(null);
-            }}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition ${
-              mode === 'signUp'
-                ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-sm'
-                : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
-            }`}
-          >
-            {t('authTabSignUp')}
-          </button>
-        </div>
+        )}
 
         <div className="mb-6">
           <h2 className="text-xl font-bold text-stone-900 dark:text-white">
-            {mode === 'signIn' ? t('authSignInTitle') : t('authSignUpTitle')}
+            {mode === 'signIn'
+              ? t('authSignInTitle')
+              : mode === 'signUp'
+                ? t('authSignUpTitle')
+                : mode === 'forgot'
+                  ? t('authForgotTitle')
+                  : t('authResetTitle')}
           </h2>
           <p className="text-xs text-stone-500 mt-1">
-            {mode === 'signIn' ? t('authSignInSub') : t('authSignUpSub')}
+            {mode === 'signIn'
+              ? t('authSignInSub')
+              : mode === 'signUp'
+                ? t('authSignUpSub')
+                : mode === 'forgot'
+                  ? t('authForgotSub')
+                  : t('authResetSub')}
           </p>
         </div>
 
@@ -355,6 +470,44 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="mb-5 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 flex items-center gap-2 text-red-700 dark:text-red-400 text-xs font-medium">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
+          </div>
+        )}
+
+        {infoMessage && (
+          <div className="mb-5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 space-y-2 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+            <div className="flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{infoMessage}</span>
+            </div>
+            {devIssuedToken && mode === 'forgot' && (
+              <div className="pt-1 space-y-2">
+                <div className="flex items-center gap-2 bg-white/80 dark:bg-stone-900/80 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5">
+                  <code className="text-[11px] font-mono truncate flex-1 text-stone-800 dark:text-stone-200">
+                    {devIssuedToken}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyToken}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition shrink-0"
+                  >
+                    {copiedToken ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedToken ? t('authCopiedToken') : t('authCopyToken')}</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('reset');
+                    setError(null);
+                    setPassword('');
+                    setConfirmPassword('');
+                  }}
+                  className="w-full py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition"
+                >
+                  {t('authResetTitle')} →
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -377,48 +530,92 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-              {t('authEmailLabel')} <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t('authEmailPlaceholder')}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-sage-600 outline-none"
-              />
+          {mode !== 'reset' && (
+            <div>
+              <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                {t('authEmailLabel')} <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t('authEmailPlaceholder')}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-sage-600 outline-none"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          <div>
-            <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-              {t('authPasswordLabel')} <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'signUp' ? t('authPasswordMinPlaceholder') : '••••••••'}
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-sage-600 outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+          {mode === 'reset' && (
+            <div>
+              <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                {t('authResetTokenLabel')} <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+                <input
+                  type="text"
+                  required
+                  value={resetToken}
+                  onChange={(e) => setResetToken(e.target.value)}
+                  placeholder={t('authResetTokenPlaceholder')}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-mono text-stone-900 dark:text-white focus:ring-2 focus:ring-sage-600 outline-none"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          {mode === 'signUp' && (
+          {mode !== 'forgot' && (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300">
+                  {mode === 'reset' ? t('authNewPasswordLabel') : t('authPasswordLabel')}{' '}
+                  <span className="text-red-500">*</span>
+                </label>
+                {mode === 'signIn' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setError(null);
+                      setInfoMessage(null);
+                      setDevIssuedToken(null);
+                    }}
+                    className="text-[11px] font-semibold text-sage-700 dark:text-sage-400 hover:underline"
+                  >
+                    {t('authForgotPasswordLink')}
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    mode === 'signUp' || mode === 'reset'
+                      ? t('authPasswordMinPlaceholder')
+                      : '••••••••'
+                  }
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-sage-600 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(mode === 'signUp' || mode === 'reset') && (
             <div>
               <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
                 {t('authConfirmPasswordLabel')} <span className="text-red-500">*</span>
@@ -458,95 +655,125 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             disabled={isBusy}
             className="w-full mt-2 py-3 px-4 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-xs shadow-md transition disabled:opacity-50"
           >
-            {isLoading ? t('authPleaseWait') : mode === 'signIn' ? t('authSignInBtn') : t('authSignUpBtn')}
+            {isLoading
+              ? t('authPleaseWait')
+              : mode === 'signIn'
+                ? t('authSignInBtn')
+                : mode === 'signUp'
+                  ? t('authSignUpBtn')
+                  : mode === 'forgot'
+                    ? t('authForgotBtn')
+                    : t('authResetBtn')}
           </button>
         </form>
 
-        {/* Social Auth Divider */}
-        <div className="relative my-5">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-stone-200 dark:border-stone-800" />
-          </div>
-          <div className="relative flex justify-center">
-            <span className="bg-white dark:bg-stone-900 px-3 text-[11px] font-medium text-stone-400 uppercase tracking-wider">
-              {t('authOrContinueWith')}
-            </span>
-          </div>
-        </div>
-
-        {/* Google & Telegram Auth Buttons */}
-        <div className="space-y-2.5">
-          {hasRealGoogleClient ? (
-            <div className="flex flex-col items-center">
-              <div ref={googleBtnContainerRef} className="min-h-[40px] flex items-center justify-center" />
-              {!googleWidgetReady && (
-                <button
-                  type="button"
-                  disabled
-                  className="w-full py-2.5 px-4 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-xs flex items-center justify-center gap-2 opacity-60"
-                >
-                  <GoogleIcon />
-                  <span>{t('authPleaseWait')}</span>
-                </button>
-              )}
-            </div>
-          ) : null}
-
-          {hasRealTelegramBot ? (
-            <div
-              ref={telegramBtnContainerRef}
-              className="min-h-[38px] flex items-center justify-center"
-            />
-          ) : null}
-
-          {(!hasRealGoogleClient || !hasRealTelegramBot) && (
-            <div
-              className={`grid gap-2.5 ${
-                !hasRealGoogleClient && !hasRealTelegramBot ? 'grid-cols-2' : 'grid-cols-1'
-              }`}
-            >
-              {!hasRealGoogleClient && (
-                <button
-                  type="button"
-                  onClick={handleFallbackGoogleClick}
-                  disabled={isBusy}
-                  className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700/80 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
-                >
-                  <GoogleIcon />
-                  <span>{socialLoading === 'google' ? t('authPleaseWait') : t('authContinueGoogle')}</span>
-                </button>
-              )}
-
-              {!hasRealTelegramBot && (
-                <button
-                  type="button"
-                  onClick={handleFallbackTelegramClick}
-                  disabled={isBusy}
-                  className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-800 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
-                >
-                  <TelegramIcon />
-                  <span>{socialLoading === 'telegram' ? t('authPleaseWait') : t('authContinueTelegram')}</span>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-5 text-center">
-          <p className="text-xs text-stone-500">
-            {mode === 'signIn' ? `${t('authNoAccount')} ` : `${t('authHaveAccount')} `}
+        {mode === 'forgot' && (
+          <div className="mt-4 text-center">
             <button
               type="button"
               onClick={() => {
-                setMode(mode === 'signIn' ? 'signUp' : 'signIn');
+                setMode('reset');
                 setError(null);
+                setInfoMessage(null);
+                setPassword('');
+                setConfirmPassword('');
               }}
-              className="font-bold text-sage-700 dark:text-sage-400 hover:underline"
+              className="text-xs font-semibold text-sage-700 dark:text-sage-400 hover:underline"
             >
-              {mode === 'signIn' ? t('authSwitchToSignUp') : t('authSwitchToSignIn')}
+              {t('authHaveResetToken')}
             </button>
-          </p>
-        </div>
+          </div>
+        )}
+
+        {/* Social Auth Divider & Buttons (only in signIn / signUp) */}
+        {!isPasswordRecoveryMode && (
+          <>
+            <div className="relative my-5">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-stone-200 dark:border-stone-800" />
+              </div>
+              <div className="relative flex justify-center">
+                <span className="bg-white dark:bg-stone-900 px-3 text-[11px] font-medium text-stone-400 uppercase tracking-wider">
+                  {t('authOrContinueWith')}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {hasRealGoogleClient ? (
+                <div className="flex flex-col items-center">
+                  <div ref={googleBtnContainerRef} className="min-h-[40px] flex items-center justify-center" />
+                  {!googleWidgetReady && (
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full py-2.5 px-4 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-semibold text-xs flex items-center justify-center gap-2 opacity-60"
+                    >
+                      <GoogleIcon />
+                      <span>{t('authPleaseWait')}</span>
+                    </button>
+                  )}
+                </div>
+              ) : null}
+
+              {hasRealTelegramBot ? (
+                <div
+                  ref={telegramBtnContainerRef}
+                  className="min-h-[38px] flex items-center justify-center"
+                />
+              ) : null}
+
+              {(!hasRealGoogleClient || !hasRealTelegramBot) && (
+                <div
+                  className={`grid gap-2.5 ${
+                    !hasRealGoogleClient && !hasRealTelegramBot ? 'grid-cols-2' : 'grid-cols-1'
+                  }`}
+                >
+                  {!hasRealGoogleClient && (
+                    <button
+                      type="button"
+                      onClick={handleFallbackGoogleClick}
+                      disabled={isBusy}
+                      className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700/80 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
+                    >
+                      <GoogleIcon />
+                      <span>{socialLoading === 'google' ? t('authPleaseWait') : t('authContinueGoogle')}</span>
+                    </button>
+                  )}
+
+                  {!hasRealTelegramBot && (
+                    <button
+                      type="button"
+                      onClick={handleFallbackTelegramClick}
+                      disabled={isBusy}
+                      className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-800 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
+                    >
+                      <TelegramIcon />
+                      <span>{socialLoading === 'telegram' ? t('authPleaseWait') : t('authContinueTelegram')}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 text-center">
+              <p className="text-xs text-stone-500">
+                {mode === 'signIn' ? `${t('authNoAccount')} ` : `${t('authHaveAccount')} `}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode(mode === 'signIn' ? 'signUp' : 'signIn');
+                    setError(null);
+                    setInfoMessage(null);
+                  }}
+                  className="font-bold text-sage-700 dark:text-sage-400 hover:underline"
+                >
+                  {mode === 'signIn' ? t('authSwitchToSignUp') : t('authSwitchToSignIn')}
+                </button>
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

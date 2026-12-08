@@ -21,6 +21,14 @@ import {
   RecipeStatus,
   SuggestionStatus,
 } from '@recipe-finder/contracts';
+import {
+  CreateAdminDto,
+  CreateIngredientDto,
+  ImportDatasetDto,
+  UpdateAdminDto,
+  UpdateRecipeTranslationsDto,
+  UpsertRecipeDto,
+} from './dto/index.js';
 
 @Controller('admin')
 export class AdminController {
@@ -90,7 +98,7 @@ export class AdminController {
 
   @Post('recipes')
   @UseGuards(AdminAuthGuard)
-  async createRecipe(@CurrentAdmin() admin: any, @Body() data: any) {
+  async createRecipe(@CurrentAdmin() admin: any, @Body() data: UpsertRecipeDto) {
     return this.adminService.createRecipe(admin.adminId, data);
   }
 
@@ -99,7 +107,7 @@ export class AdminController {
   async updateRecipe(
     @CurrentAdmin() admin: any,
     @Param('id') id: string,
-    @Body() data: any,
+    @Body() data: UpsertRecipeDto,
   ) {
     return this.adminService.updateRecipe(admin.adminId, id, data);
   }
@@ -134,7 +142,7 @@ export class AdminController {
 
   @Post('ingredients')
   @UseGuards(AdminAuthGuard)
-  async createIngredient(@CurrentAdmin() admin: any, @Body() data: any) {
+  async createIngredient(@CurrentAdmin() admin: any, @Body() data: CreateIngredientDto) {
     return this.adminService.createIngredient(admin.adminId, data);
   }
 
@@ -195,11 +203,9 @@ export class AdminController {
   @UseGuards(AdminAuthGuard)
   async importDataset(
     @CurrentAdmin() admin: any,
-    @Body('format') format: 'JSON' | 'CSV',
-    @Body('fileName') fileName: string,
-    @Body('data') data: any,
+    @Body() dto: ImportDatasetDto,
   ) {
-    return this.adminService.importDataset(admin.adminId, format, fileName, data);
+    return this.adminService.importDataset(admin.adminId, dto.format, dto.fileName, dto.data);
   }
 
   // ----------------------------------------
@@ -239,7 +245,7 @@ export class AdminController {
 
   @Post('admins')
   @UseGuards(AdminAuthGuard)
-  async createAdmin(@CurrentAdmin() admin: any, @Body() data: any) {
+  async createAdmin(@CurrentAdmin() admin: any, @Body() data: CreateAdminDto) {
     return this.adminService.createAdmin(admin.adminId, admin.role, data);
   }
 
@@ -248,7 +254,7 @@ export class AdminController {
   async updateAdmin(
     @CurrentAdmin() admin: any,
     @Param('id') id: string,
-    @Body() data: any,
+    @Body() data: UpdateAdminDto,
   ) {
     return this.adminService.updateAdmin(admin.adminId, admin.role, id, data);
   }
@@ -278,7 +284,7 @@ export class AdminController {
   async updateRecipeTranslations(
     @CurrentAdmin() admin: any,
     @Param('recipeId') recipeId: string,
-    @Body() data: any,
+    @Body() data: UpdateRecipeTranslationsDto,
   ) {
     return this.adminService.updateRecipeTranslations(admin.adminId, recipeId, data);
   }
