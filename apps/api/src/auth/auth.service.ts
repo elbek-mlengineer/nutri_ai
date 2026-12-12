@@ -223,19 +223,54 @@ export class AuthService {
   }
 
   /**
+   * Collect all configured Google OAuth Client IDs (Web, Android, iOS)
+   */
+  getAllowedGoogleClientIds(): string[] {
+    const rawValues = [
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.VITE_GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_ANDROID_CLIENT_ID,
+      process.env.GOOGLE_IOS_CLIENT_ID,
+    ];
+
+    const ids = rawValues
+      .flatMap((v) => (v ? v.split(',') : []))
+      .map((v) => v.trim())
+      .filter((v) => Boolean(v) && v !== 'mock-google-client-id');
+
+    return Array.from(new Set(ids));
+  }
+
+  /**
+   * Public Google OAuth status for Web frontend (Client ID is public, never secret)
+   */
+  getGoogleAuthStatus(): { configured: boolean; clientId: string | null } {
+    const webClientId = [process.env.GOOGLE_CLIENT_ID, process.env.VITE_GOOGLE_CLIENT_ID]
+      .flatMap((v) => (v ? v.split(',') : []))
+      .map((v) => v.trim())
+      .find((v) => Boolean(v) && v !== 'mock-google-client-id');
+
+    return {
+      configured: Boolean(webClientId),
+      clientId: webClientId || null,
+    };
+  }
+
+  /**
    * Verify Google ID token cryptographically using Google's OAuth2Client
    */
-  protected async verifyGoogleIdToken(idToken: string, clientId: string) {
-    const client = new OAuth2Client(clientId);
+  protected async verifyGoogleIdToken(idToken: string, audiences: string[]) {
+    const client = new OAuth2Client(audiences[0]);
     const ticket = await client.verifyIdToken({
       idToken,
-      audience: clientId,
+      audience: audiences,
     });
     return ticket.getPayload();
   }
 
   /**
    * Google Sign-In (cryptographic ID token verification; dev mock allowed only outside production)
+   * Automatically links to an existing account with the same verified email so Web/App users share one profile.
    */
   async loginWithGoogle(
     idToken: string,
@@ -262,13 +297,15 @@ export class AuthService {
       email = `user-${suffix}@example.com`;
       displayName = `Google User ${suffix}`;
     } else {
-      const googleClientId = process.env.GOOGLE_CLIENT_ID;
-      if (!googleClientId || googleClientId === 'mock-google-client-id') {
-        throw new UnauthorizedException('Google OAuth is not configured on the server');
+      const allowedClientIds = this.getAllowedGoogleClientIds();
+      if (allowedClientIds.length === 0) {
+        throw new UnauthorizedException(
+          'Google orqali kirish sozlanmagan. Iltimos, .env faylida GOOGLE_CLIENT_ID ni kiriting.',
+        );
       }
 
       try {
-        const payload = await this.verifyGoogleIdToken(idToken, googleClientId);
+        const payload = await this.verifyGoogleIdToken(idToken, allowedClientIds);
         if (!payload || !payload.sub) {
           throw new UnauthorizedException('Invalid Google ID token payload');
         }
@@ -277,8 +314,8 @@ export class AuthService {
         }
 
         googleUserId = payload.sub;
-        email = payload.email;
-        displayName = payload.name || payload.email?.split('@')[0] || 'Google User';
+        email = payload.email ? payload.email.toLowerCase().trim() : undefined;
+        displayName = payload.name || email?.split('@')[0] || 'Google User';
         avatarUrl = payload.picture;
       } catch (err) {
         if (err instanceof UnauthorizedException || err instanceof BadRequestException) {
@@ -288,7 +325,7 @@ export class AuthService {
       }
     }
 
-    // Upsert User by AuthIdentity
+    // 1. Find existing user by Google AuthIdentity
     const identity = await this.prisma.authIdentity.findUnique({
       where: {
         provider_providerUserId: {
@@ -305,8 +342,46 @@ export class AuthService {
       if (user.status === UserStatus.DEACTIVATED || user.status === UserStatus.DELETED) {
         throw new ForbiddenException('Foydalanuvchi hisobi faol emas yoki o‘chirilgan');
       }
-    } else {
-      // Create user + identity + default preferences
+    } else if (email) {
+      // 2. If user already registered with the same verified email (e.g. Email + Password), link Google to that account
+      const existingByEmail = await this.prisma.user.findUnique({
+        where: { email },
+        include: { preferences: true, identities: true },
+      });
+
+      if (existingByEmail) {
+        if (
+          existingByEmail.status === UserStatus.DEACTIVATED ||
+          existingByEmail.status === UserStatus.DELETED
+        ) {
+          throw new ForbiddenException('Foydalanuvchi hisobi faol emas yoki o‘chirilgan');
+        }
+
+        await this.prisma.authIdentity.create({
+          data: {
+            userId: existingByEmail.id,
+            provider: AuthProvider.GOOGLE,
+            providerUserId: googleUserId,
+            providerEmail: email,
+          },
+        });
+
+        user =
+          !existingByEmail.avatarUrl && avatarUrl
+            ? await this.prisma.user.update({
+                where: { id: existingByEmail.id },
+                data: { avatarUrl },
+                include: { preferences: true, identities: true },
+              })
+            : await this.prisma.user.findUnique({
+                where: { id: existingByEmail.id },
+                include: { preferences: true, identities: true },
+              });
+      }
+    }
+
+    if (!user) {
+      // 3. Create brand new user + Google identity + default preferences
       user = await this.prisma.user.create({
         data: {
           email,
@@ -747,6 +822,136 @@ export class AuthService {
     });
 
     return { success: true };
+  }
+
+  async checkTelegramLinkConflict(
+    userId: string,
+    telegramUser: {
+      id: number | string;
+      first_name?: string;
+      last_name?: string;
+      username?: string;
+    },
+  ): Promise<{
+    conflict: boolean;
+    telegramLabel: string;
+    conflictAccount?: {
+      displayName: string;
+      isTelegramOnly: boolean;
+    };
+  }> {
+    const providerUserId = telegramUser.id.toString();
+    const telegramLabel =
+      telegramUser.username
+        ? `@${telegramUser.username}`
+        : [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(' ') ||
+          providerUserId;
+
+    const existing = await this.prisma.authIdentity.findUnique({
+      where: {
+        provider_providerUserId: {
+          provider: AuthProvider.TELEGRAM,
+          providerUserId,
+        },
+      },
+      include: {
+        user: {
+          include: {
+            identities: true,
+          },
+        },
+      },
+    });
+
+    if (!existing || existing.userId === userId) {
+      return { conflict: false, telegramLabel };
+    }
+
+    const otherUser = existing.user;
+    const isTelegramOnly =
+      otherUser.identities.length <= 1 && !otherUser.passwordHash;
+
+    return {
+      conflict: true,
+      telegramLabel,
+      conflictAccount: {
+        displayName: otherUser.displayName,
+        isTelegramOnly,
+      },
+    };
+  }
+
+  async linkVerifiedTelegramUser(
+    userId: string,
+    telegramUser: {
+      id: number | string;
+      first_name?: string;
+      last_name?: string;
+      username?: string;
+    },
+  ): Promise<UserDto> {
+    const providerUserId = telegramUser.id.toString();
+    const label =
+      telegramUser.username
+        ? `@${telegramUser.username}`
+        : [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(' ') ||
+          providerUserId;
+
+    await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.authIdentity.findUnique({
+        where: {
+          provider_providerUserId: {
+            provider: AuthProvider.TELEGRAM,
+            providerUserId,
+          },
+        },
+      });
+
+      if (existing) {
+        if (existing.userId === userId) {
+          return;
+        }
+        throw new BadRequestException(
+          "Bu Telegram hisobi allaqachon boshqa profilga ulangan. Oldingi hisobni o'chirish uchun Telegram botga /delete_account yuboring.",
+        );
+      }
+
+      // Link or update Telegram identity on the target user
+      const existingForUser = await tx.authIdentity.findFirst({
+        where: { userId, provider: AuthProvider.TELEGRAM },
+      });
+
+      if (existingForUser) {
+        await tx.authIdentity.update({
+          where: { id: existingForUser.id },
+          data: {
+            providerUserId,
+            providerEmail: label,
+            providerData: {
+              username: telegramUser.username || null,
+              firstName: telegramUser.first_name || null,
+              lastName: telegramUser.last_name || null,
+            },
+          },
+        });
+      } else {
+        await tx.authIdentity.create({
+          data: {
+            userId,
+            provider: AuthProvider.TELEGRAM,
+            providerUserId,
+            providerEmail: label,
+            providerData: {
+              username: telegramUser.username || null,
+              firstName: telegramUser.first_name || null,
+              lastName: telegramUser.last_name || null,
+            },
+          },
+        });
+      }
+    });
+
+    return this.getMe(userId);
   }
 
   async unlinkProvider(userId: string, provider: AuthProvider): Promise<{ success: boolean }> {

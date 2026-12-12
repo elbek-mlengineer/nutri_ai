@@ -1,0 +1,13 @@
+{
+  "name": "@recipe-finder/ml",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node run.mjs dev",
+    "train": "node run.mjs train",
+    "test": "node run.mjs test",
+    "build": "echo ok",
+    "typecheck": "echo ok",
+    "lint": "echo ok"
+  }
+}

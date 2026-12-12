@@ -53,6 +53,7 @@ class ApiClient {
     '/auth/forgot-password',
     '/auth/reset-password',
     '/auth/google',
+    '/auth/google/status',
     '/auth/telegram',
     '/auth/telegram/bot/init',
     '/auth/telegram/bot/poll',
@@ -208,6 +209,10 @@ class ApiClient {
     });
   }
 
+  async getGoogleStatus(): Promise<{ configured: boolean; clientId: string | null }> {
+    return this.request<{ configured: boolean; clientId: string | null }>('/auth/google/status');
+  }
+
   async loginGoogle(idToken: string): Promise<AuthTokensDto> {
     const res = await this.request<AuthTokensDto>('/auth/google', {
       method: 'POST',
@@ -262,6 +267,34 @@ class ApiClient {
       this.setToken(res.accessToken);
     }
     return res;
+  }
+
+  async initTelegramBotLink(): Promise<{
+    code: string;
+    botUsername: string;
+    botUrl: string;
+    expiresInSeconds: number;
+  }> {
+    return this.request('/auth/identities/telegram/bot/init', {
+      method: 'POST',
+    });
+  }
+
+  async pollTelegramBotLink(code: string): Promise<{
+    status: 'PENDING' | 'EXPIRED' | 'APPROVED' | 'CONFLICT';
+    user?: UserDto;
+    telegramLabel?: string;
+    botUsername?: string | null;
+    botUrl?: string | null;
+    conflictAccount?: {
+      displayName: string;
+      isTelegramOnly: boolean;
+    };
+  }> {
+    return this.request('/auth/identities/telegram/bot/poll', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
   }
 
   async logout(): Promise<void> {

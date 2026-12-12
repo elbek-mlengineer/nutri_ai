@@ -816,6 +816,7 @@ export const App: React.FC = () => {
                     const refreshedMe = await api.getMe();
                     setCurrentUser(refreshedMe);
                   }}
+                  onUserUpdated={(updatedUser) => setCurrentUser(updatedUser)}
                   onDeleteAccount={async () => {
                     await api.deleteAccount();
                     setCurrentUser(null);

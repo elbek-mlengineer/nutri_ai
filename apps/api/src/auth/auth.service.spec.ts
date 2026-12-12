@@ -15,9 +15,11 @@ describe('AuthService (Email & Password Sign-Up / Sign-In)', () => {
       user: {
         findUnique: vi.fn(),
         create: vi.fn(),
+        update: vi.fn(),
       },
       authIdentity: {
         findUnique: vi.fn(),
+        create: vi.fn(),
       },
       userSession: {
         create: vi.fn().mockResolvedValue({ id: 'mock-session-id' }),
@@ -217,6 +219,68 @@ describe('AuthService (Email & Password Sign-Up / Sign-In)', () => {
       const res = await authService.loginWithGoogle('valid.signed.google.id.token');
       expect(res.accessToken).toBe('mock-jwt-access-token');
       expect(res.user.email).toBe('verified@gmail.com');
+    });
+
+    it('avval Email + parol bilan ochilgan hisobga bir xil Google emaili bilan kirilganda avtomatik ulanishi kerak', async () => {
+      process.env.NODE_ENV = 'production';
+      process.env.GOOGLE_CLIENT_ID = 'web-client.apps.googleusercontent.com';
+      process.env.GOOGLE_ANDROID_CLIENT_ID = 'android-client.apps.googleusercontent.com';
+
+      const verifySpy = vi.spyOn(authService as any, 'verifyGoogleIdToken').mockResolvedValue({
+        sub: 'google-sub-linked-1',
+        email: 'Ali@Gmail.com',
+        email_verified: true,
+        name: 'Ali Valiyev',
+        picture: 'https://example.com/ali.png',
+      });
+
+      const existingUser = {
+        id: 'existing-email-user-1',
+        email: 'ali@gmail.com',
+        displayName: 'Ali Valiyev',
+        avatarUrl: null,
+        status: UserStatus.ACTIVE,
+        createdAt: new Date(),
+        preferences: { language: 'UZ', theme: 'SYSTEM', historyEnabled: true },
+        identities: [],
+      };
+
+      mockPrisma.authIdentity.findUnique.mockResolvedValue(null);
+      mockPrisma.user.findUnique.mockResolvedValue(existingUser);
+      mockPrisma.authIdentity.create.mockResolvedValue({ id: 'id-google-1' });
+      mockPrisma.user.update.mockResolvedValue({
+        ...existingUser,
+        avatarUrl: 'https://example.com/ali.png',
+      });
+
+      const res = await authService.loginWithGoogle('valid.google.token');
+
+      expect(verifySpy).toHaveBeenCalledWith('valid.google.token', [
+        'web-client.apps.googleusercontent.com',
+        'android-client.apps.googleusercontent.com',
+      ]);
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
+      expect(mockPrisma.authIdentity.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId: 'existing-email-user-1',
+          providerUserId: 'google-sub-linked-1',
+          providerEmail: 'ali@gmail.com',
+        }),
+      });
+      expect(res.user.id).toBe('existing-email-user-1');
+      expect(res.user.avatarUrl).toBe('https://example.com/ali.png');
+    });
+
+    it('getGoogleAuthStatus() sozlangan va sozlanmagan holatlarni to‘g‘ri qaytarishi kerak', () => {
+      process.env.GOOGLE_CLIENT_ID = 'mock-google-client-id';
+      delete process.env.VITE_GOOGLE_CLIENT_ID;
+      expect(authService.getGoogleAuthStatus()).toEqual({ configured: false, clientId: null });
+
+      process.env.GOOGLE_CLIENT_ID = 'real-web-id.apps.googleusercontent.com';
+      expect(authService.getGoogleAuthStatus()).toEqual({
+        configured: true,
+        clientId: 'real-web-id.apps.googleusercontent.com',
+      });
     });
 
     it('production muhitda Telegram mock-hash orqali HMAC chetlab o‘tilishiga yo‘l qo‘ymasligi kerak', async () => {

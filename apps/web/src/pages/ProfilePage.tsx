@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Globe,
   Moon,
@@ -13,9 +13,11 @@ import {
   Unlink,
   CheckCircle2,
   Loader2,
+  ExternalLink,
 } from 'lucide-react';
 import { AuthProvider, Locale, Theme, UserDto } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
+import { api } from '../lib/api.js';
 
 interface ProfilePageProps {
   user: UserDto | null;
@@ -31,6 +33,7 @@ interface ProfilePageProps {
   onRevokeAllSessions: () => void;
   onLinkIdentity: (provider: AuthProvider, providerUserId: string, email?: string) => Promise<void>;
   onUnlinkIdentity: (provider: AuthProvider) => Promise<void>;
+  onUserUpdated?: (user: UserDto) => void;
   onDeleteAccount: () => void;
 }
 
@@ -48,6 +51,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onRevokeAllSessions,
   onLinkIdentity,
   onUnlinkIdentity,
+  onUserUpdated,
   onDeleteAccount,
 }) => {
   const t = getT(locale);
@@ -59,6 +63,92 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [linkInput, setLinkInput] = useState('');
   const [identityBusy, setIdentityBusy] = useState<AuthProvider | null>(null);
   const [identityError, setIdentityError] = useState<string | null>(null);
+  const [telegramLinkSession, setTelegramLinkSession] = useState<{
+    code: string;
+    botUsername: string;
+    botUrl: string;
+    expiresAt: number;
+  } | null>(null);
+  const [telegramConflict, setTelegramConflict] = useState<{
+    telegramLabel: string;
+    botUsername?: string | null;
+    botUrl?: string | null;
+    conflictAccount?: {
+      displayName: string;
+      isTelegramOnly: boolean;
+    };
+  } | null>(null);
+
+  useEffect(() => {
+    if (!telegramLinkSession) return;
+    let cancelled = false;
+
+    const checkLinkStatus = async () => {
+      if (cancelled) return;
+      if (Date.now() >= telegramLinkSession.expiresAt) {
+        setTelegramLinkSession(null);
+        setIdentityError(t('authTelegramExpired'));
+        return;
+      }
+
+      try {
+        const res = await api.pollTelegramBotLink(telegramLinkSession.code);
+        if (cancelled) return;
+        if (res.status === 'APPROVED' && res.user) {
+          setTelegramLinkSession(null);
+          setTelegramConflict(null);
+          setIdentityError(null);
+          onUserUpdated?.(res.user);
+        } else if (res.status === 'CONFLICT') {
+          setTelegramLinkSession(null);
+          setIdentityError(null);
+          setTelegramConflict({
+            telegramLabel: res.telegramLabel || 'Telegram',
+            botUsername: res.botUsername,
+            botUrl: res.botUrl,
+            conflictAccount: res.conflictAccount,
+          });
+        } else if (res.status === 'EXPIRED') {
+          setTelegramLinkSession(null);
+          setIdentityError(t('authTelegramExpired'));
+        }
+      } catch (err: any) {
+        if (cancelled) return;
+        setTelegramLinkSession(null);
+        setIdentityError(err?.message || "Telegram hisobini ulab bo'lmadi");
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void checkLinkStatus();
+    }, 1800);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [telegramLinkSession]);
+
+  const handleStartTelegramBotLink = async () => {
+    setIdentityError(null);
+    setTelegramConflict(null);
+    setLinkingProvider(null);
+    try {
+      setIdentityBusy(AuthProvider.TELEGRAM);
+      const session = await api.initTelegramBotLink();
+      setTelegramLinkSession({
+        code: session.code,
+        botUsername: session.botUsername,
+        botUrl: session.botUrl,
+        expiresAt: Date.now() + session.expiresInSeconds * 1000,
+      });
+      window.open(session.botUrl, '_blank', 'noopener,noreferrer');
+    } catch (err: any) {
+      setIdentityError(err?.message || t('authTelegramNotConfigured'));
+    } finally {
+      setIdentityBusy(null);
+    }
+  };
 
   const identities = user?.identities || [];
   const findIdentity = (provider: AuthProvider) =>
@@ -307,6 +397,47 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         )}
 
+        {telegramConflict && (
+          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 space-y-3">
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                Bu Telegram hisobi ({telegramConflict.telegramLabel}) allaqachon boshqa profilga ulangan
+              </p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                Oldingi ulangan hisobni o&apos;chirish uchun{' '}
+                <strong>
+                  {telegramConflict.botUsername
+                    ? `@${telegramConflict.botUsername}`
+                    : 'Telegram bot'}
+                </strong>{' '}
+                ga <code className="px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900/60 font-mono font-bold">/delete_account</code> buyrug&apos;ini yuboring, tasdiqlang va keyin bu yerdan qaytadan <strong>«Ulash»</strong> tugmasini bosing.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {telegramConflict.botUrl && (
+                <a
+                  href={telegramConflict.botUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs transition shadow-sm"
+                >
+                  <span>
+                    Telegram botni ochish (@{telegramConflict.botUsername})
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setTelegramConflict(null)}
+                className="px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 font-semibold text-xs hover:bg-stone-50 dark:hover:bg-stone-800 transition"
+              >
+                {t('close')}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-2.5">
           {(
             [
@@ -389,22 +520,67 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   ) : item.canLinkManually ? (
                     <button
                       type="button"
+                      disabled={isBusy}
                       onClick={() => {
+                        if (item.provider === AuthProvider.TELEGRAM) {
+                          if (telegramLinkSession) {
+                            setTelegramLinkSession(null);
+                          } else {
+                            void handleStartTelegramBotLink();
+                          }
+                          return;
+                        }
                         setIdentityError(null);
                         setLinkingProvider(
                           linkingProvider === item.provider ? null : item.provider,
                         );
                         setLinkInput('');
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-[11px] transition shrink-0"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 disabled:opacity-50 text-white font-bold text-[11px] transition shrink-0"
                     >
-                      <Link2 className="w-3 h-3" />
+                      {isBusy ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Link2 className="w-3 h-3" />
+                      )}
                       <span>Ulash</span>
                     </button>
                   ) : null}
                 </div>
 
-                {linkingProvider === item.provider && !linked && (
+                {item.provider === AuthProvider.TELEGRAM && !linked && telegramLinkSession && (
+                  <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2.5">
+                    <p className="text-[11px] text-stone-700 dark:text-stone-300 font-medium">
+                      {t('authTelegramBotDesc')}
+                    </p>
+                    <a
+                      href={telegramLinkSession.botUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm"
+                    >
+                      <span>
+                        {t('authTelegramOpenBotBtn')} (@{telegramLinkSession.botUsername})
+                      </span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <div className="flex items-center justify-between pt-0.5">
+                      <span className="text-[11px] text-sky-700 dark:text-sky-300 font-medium flex items-center gap-1.5">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        {t('authTelegramWaiting')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTelegramLinkSession(null)}
+                        className="text-[11px] font-semibold text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
+                      >
+                        {t('cancel')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {item.provider !== AuthProvider.TELEGRAM && linkingProvider === item.provider && !linked && (
                   <form
                     onSubmit={(e) => handleLinkSubmit(e, item.provider)}
                     className="flex flex-col sm:flex-row gap-2 pt-1"

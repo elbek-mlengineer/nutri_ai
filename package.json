@@ -5,10 +5,12 @@
   "description": "Recipe Finder — Discover what you can cook with the ingredients you already have",
   "scripts": {
     "build": "pnpm --filter \"./packages/*\" --filter \"./apps/*\" run build",
-    "dev": "pnpm --parallel run dev",
+    "dev": "pnpm --parallel --filter \"./apps/*\" run dev",
     "dev:api": "pnpm --filter @recipe-finder/api run start:dev",
     "dev:web": "pnpm --filter @recipe-finder/web run dev",
     "dev:admin": "pnpm --filter @recipe-finder/admin run dev",
+    "dev:ml": "pnpm --filter @recipe-finder/ml run dev",
+    "ml:train": "pnpm --filter @recipe-finder/ml run train",
     "test": "pnpm --filter \"./packages/*\" --filter \"./apps/*\" run test",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",

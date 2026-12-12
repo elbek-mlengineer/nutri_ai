@@ -230,7 +230,7 @@ async function main() {
       totalTimeMinutes: 90,
       baseServings: 4,
       status: RecipeStatus.PUBLISHED,
-      featuredImage: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?w=800&q=80',
+      featuredImage: 'https://www.themealdb.com/images/media/meals/zg2b9l1760524940.jpg',
       averageRating: 4.9,
       ratingCount: 128,
       ingredients: [

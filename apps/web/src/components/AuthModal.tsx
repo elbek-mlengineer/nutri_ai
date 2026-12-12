@@ -54,9 +54,11 @@ interface TelegramBotSessionState {
   expiresAt: number;
 }
 
-const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
-const hasRealGoogleClient =
-  Boolean(GOOGLE_CLIENT_ID) && GOOGLE_CLIENT_ID !== 'mock-google-client-id';
+const ENV_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+const INITIAL_GOOGLE_CLIENT_ID =
+  ENV_GOOGLE_CLIENT_ID && ENV_GOOGLE_CLIENT_ID !== 'mock-google-client-id'
+    ? ENV_GOOGLE_CLIENT_ID
+    : null;
 
 const GoogleIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -111,10 +113,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<'google' | 'telegram' | null>(null);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(INITIAL_GOOGLE_CLIENT_ID);
   const [googleWidgetReady, setGoogleWidgetReady] = useState(false);
   const [telegramBotSession, setTelegramBotSession] = useState<TelegramBotSessionState | null>(null);
 
   const googleBtnContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasRealGoogleClient = Boolean(googleClientId);
 
   useEffect(() => {
     setMode(initialMode);
@@ -124,11 +128,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setTelegramBotSession(null);
   }, [initialMode, isOpen]);
 
+  // Auto-discover GOOGLE_CLIENT_ID from backend when VITE_GOOGLE_CLIENT_ID is not set separately
+  useEffect(() => {
+    if (!isOpen || googleClientId) return;
+    let cancelled = false;
+
+    api
+      .getGoogleStatus()
+      .then((res) => {
+        if (!cancelled && res.configured && res.clientId) {
+          setGoogleClientId(res.clientId);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, googleClientId]);
+
   const handleGoogleToken = async (idToken: string) => {
     setError(null);
     try {
       setSocialLoading('google');
       const res = await api.loginGoogle(idToken);
+      toast.success(t('authGoogleSuccess'));
       onSuccess(res.user);
       onClose();
     } catch (err: any) {
@@ -138,9 +162,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  // Mount real Google Identity Services button when VITE_GOOGLE_CLIENT_ID is configured
+  // Mount real Google Identity Services button when Google Client ID is configured
   useEffect(() => {
-    if (!isOpen || !hasRealGoogleClient) {
+    const isPasswordRecovery = mode === 'forgot' || mode === 'reset';
+    if (!isOpen || !googleClientId || isPasswordRecovery) {
       setGoogleWidgetReady(false);
       return;
     }
@@ -151,18 +176,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (cancelled || !window.google?.accounts?.id || !googleBtnContainerRef.current) return;
       googleBtnContainerRef.current.innerHTML = '';
       window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
+        client_id: googleClientId,
         callback: (response) => {
           if (response.credential) {
             void handleGoogleToken(response.credential);
           }
         },
       });
+      const isDarkTheme = document.documentElement.classList.contains('dark');
       window.google.accounts.id.renderButton(googleBtnContainerRef.current, {
-        theme: 'outline',
+        theme: isDarkTheme ? 'filled_black' : 'outline',
         size: 'large',
         shape: 'pill',
-        width: 280,
+        text: 'continue_with',
+        width: 320,
       });
       setGoogleWidgetReady(true);
     };
@@ -198,7 +225,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen]);
+  }, [isOpen, googleClientId, mode]);
 
   // Poll Telegram Bot Deep-Link auth session until approved or expired
   useEffect(() => {
@@ -245,9 +272,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   if (!isOpen) return null;
 
   const handleFallbackGoogleClick = async () => {
-    if (import.meta.env.DEV) {
-      await handleGoogleToken('mock-google-token-demo');
-      return;
+    setError(null);
+    try {
+      const status = await api.getGoogleStatus();
+      if (status.configured && status.clientId) {
+        setGoogleClientId(status.clientId);
+        return;
+      }
+    } catch {
+      // Fall through to configuration error message
     }
     setError(t('authGoogleNotConfigured'));
   };

@@ -27,6 +27,7 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
   PollTelegramBotAuthDto,
+  GoogleLoginDto,
 } from './dto/index.js';
 
 @Controller('auth')
@@ -98,17 +99,22 @@ export class AuthController {
     return this.authService.resetPassword(dto);
   }
 
+  @Get('google/status')
+  getGoogleStatus() {
+    return this.authService.getGoogleAuthStatus();
+  }
+
   @Post('google')
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @HttpCode(HttpStatus.OK)
   async loginGoogle(
-    @Body('idToken') idToken: string,
+    @Body() dto: GoogleLoginDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     const ip = req.ip || '127.0.0.1';
     const ua = req.headers['user-agent'] || 'Unknown';
-    const result = await this.authService.loginWithGoogle(idToken, ip, ua);
+    const result = await this.authService.loginWithGoogle(dto.idToken, ip, ua);
 
     if (result.refreshToken) {
       res.cookie('refresh_token', result.refreshToken, {
@@ -278,6 +284,56 @@ export class AuthController {
     @Body('email') email?: string,
   ) {
     return this.authService.linkProvider(user.userId, provider, providerUserId, email);
+  }
+
+  @Post('identities/telegram/bot/init')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  @HttpCode(HttpStatus.OK)
+  async initTelegramBotLink(@CurrentUser() user: any) {
+    return this.telegramBotService.createLinkSession(user.userId);
+  }
+
+  @Post('identities/telegram/bot/poll')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 90 } })
+  @HttpCode(HttpStatus.OK)
+  async pollTelegramBotLink(
+    @CurrentUser() user: any,
+    @Body() dto: PollTelegramBotAuthDto,
+  ) {
+    const check = this.telegramBotService.consumeApprovedLinkSession(dto.code, user.userId);
+    if (check.status !== 'APPROVED') {
+      return { status: check.status };
+    }
+
+    const conflictCheck = await this.authService.checkTelegramLinkConflict(
+      user.userId,
+      check.telegramUser,
+    );
+
+    if (conflictCheck.conflict) {
+      const botStatus = await this.telegramBotService.getBotStatus();
+      const botUsername = botStatus.botUsername;
+
+      return {
+        status: 'CONFLICT' as const,
+        telegramLabel: conflictCheck.telegramLabel,
+        botUsername,
+        botUrl: botUsername ? `https://t.me/${botUsername}` : null,
+        conflictAccount: conflictCheck.conflictAccount,
+      };
+    }
+
+    const updatedUser = await this.authService.linkVerifiedTelegramUser(
+      user.userId,
+      check.telegramUser,
+    );
+
+    return {
+      status: 'APPROVED' as const,
+      user: updatedUser,
+    };
   }
 
   @Delete('identities/:provider')

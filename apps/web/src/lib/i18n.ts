@@ -149,7 +149,8 @@ export const translations = {
     authOrContinueWith: 'yoki tez kirish',
     authContinueGoogle: 'Google orqali',
     authContinueTelegram: 'Telegram orqali',
-    authGoogleNotConfigured: 'Google orqali kirish sozlanmagan (VITE_GOOGLE_CLIENT_ID)',
+    authGoogleNotConfigured: 'Google orqali kirish sozlanmagan (.env da GOOGLE_CLIENT_ID kiriting)',
+    authGoogleSuccess: 'Google orqali muvaffaqiyatli kirdingiz!',
     authTelegramNotConfigured: 'Telegram bot sozlanmagan (.env da TELEGRAM_BOT_TOKEN kiriting)',
     authTelegramBotTitle: 'Telegram bot orqali tasdiqlang',
     authTelegramBotDesc:
@@ -396,7 +397,8 @@ export const translations = {
     authOrContinueWith: 'или быстрый вход',
     authContinueGoogle: 'Через Google',
     authContinueTelegram: 'Через Telegram',
-    authGoogleNotConfigured: 'Вход через Google не настроен (VITE_GOOGLE_CLIENT_ID)',
+    authGoogleNotConfigured: 'Вход через Google не настроен (укажите GOOGLE_CLIENT_ID в .env)',
+    authGoogleSuccess: 'Вы успешно вошли через Google!',
     authTelegramNotConfigured: 'Telegram-бот не настроен (укажите TELEGRAM_BOT_TOKEN в .env)',
     authTelegramBotTitle: 'Подтвердите вход в Telegram-боте',
     authTelegramBotDesc:
@@ -643,7 +645,8 @@ export const translations = {
     authOrContinueWith: 'or continue with',
     authContinueGoogle: 'Google',
     authContinueTelegram: 'Telegram',
-    authGoogleNotConfigured: 'Google Sign-In is not configured (VITE_GOOGLE_CLIENT_ID)',
+    authGoogleNotConfigured: 'Google Sign-In is not configured (set GOOGLE_CLIENT_ID in .env)',
+    authGoogleSuccess: 'Signed in with Google successfully!',
     authTelegramNotConfigured: 'Telegram bot is not configured (set TELEGRAM_BOT_TOKEN in .env)',
     authTelegramBotTitle: 'Confirm login in Telegram bot',
     authTelegramBotDesc:

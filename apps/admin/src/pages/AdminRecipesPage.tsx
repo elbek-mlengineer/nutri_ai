@@ -13,6 +13,7 @@ import {
   Plus,
   Pencil,
   Trash2,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 import { RecipeStatus } from '@recipe-finder/contracts';
@@ -346,8 +347,24 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                       }`}
                     >
                       <td className="px-4 py-3">
-                        <p className="font-bold text-stone-900 dark:text-white truncate">{r.titleUz}</p>
-                        <p className="text-[11px] text-stone-400 truncate">{r.titleEn}</p>
+                        <div className="flex items-center gap-3 min-w-0">
+                          {r.featuredImage ? (
+                            <img
+                              src={r.featuredImage}
+                              alt={r.titleUz}
+                              loading="lazy"
+                              className="w-10 h-10 rounded-xl object-cover shrink-0 border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-xl shrink-0 border border-dashed border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/60 flex items-center justify-center text-stone-400">
+                              <ImageIcon className="w-4 h-4" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-bold text-stone-900 dark:text-white truncate">{r.titleUz}</p>
+                            <p className="text-[11px] text-stone-400 truncate">{r.titleEn}</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className="px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-medium inline-block">
@@ -471,6 +488,41 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {selectedRecipe.featuredImage ? (
+              <div className="relative rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-800 h-48">
+                <img
+                  src={selectedRecipe.featuredImage}
+                  alt={selectedRecipe.titleUz}
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedRecipe;
+                    setSelectedRecipe(null);
+                    setFormModalState({ open: true, recipe: target });
+                  }}
+                  className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/65 hover:bg-black/80 text-white text-[11px] font-semibold backdrop-blur-xs transition"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Rasmni almashtirish</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = selectedRecipe;
+                  setSelectedRecipe(null);
+                  setFormModalState({ open: true, recipe: target });
+                }}
+                className="w-full py-5 rounded-2xl border-2 border-dashed border-stone-200 dark:border-stone-700 hover:border-sage-500 text-stone-400 hover:text-sage-700 dark:hover:text-sage-400 flex flex-col items-center justify-center gap-1.5 text-xs font-semibold transition"
+              >
+                <ImageIcon className="w-5 h-5" />
+                <span>Rasm qo'shish (URL yoki fayl yuklash)</span>
+              </button>
+            )}
 
             {selectedRecipe.descriptionUz && (
               <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed bg-stone-50 dark:bg-stone-800/60 p-3.5 rounded-2xl border border-stone-100 dark:border-stone-800">
