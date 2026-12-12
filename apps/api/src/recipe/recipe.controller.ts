@@ -32,6 +32,7 @@ export class RecipeController {
   async listPublished(
     @Query('cuisine') cuisine?: CuisineType,
     @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
     @Query('q') q?: string,
     @CurrentUser() user?: any,
   ) {
@@ -40,6 +41,7 @@ export class RecipeController {
       limit ? Number(limit) : q ? 24 : 12,
       q,
       user?.userId,
+      offset ? Math.max(0, Number(offset)) : 0,
     );
   }
 

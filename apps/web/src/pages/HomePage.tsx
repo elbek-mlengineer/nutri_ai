@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, ArrowRight, Search, X, Loader2 } from 'lucide-react';
+import { Sparkles, ArrowRight, Search, X, Loader2, Plus } from 'lucide-react';
 import { CuisineType, Locale, RecipeCardDto } from '@recipe-finder/contracts';
 import { RecipeCard } from '../components/RecipeCard.js';
 import { getT } from '../lib/i18n.js';
@@ -37,6 +37,87 @@ export const HomePage: React.FC<HomePageProps> = ({
   const t = getT(locale);
   const [searchResults, setSearchResults] = useState<RecipeCardDto[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+
+  // Per-cuisine paginated lists (initial 6, then +10 per click)
+  const INITIAL_PER_CUISINE = 6;
+  const LOAD_MORE_STEP = 10;
+
+  const [uzbekList, setUzbekList] = useState<RecipeCardDto[]>([]);
+  const [uzbekHasMore, setUzbekHasMore] = useState(false);
+  const [uzbekLoadingMore, setUzbekLoadingMore] = useState(false);
+
+  const [intlList, setIntlList] = useState<RecipeCardDto[]>([]);
+  const [intlHasMore, setIntlHasMore] = useState(false);
+  const [intlLoadingMore, setIntlLoadingMore] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadInitialSections = async () => {
+      try {
+        const [uzRes, intlRes] = await Promise.all([
+          api.listRecipesByCuisine(CuisineType.UZBEK, INITIAL_PER_CUISINE + 1, 0),
+          api.listRecipesByCuisine(CuisineType.INTERNATIONAL, INITIAL_PER_CUISINE + 1, 0),
+        ]);
+        if (cancelled) return;
+        setUzbekList(uzRes.slice(0, INITIAL_PER_CUISINE));
+        setUzbekHasMore(uzRes.length > INITIAL_PER_CUISINE);
+        setIntlList(intlRes.slice(0, INITIAL_PER_CUISINE));
+        setIntlHasMore(intlRes.length > INITIAL_PER_CUISINE);
+      } catch (err) {
+        console.error('Home sections load error:', err);
+      }
+    };
+
+    loadInitialSections();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleLoadMoreUzbek = async () => {
+    if (uzbekLoadingMore) return;
+    try {
+      setUzbekLoadingMore(true);
+      const next = await api.listRecipesByCuisine(
+        CuisineType.UZBEK,
+        LOAD_MORE_STEP + 1,
+        uzbekList.length,
+      );
+      const pageItems = next.slice(0, LOAD_MORE_STEP);
+      setUzbekList((prev) => {
+        const existing = new Set(prev.map((r) => r.id));
+        return [...prev, ...pageItems.filter((r) => !existing.has(r.id))];
+      });
+      setUzbekHasMore(next.length > LOAD_MORE_STEP);
+    } catch (err) {
+      console.error('Load more Uzbek recipes error:', err);
+    } finally {
+      setUzbekLoadingMore(false);
+    }
+  };
+
+  const handleLoadMoreIntl = async () => {
+    if (intlLoadingMore) return;
+    try {
+      setIntlLoadingMore(true);
+      const next = await api.listRecipesByCuisine(
+        CuisineType.INTERNATIONAL,
+        LOAD_MORE_STEP + 1,
+        intlList.length,
+      );
+      const pageItems = next.slice(0, LOAD_MORE_STEP);
+      setIntlList((prev) => {
+        const existing = new Set(prev.map((r) => r.id));
+        return [...prev, ...pageItems.filter((r) => !existing.has(r.id))];
+      });
+      setIntlHasMore(next.length > LOAD_MORE_STEP);
+    } catch (err) {
+      console.error('Load more International recipes error:', err);
+    } finally {
+      setIntlLoadingMore(false);
+    }
+  };
 
   const trimmedQuery = searchQuery.trim();
 
@@ -77,12 +158,31 @@ export const HomePage: React.FC<HomePageProps> = ({
     };
   }, [trimmedQuery]);
 
-  const syncedSearchResults = favoriteIds
-    ? searchResults.map((r) => ({ ...r, isFavorited: favoriteIds.has(r.id) }))
-    : searchResults;
+  const syncFav = (list: RecipeCardDto[]) =>
+    favoriteIds ? list.map((r) => ({ ...r, isFavorited: favoriteIds.has(r.id) })) : list;
 
-  const uzbekRecipes = recipes.filter((r) => r.cuisine === CuisineType.UZBEK);
-  const internationalRecipes = recipes.filter((r) => r.cuisine === CuisineType.INTERNATIONAL);
+  const syncedSearchResults = syncFav(searchResults);
+
+  const uzbekRecipes = syncFav(
+    uzbekList.length > 0 ? uzbekList : recipes.filter((r) => r.cuisine === CuisineType.UZBEK),
+  );
+  const internationalRecipes = syncFav(
+    intlList.length > 0 ? intlList : recipes.filter((r) => r.cuisine === CuisineType.INTERNATIONAL),
+  );
+
+  const loadMoreLabel =
+    locale === Locale.UZ
+      ? 'Yana 10 ta ovqat chiqarish'
+      : locale === Locale.RU
+      ? 'Показать ещё 10 блюд'
+      : 'Show 10 more dishes';
+
+  const loadingMoreLabel =
+    locale === Locale.UZ
+      ? 'Yuklanmoqda...'
+      : locale === Locale.RU
+      ? 'Загрузка...'
+      : 'Loading...';
 
   const searchPlaceholder =
     locale === Locale.UZ
@@ -253,13 +353,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {t('popularUzbekTitle')}
                   </h2>
                 </div>
-                <button
-                  onClick={onGoToSearch}
-                  className="text-xs font-semibold text-sage-700 dark:text-sage-400 hover:text-sage-800 dark:hover:text-sage-300 flex items-center gap-1"
-                >
-                  <span>Barchasi</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -273,6 +366,29 @@ export const HomePage: React.FC<HomePageProps> = ({
                   />
                 ))}
               </div>
+
+              {uzbekHasMore && (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={handleLoadMoreUzbek}
+                    disabled={uzbekLoadingMore}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-sage-50 dark:hover:bg-stone-800 hover:border-sage-500 text-xs sm:text-sm font-bold text-sage-700 dark:text-sage-400 shadow-sm transition disabled:opacity-60"
+                  >
+                    {uzbekLoadingMore ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>{loadingMoreLabel}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        <span>{loadMoreLabel}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </section>
           )}
 
@@ -286,13 +402,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {t('popularInternationalTitle')}
                   </h2>
                 </div>
-                <button
-                  onClick={onGoToSearch}
-                  className="text-xs font-semibold text-sage-700 dark:text-sage-400 hover:text-sage-800 dark:hover:text-sage-300 flex items-center gap-1"
-                >
-                  <span>Barchasi</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -306,6 +415,29 @@ export const HomePage: React.FC<HomePageProps> = ({
                   />
                 ))}
               </div>
+
+              {intlHasMore && (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={handleLoadMoreIntl}
+                    disabled={intlLoadingMore}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-sage-50 dark:hover:bg-stone-800 hover:border-sage-500 text-xs sm:text-sm font-bold text-sage-700 dark:text-sage-400 shadow-sm transition disabled:opacity-60"
+                  >
+                    {intlLoadingMore ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>{loadingMoreLabel}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        <span>{loadMoreLabel}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </section>
           )}
         </>

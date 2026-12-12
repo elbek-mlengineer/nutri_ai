@@ -383,6 +383,18 @@ class ApiClient {
     return this.request<RecipeCardDto[]>('/recipes?limit=8');
   }
 
+  async listRecipesByCuisine(
+    cuisine: CuisineType,
+    limit = 10,
+    offset = 0,
+  ): Promise<RecipeCardDto[]> {
+    const params = new URLSearchParams();
+    params.set('cuisine', cuisine);
+    params.set('limit', String(limit));
+    params.set('offset', String(offset));
+    return this.request<RecipeCardDto[]>(`/recipes?${params.toString()}`);
+  }
+
   async searchRecipesByName(q: string, limit = 24): Promise<RecipeCardDto[]> {
     const params = new URLSearchParams();
     if (q.trim()) params.set('q', q.trim());

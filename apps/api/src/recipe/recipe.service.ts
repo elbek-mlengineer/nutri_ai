@@ -162,6 +162,7 @@ export class RecipeService {
     limit = 12,
     q?: string,
     userId?: string,
+    offset = 0,
   ): Promise<RecipeCardDto[]> {
     const trimmed = q?.trim();
 
@@ -246,8 +247,9 @@ export class RecipeService {
             }
           : {}),
       },
+      skip: offset,
       take: limit,
-      orderBy: [{ averageRating: 'desc' }, { ratingCount: 'desc' }],
+      orderBy: [{ averageRating: 'desc' }, { ratingCount: 'desc' }, { id: 'asc' }],
     });
 
     return recipes.map((r) => ({
