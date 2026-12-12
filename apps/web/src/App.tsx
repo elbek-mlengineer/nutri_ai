@@ -643,6 +643,7 @@ export const App: React.FC = () => {
           onToggleDarkMode={handleToggleDarkMode}
           currentUser={currentUser}
           onOpenAuth={() => setShowAuthModal(true)}
+          onGoToProfile={() => handleSelectTab('profile')}
           notifications={notifications}
           unreadCount={unreadCount}
           onMarkAllNotificationsRead={async () => {

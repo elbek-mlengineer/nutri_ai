@@ -10,6 +10,7 @@ interface HeaderProps {
   onToggleDarkMode: () => void;
   currentUser: UserDto | null;
   onOpenAuth: () => void;
+  onGoToProfile: () => void;
   notifications: NotificationDto[];
   unreadCount: number;
   onMarkAllNotificationsRead: () => void;
@@ -22,6 +23,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleDarkMode,
   currentUser,
   onOpenAuth,
+  onGoToProfile,
   notifications,
   unreadCount,
   onMarkAllNotificationsRead,
@@ -219,14 +221,20 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* User Profile / Login */}
         {currentUser ? (
-          <div className="flex items-center gap-2 pl-1.5">
-            <div className="w-8 h-8 rounded-full bg-sage-700 text-white font-bold text-xs flex items-center justify-center">
+          <button
+            type="button"
+            onClick={onGoToProfile}
+            className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-xl hover:bg-stone-200/70 dark:hover:bg-stone-800 transition cursor-pointer"
+            title={t('navProfile')}
+            aria-label={t('navProfile')}
+          >
+            <div className="w-8 h-8 rounded-full bg-sage-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
               {currentUser.displayName.charAt(0).toUpperCase()}
             </div>
             <span className="hidden sm:inline text-xs font-semibold text-stone-800 dark:text-stone-200">
               {currentUser.displayName}
             </span>
-          </div>
+          </button>
         ) : (
           <button
             onClick={onOpenAuth}
