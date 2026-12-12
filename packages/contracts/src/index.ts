@@ -216,6 +216,12 @@ export interface RecipeCardDto {
     en: string;
   }[];
   smartScore?: number;
+  mlScore?: number;
+  mlSubstitutions?: {
+    missing: string;
+    substitute: string;
+    category: string;
+  }[];
 }
 
 export interface RecipeDetailDto extends RecipeCardDto {

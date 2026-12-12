@@ -9,6 +9,7 @@ import {
   RecipeMatchResponseDto,
   SortOption,
 } from '@recipe-finder/contracts';
+import { fetchMlRankings, MlCandidateRecipe, MlRankedRecipe } from './ml-client.js';
 
 interface RecipeWithIngredientsAndRatings {
   id: string;
@@ -41,6 +42,9 @@ interface RecipeWithIngredientsAndRatings {
       nameRu: string;
       nameEn: string;
       isStaple: boolean;
+      category?: {
+        slug: string;
+      } | null;
     };
   }[];
 }
@@ -74,11 +78,59 @@ export class MatchingService {
       include: {
         ingredients: {
           include: {
-            ingredient: true,
+            ingredient: {
+              include: {
+                category: true,
+              },
+            },
           },
         },
       },
     })) as unknown as RecipeWithIngredientsAndRatings[];
+
+    // Resolve selected ingredient IDs to canonical slugs for ML ranker
+    const idToSlug = new Map<string, string>();
+    for (const r of recipes) {
+      for (const item of r.ingredients) {
+        if (item.ingredient?.slug) {
+          idToSlug.set(item.ingredientId, item.ingredient.slug);
+        }
+      }
+    }
+    const missingIds = [...selectedSet].filter((id) => !idToSlug.has(id));
+    if (missingIds.length > 0 && this.prisma.ingredient?.findMany) {
+      const extraIngredients = await this.prisma.ingredient.findMany({
+        where: { id: { in: missingIds } },
+        select: { id: true, slug: true },
+      });
+      for (const ing of extraIngredients) {
+        idToSlug.set(ing.id, ing.slug);
+      }
+    }
+    const selectedSlugs = [...selectedSet]
+      .map((id) => idToSlug.get(id))
+      .filter((s): s is string => Boolean(s));
+
+    // Fetch LightGBM ML scores (returns null gracefully if ML service is offline)
+    const mlCandidates: MlCandidateRecipe[] = recipes.map((r) => ({
+      id: r.id,
+      titleUz: r.titleUz,
+      titleEn: r.titleEn,
+      cuisine: String(r.cuisine),
+      difficulty: String(r.difficulty),
+      totalTimeMinutes: r.totalTimeMinutes,
+      ingredients: r.ingredients.map((item) => ({
+        slug: item.ingredient.slug,
+        category: item.ingredient.category?.slug || 'other',
+        isPrimary: item.isPrimary,
+        isRequired: item.isRequired,
+        isStaple: item.ingredient.isStaple,
+      })),
+    }));
+    const mlRankings: Map<string, MlRankedRecipe> | null = await fetchMlRankings(
+      selectedSlugs,
+      mlCandidates,
+    );
 
     // Fetch user's favorited recipe IDs if authenticated
     let userFavorites = new Set<string>();
@@ -142,7 +194,8 @@ export class MatchingService {
           ? matchedPrimaryCount / primaryIngredients.length
           : 1.0;
 
-      // Smart Ranking Score calculation
+      // Smart Ranking Score calculation (ML-enhanced when FastAPI service is available)
+      const mlEntry = mlRankings?.get(recipe.id);
       let smartScore = 0;
       let matchType: MatchType | null = null;
 
@@ -150,27 +203,28 @@ export class MatchingService {
         // FULL MATCH: All required ingredients are present
         matchType = MatchType.FULL_MATCH;
         const completenessRatio = totalRequiredCount > 0 ? 1.0 : 0.8;
-        smartScore =
-          100 +
-          completenessRatio * 20 +
-          primaryCoverage * 15 +
-          recipe.averageRating * 2 +
-          Math.min(recipe.ratingCount, 20) * 0.1;
-      } else if (missingRequiredCount === 1 || missingRequiredCount === 2) {
-        // PARTIAL MATCH: Missing exactly 1 or 2 required ingredients
+        const ratingBonus =
+          recipe.averageRating * 2 + Math.min(recipe.ratingCount, 20) * 0.1;
+        smartScore = mlEntry
+          ? 100 + mlEntry.mlScore * 0.5 + ratingBonus
+          : 100 + completenessRatio * 20 + primaryCoverage * 15 + ratingBonus;
+      } else if (
+        missingRequiredCount === 1 ||
+        missingRequiredCount === 2 ||
+        (mlEntry && mlEntry.mlScore >= 50)
+      ) {
+        // PARTIAL MATCH: Missing 1–2 required ingredients, or strong ML match (e.g. category substitution)
         matchType = MatchType.PARTIAL_MATCH;
         const penalty = missingRequiredCount === 1 ? 20 : 40;
         const completenessRatio =
           totalRequiredCount > 0 ? matchedRequiredCount / totalRequiredCount : 0.5;
-        smartScore =
-          60 -
-          penalty +
-          completenessRatio * 25 +
-          primaryCoverage * 15 +
-          recipe.averageRating * 2 +
-          Math.min(recipe.ratingCount, 20) * 0.1;
+        const ratingBonus =
+          recipe.averageRating * 2 + Math.min(recipe.ratingCount, 20) * 0.1;
+        smartScore = mlEntry
+          ? mlEntry.mlScore + ratingBonus
+          : 60 - penalty + completenessRatio * 25 + primaryCoverage * 15 + ratingBonus;
       } else {
-        // Missing > 2 required ingredients: excluded from qualifying match results
+        // Missing > 2 required ingredients and low ML score: excluded from qualifying match results
         continue;
       }
 
@@ -207,6 +261,12 @@ export class MatchingService {
           en: m.ingredient.nameEn,
         })),
         smartScore,
+        ...(mlEntry
+          ? {
+              mlScore: mlEntry.mlScore,
+              mlSubstitutions: mlEntry.substitutions,
+            }
+          : {}),
       };
 
       if (matchType === MatchType.FULL_MATCH) {

@@ -41,3 +41,8 @@ coverage/
 .vscode/
 *.swp
 *.swo
+
+# Python ML Service
+.venv/
+__pycache__/
+*.pyc

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Clock, Star, Heart, Flame, EyeOff, RotateCcw } from 'lucide-react';
+import { Clock, Star, Heart, Flame, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { MatchType, RecipeCardDto, Locale } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 
@@ -35,6 +35,15 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
 
   const isFullMatch = recipe.matchType === MatchType.FULL_MATCH;
   const isPartialMatch = recipe.matchType === MatchType.PARTIAL_MATCH;
+  const hasMlScore = typeof recipe.mlScore === 'number';
+  const fallbackPercent =
+    !hasMlScore &&
+    typeof recipe.matchedRequiredCount === 'number' &&
+    typeof recipe.totalRequiredCount === 'number' &&
+    recipe.totalRequiredCount > 0
+      ? Math.round((recipe.matchedRequiredCount / recipe.totalRequiredCount) * 100)
+      : null;
+  const displayPercent = hasMlScore ? Math.round(recipe.mlScore!) : fallbackPercent;
 
   if (isHidden) {
     return (
@@ -81,6 +90,22 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
           {isPartialMatch && (
             <span className="px-2.5 py-1 rounded-lg bg-culinary-amber/95 text-stone-900 text-[11px] font-bold shadow-md backdrop-blur-sm">
               {recipe.missingRequiredCount} {t('missingCount')}
+            </span>
+          )}
+          {displayPercent !== null && (
+            <span
+              className={`px-2.5 py-1 rounded-lg text-white text-[11px] font-bold shadow-md backdrop-blur-sm flex items-center gap-1 ${
+                displayPercent >= 80
+                  ? 'bg-indigo-600/95'
+                  : displayPercent >= 60
+                  ? 'bg-sky-600/95'
+                  : 'bg-stone-800/90'
+              }`}
+            >
+              {hasMlScore && <Sparkles className="w-3 h-3" />}
+              <span>
+                {displayPercent}%{hasMlScore ? ` ${t('aiMatchLabel')}` : ''}
+              </span>
             </span>
           )}
         </div>
@@ -152,6 +177,17 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
               <span className="font-semibold text-culinary-terracotta">
                 {recipe.missingIngredientNames.map((n) => (locale === Locale.UZ ? n.uz : locale === Locale.RU ? n.ru : n.en)).join(', ')}
               </span>
+            </div>
+          )}
+
+          {/* ML Category Substitution Hint */}
+          {recipe.mlSubstitutions && recipe.mlSubstitutions.length > 0 && (
+            <div className="mt-1.5 text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+              <span className="text-stone-400">{t('substitutionLabel')}: </span>
+              {recipe.mlSubstitutions
+                .slice(0, 2)
+                .map((s) => `${s.missing} → ${s.substitute}`)
+                .join(', ')}
             </div>
           )}
         </div>
