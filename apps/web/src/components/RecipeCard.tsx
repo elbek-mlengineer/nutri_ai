@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Clock, Star, Heart, Flame, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
+import React from 'react';
+import { Clock, Star, Heart, Flame, Sparkles } from 'lucide-react';
 import { MatchType, RecipeCardDto, Locale } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 
@@ -17,7 +17,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
   locale,
 }) => {
   const t = getT(locale);
-  const [isHidden, setIsHidden] = useState(false);
 
   const title =
     locale === Locale.UZ
@@ -44,21 +43,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
       ? Math.round((recipe.matchedRequiredCount / recipe.totalRequiredCount) * 100)
       : null;
   const displayPercent = hasMlScore ? Math.round(recipe.mlScore!) : fallbackPercent;
-
-  if (isHidden) {
-    return (
-      <div className="bg-stone-100 dark:bg-stone-800 rounded-2xl p-4 flex items-center justify-between border border-dashed border-stone-300 dark:border-stone-700 text-xs">
-        <span className="text-stone-500 line-through">{title} yashirildi</span>
-        <button
-          onClick={() => setIsHidden(false)}
-          className="flex items-center gap-1 text-sage-700 dark:text-sage-400 font-semibold hover:underline"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>{t('undo')}</span>
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col group relative">
@@ -192,7 +176,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
           )}
         </div>
 
-        {/* Card Footer: View Action & Not Interested */}
+        {/* Card Footer: View Action */}
         <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
           <button
             onClick={() => onSelect(recipe.id)}
@@ -200,15 +184,6 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
           >
             <span>Retseptni ko'rish</span>
             <span>→</span>
-          </button>
-
-          <button
-            onClick={() => setIsHidden(true)}
-            className="text-[11px] text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 transition flex items-center gap-1"
-            title={t('notInterested')}
-          >
-            <EyeOff className="w-3 h-3" />
-            <span>{t('notInterested')}</span>
           </button>
         </div>
       </div>
