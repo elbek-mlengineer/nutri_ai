@@ -411,8 +411,32 @@ export class AuthService {
       }
     }
 
+    return this.loginWithVerifiedTelegramUser(
+      { id, first_name, last_name, username, photo_url },
+      ipAddress,
+      userAgent,
+    );
+  }
+
+  /**
+   * Shared Telegram user upsert & session creation (used by both Login Widget and Telegram Bot Deep-Link Auth)
+   */
+  async loginWithVerifiedTelegramUser(
+    telegramUser: {
+      id: number | string;
+      first_name?: string;
+      last_name?: string;
+      username?: string;
+      photo_url?: string;
+    },
+    ipAddress = '127.0.0.1',
+    userAgent = 'Unknown',
+  ): Promise<AuthTokensDto> {
+    const { id, first_name, last_name, username, photo_url } = telegramUser;
     const telegramUserId = id.toString();
-    const displayName = [first_name, last_name].filter(Boolean).join(' ') || username || 'Telegram User';
+    const displayName =
+      [first_name, last_name].filter(Boolean).join(' ') ||
+      (username ? `@${username}` : 'Telegram User');
 
     const identity = await this.prisma.authIdentity.findUnique({
       where: {
@@ -447,6 +471,11 @@ export class AuthService {
             create: {
               provider: AuthProvider.TELEGRAM,
               providerUserId: telegramUserId,
+              providerData: {
+                username: username || null,
+                firstName: first_name || null,
+                lastName: last_name || null,
+              },
             },
           },
         },

@@ -12,6 +12,8 @@ import {
   ArrowLeft,
   Copy,
   Check,
+  ExternalLink,
+  Loader2,
 } from 'lucide-react';
 import { Locale, UserDto } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
@@ -24,16 +26,6 @@ interface AuthModalProps {
   onSuccess: (user: UserDto) => void;
   initialMode?: 'signIn' | 'signUp';
   locale: Locale;
-}
-
-interface TelegramAuthPayload {
-  id: number | string;
-  first_name?: string;
-  last_name?: string;
-  username?: string;
-  photo_url?: string;
-  auth_date: number;
-  hash: string;
 }
 
 declare global {
@@ -52,19 +44,19 @@ declare global {
         };
       };
     };
-    onRecipeFinderTelegramAuth?: (user: TelegramAuthPayload) => void;
   }
 }
 
-const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
-const TELEGRAM_BOT_USERNAME = (import.meta.env.VITE_TELEGRAM_BOT_USERNAME || '')
-  .trim()
-  .replace(/^@/, '');
+interface TelegramBotSessionState {
+  code: string;
+  botUsername: string;
+  botUrl: string;
+  expiresAt: number;
+}
 
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 const hasRealGoogleClient =
   Boolean(GOOGLE_CLIENT_ID) && GOOGLE_CLIENT_ID !== 'mock-google-client-id';
-const hasRealTelegramBot =
-  Boolean(TELEGRAM_BOT_USERNAME) && TELEGRAM_BOT_USERNAME !== 'mock_telegram_bot';
 
 const GoogleIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -120,15 +112,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<'google' | 'telegram' | null>(null);
   const [googleWidgetReady, setGoogleWidgetReady] = useState(false);
+  const [telegramBotSession, setTelegramBotSession] = useState<TelegramBotSessionState | null>(null);
 
   const googleBtnContainerRef = useRef<HTMLDivElement | null>(null);
-  const telegramBtnContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMode(initialMode);
     setError(null);
     setInfoMessage(null);
     setDevIssuedToken(null);
+    setTelegramBotSession(null);
   }, [initialMode, isOpen]);
 
   const handleGoogleToken = async (idToken: string) => {
@@ -136,20 +129,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       setSocialLoading('google');
       const res = await api.loginGoogle(idToken);
-      onSuccess(res.user);
-      onClose();
-    } catch (err: any) {
-      setError(err.message || t('authErrGeneric'));
-    } finally {
-      setSocialLoading(null);
-    }
-  };
-
-  const handleTelegramPayload = async (payload: TelegramAuthPayload) => {
-    setError(null);
-    try {
-      setSocialLoading('telegram');
-      const res = await api.loginTelegram(payload);
       onSuccess(res.user);
       onClose();
     } catch (err: any) {
@@ -221,31 +200,47 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     };
   }, [isOpen]);
 
-  // Mount real Telegram Login Widget when VITE_TELEGRAM_BOT_USERNAME is configured
+  // Poll Telegram Bot Deep-Link auth session until approved or expired
   useEffect(() => {
-    if (!isOpen || !hasRealTelegramBot || !telegramBtnContainerRef.current) return;
+    if (!isOpen || !telegramBotSession) return;
 
-    window.onRecipeFinderTelegramAuth = (user: TelegramAuthPayload) => {
-      void handleTelegramPayload(user);
+    let cancelled = false;
+
+    const checkStatus = async () => {
+      if (cancelled) return;
+      if (Date.now() >= telegramBotSession.expiresAt) {
+        setTelegramBotSession(null);
+        setError(t('authTelegramExpired'));
+        return;
+      }
+
+      try {
+        const res = await api.pollTelegramBotAuth(telegramBotSession.code);
+        if (cancelled) return;
+
+        if (res.status === 'APPROVED' && res.user) {
+          setTelegramBotSession(null);
+          toast.success(t('authTelegramSuccess'));
+          onSuccess(res.user);
+          onClose();
+        } else if (res.status === 'EXPIRED') {
+          setTelegramBotSession(null);
+          setError(t('authTelegramExpired'));
+        }
+      } catch {
+        // Transient network error — keep polling until expiration
+      }
     };
 
-    const container = telegramBtnContainerRef.current;
-    container.innerHTML = '';
-    const script = document.createElement('script');
-    script.src = 'https://telegram.org/js/telegram-widget.js?22';
-    script.async = true;
-    script.setAttribute('data-telegram-login', TELEGRAM_BOT_USERNAME);
-    script.setAttribute('data-size', 'medium');
-    script.setAttribute('data-radius', '12');
-    script.setAttribute('data-onauth', 'onRecipeFinderTelegramAuth(user)');
-    script.setAttribute('data-request-access', 'write');
-    container.appendChild(script);
+    const intervalId = window.setInterval(() => {
+      void checkStatus();
+    }, 1800);
 
     return () => {
-      container.innerHTML = '';
-      delete window.onRecipeFinderTelegramAuth;
+      cancelled = true;
+      window.clearInterval(intervalId);
     };
-  }, [isOpen]);
+  }, [isOpen, telegramBotSession]);
 
   if (!isOpen) return null;
 
@@ -257,19 +252,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setError(t('authGoogleNotConfigured'));
   };
 
-  const handleFallbackTelegramClick = async () => {
-    if (import.meta.env.DEV) {
-      await handleTelegramPayload({
-        id: 100001,
-        first_name: 'Telegram',
-        last_name: 'User',
-        username: 'telegram_demo',
-        auth_date: Math.floor(Date.now() / 1000),
-        hash: 'mock-hash',
+  const handleStartTelegramBotAuth = async () => {
+    setError(null);
+    setInfoMessage(null);
+    try {
+      setSocialLoading('telegram');
+      const session = await api.initTelegramBotAuth();
+      setTelegramBotSession({
+        code: session.code,
+        botUsername: session.botUsername,
+        botUrl: session.botUrl,
+        expiresAt: Date.now() + session.expiresInSeconds * 1000,
       });
-      return;
+      // Open Telegram bot in a new tab/app immediately
+      window.open(session.botUrl, '_blank', 'noopener,noreferrer');
+    } catch (err: any) {
+      setError(err?.message || t('authTelegramNotConfigured'));
+    } finally {
+      setSocialLoading(null);
     }
-    setError(t('authTelegramNotConfigured'));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -716,17 +717,51 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               ) : null}
 
-              {hasRealTelegramBot ? (
-                <div
-                  ref={telegramBtnContainerRef}
-                  className="min-h-[38px] flex items-center justify-center"
-                />
-              ) : null}
+              {telegramBotSession ? (
+                <div className="p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <TelegramIcon className="w-5 h-5 shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-stone-900 dark:text-white">
+                        {t('authTelegramBotTitle')}
+                      </p>
+                      <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-0.5">
+                        {t('authTelegramBotDesc')}
+                      </p>
+                    </div>
+                  </div>
 
-              {(!hasRealGoogleClient || !hasRealTelegramBot) && (
+                  <a
+                    href={telegramBotSession.botUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm"
+                  >
+                    <TelegramIcon className="w-4 h-4 brightness-0 invert" />
+                    <span>
+                      {t('authTelegramOpenBotBtn')} (@{telegramBotSession.botUsername})
+                    </span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[11px] text-sky-700 dark:text-sky-300 font-medium flex items-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      {t('authTelegramWaiting')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTelegramBotSession(null)}
+                      className="text-[11px] font-semibold text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
+                    >
+                      {t('cancel')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
                 <div
                   className={`grid gap-2.5 ${
-                    !hasRealGoogleClient && !hasRealTelegramBot ? 'grid-cols-2' : 'grid-cols-1'
+                    !hasRealGoogleClient ? 'grid-cols-2' : 'grid-cols-1'
                   }`}
                 >
                   {!hasRealGoogleClient && (
@@ -741,17 +776,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </button>
                   )}
 
-                  {!hasRealTelegramBot && (
-                    <button
-                      type="button"
-                      onClick={handleFallbackTelegramClick}
-                      disabled={isBusy}
-                      className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-800 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
-                    >
-                      <TelegramIcon />
-                      <span>{socialLoading === 'telegram' ? t('authPleaseWait') : t('authContinueTelegram')}</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={handleStartTelegramBotAuth}
+                    disabled={isBusy}
+                    className="w-full py-2.5 px-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-800 text-stone-800 dark:text-stone-100 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs disabled:opacity-50"
+                  >
+                    <TelegramIcon />
+                    <span>{socialLoading === 'telegram' ? t('authPleaseWait') : t('authContinueTelegram')}</span>
+                  </button>
                 </div>
               )}
             </div>

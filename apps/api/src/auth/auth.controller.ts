@@ -8,12 +8,15 @@ import {
   Param,
   Req,
   Res,
+  Headers,
+  UnauthorizedException,
   UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
+import { TelegramBotService } from './telegram-bot.service.js';
 import { JwtAuthGuard, CurrentUser } from '../common/guards/jwt-auth.guard.js';
 import { Request, Response } from 'express';
 import { AuthProvider } from '@recipe-finder/contracts';
@@ -23,11 +26,15 @@ import {
   UpdatePreferencesDto,
   ForgotPasswordDto,
   ResetPasswordDto,
+  PollTelegramBotAuthDto,
 } from './dto/index.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly telegramBotService: TelegramBotService,
+  ) {}
 
   @Post(['sign-up', 'register'])
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
@@ -137,6 +144,68 @@ export class AuthController {
     }
 
     return result;
+  }
+
+  @Get('telegram/bot/status')
+  async getTelegramBotStatus() {
+    return this.telegramBotService.getBotStatus();
+  }
+
+  @Post('telegram/bot/init')
+  @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  @HttpCode(HttpStatus.OK)
+  async initTelegramBotAuth() {
+    return this.telegramBotService.createLoginSession();
+  }
+
+  @Post('telegram/bot/poll')
+  @Throttle({ default: { ttl: 60_000, limit: 90 } })
+  @HttpCode(HttpStatus.OK)
+  async pollTelegramBotAuth(
+    @Body() dto: PollTelegramBotAuthDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const check = this.telegramBotService.consumeApprovedSession(dto.code);
+    if (check.status !== 'APPROVED') {
+      return { status: check.status };
+    }
+
+    const ip = req.ip || '127.0.0.1';
+    const ua = req.headers['user-agent'] || 'Unknown';
+    const result = await this.authService.loginWithVerifiedTelegramUser(
+      check.telegramUser,
+      ip,
+      ua,
+    );
+
+    if (result.refreshToken) {
+      res.cookie('refresh_token', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      });
+    }
+
+    return {
+      status: 'APPROVED' as const,
+      ...result,
+    };
+  }
+
+  @Post('telegram/webhook')
+  @HttpCode(HttpStatus.OK)
+  async telegramWebhook(
+    @Body() update: any,
+    @Headers('x-telegram-bot-api-secret-token') secretHeader?: string,
+  ) {
+    const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (expectedSecret && secretHeader !== expectedSecret) {
+      throw new UnauthorizedException('Invalid Telegram webhook secret');
+    }
+    await this.telegramBotService.handleUpdate(update);
+    return { ok: true };
   }
 
   @Post('refresh')

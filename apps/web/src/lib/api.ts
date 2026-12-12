@@ -54,6 +54,9 @@ class ApiClient {
     '/auth/reset-password',
     '/auth/google',
     '/auth/telegram',
+    '/auth/telegram/bot/init',
+    '/auth/telegram/bot/poll',
+    '/auth/telegram/bot/status',
     '/auth/logout',
   ]);
 
@@ -220,6 +223,44 @@ class ApiClient {
       body: JSON.stringify(data),
     });
     this.setToken(res.accessToken);
+    return res;
+  }
+
+  async getTelegramBotStatus(): Promise<{ configured: boolean; botUsername: string | null }> {
+    return this.request<{ configured: boolean; botUsername: string | null }>(
+      '/auth/telegram/bot/status',
+    );
+  }
+
+  async initTelegramBotAuth(): Promise<{
+    code: string;
+    botUsername: string;
+    botUrl: string;
+    expiresInSeconds: number;
+  }> {
+    return this.request('/auth/telegram/bot/init', {
+      method: 'POST',
+    });
+  }
+
+  async pollTelegramBotAuth(code: string): Promise<{
+    status: 'PENDING' | 'EXPIRED' | 'APPROVED';
+    accessToken?: string;
+    refreshToken?: string;
+    user?: UserDto;
+  }> {
+    const res = await this.request<{
+      status: 'PENDING' | 'EXPIRED' | 'APPROVED';
+      accessToken?: string;
+      refreshToken?: string;
+      user?: UserDto;
+    }>('/auth/telegram/bot/poll', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+    if (res.status === 'APPROVED' && res.accessToken) {
+      this.setToken(res.accessToken);
+    }
     return res;
   }
 

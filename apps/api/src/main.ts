@@ -2,9 +2,10 @@ import * as dotenv from 'dotenv';
 import * as path from 'path';
 import { NestFactory } from '@nestjs/core';
 
-// Load workspace root .env as well as local .env (without overriding already-set env vars)
-dotenv.config();
+// Load workspace root .env first (single source of truth matching Vite's envDir),
+// then fall back to local apps/api/.env for any unset variables
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
+dotenv.config();
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
