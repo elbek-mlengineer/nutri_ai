@@ -15,10 +15,12 @@ import {
   AuthProvider,
   AuthTokensDto,
   Locale,
+  PRESET_AVATARS,
   Theme,
   UserDto,
   UserSessionDto,
   UserStatus,
+  getDefaultPresetAvatar,
 } from '@recipe-finder/contracts';
 import {
   SignUpDto,
@@ -34,6 +36,45 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
   ) {}
+
+  /**
+   * Yangi foydalanuvchi uchun 6 ta standart avatardan birini tanlash
+   */
+  private generateDefaultAvatarUrl(seed: string): string {
+    return getDefaultPresetAvatar(seed);
+  }
+
+  /**
+   * Foydalanuvchi avatarini 6 ta standart avatardan biriga almashtirish
+   */
+  async updateAvatar(userId: string, avatarUrl: string): Promise<UserDto> {
+    const allowed = PRESET_AVATARS.some((a) => a.url === avatarUrl);
+    if (!allowed) {
+      throw new BadRequestException("Faqat taqdim etilgan avatarlardan birini tanlash mumkin");
+    }
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl },
+      include: { preferences: true, identities: true },
+    });
+
+    return {
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+      status: user.status as unknown as UserStatus,
+      preferences: user.preferences as any,
+      identities: user.identities?.map((i) => ({
+        id: i.id,
+        provider: i.provider as unknown as AuthProvider,
+        providerUserId: i.providerUserId,
+        providerEmail: i.providerEmail,
+      })),
+      createdAt: user.createdAt.toISOString(),
+    };
+  }
 
   /**
    * Foydalanuvchini email va parol orqali ro'yxatdan o'tkazish (Sign Up)
@@ -63,8 +104,9 @@ export class AuthService {
     // 3. Parolni Argon2id bilan shifrlash
     const passwordHash = await argon2.hash(dto.password);
 
-    // 4. Foydalanuvchi ismi
+    // 4. Foydalanuvchi ismi va standart avatar
     const displayName = dto.displayName?.trim() || normalizedEmail.split('@')[0];
+    const avatarUrl = this.generateDefaultAvatarUrl(normalizedEmail || displayName);
 
     // 5. Yangi foydalanuvchi, boshlang'ich sozlamalar va LOCAL identifikator yaratish
     const user = await this.prisma.user.create({
@@ -72,6 +114,7 @@ export class AuthService {
         email: normalizedEmail,
         passwordHash,
         displayName,
+        avatarUrl,
         status: UserStatus.ACTIVE,
         preferences: {
           create: {
@@ -386,7 +429,7 @@ export class AuthService {
         data: {
           email,
           displayName,
-          avatarUrl,
+          avatarUrl: avatarUrl || this.generateDefaultAvatarUrl(email || displayName),
           status: UserStatus.ACTIVE,
           preferences: {
             create: {
@@ -533,7 +576,7 @@ export class AuthService {
       user = await this.prisma.user.create({
         data: {
           displayName,
-          avatarUrl: photo_url,
+          avatarUrl: photo_url || this.generateDefaultAvatarUrl(String(id) || displayName),
           status: UserStatus.ACTIVE,
           preferences: {
             create: {

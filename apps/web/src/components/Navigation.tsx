@@ -56,7 +56,9 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, 
         </nav>
 
         <div className="p-3 bg-cream-200 dark:bg-stone-800 rounded-xl text-xs text-stone-600 dark:text-stone-400">
-          <p className="font-semibold text-stone-800 dark:text-stone-200 mb-1">Recipe Finder v1.0</p>
+          <p className="font-semibold text-stone-800 dark:text-stone-200 mb-1">
+            Recipe Finder v{__APP_VERSION__}
+          </p>
           <p>Uzbek & International Kitchens</p>
         </div>
       </aside>

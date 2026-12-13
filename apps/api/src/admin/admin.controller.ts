@@ -227,6 +227,12 @@ export class AdminController {
     return this.adminService.listUsers(status, search);
   }
 
+  @Get('users/:id')
+  @UseGuards(AdminAuthGuard)
+  async getUserDetails(@Param('id') id: string) {
+    return this.adminService.getUserDetails(id);
+  }
+
   @Patch('users/:id/status')
   @UseGuards(AdminAuthGuard)
   async updateUserStatus(

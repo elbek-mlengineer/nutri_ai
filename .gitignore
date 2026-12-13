@@ -46,3 +46,9 @@ coverage/
 .venv/
 __pycache__/
 *.pyc
+*.pt
+*.onnx
+*.part
+weights/
+apps/ml/weights/
+apps/ml/artifacts/*.pt

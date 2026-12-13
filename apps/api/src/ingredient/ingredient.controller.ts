@@ -5,7 +5,10 @@ import {
   Query,
   Body,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { IngredientService } from './ingredient.service.js';
 import { JwtAuthGuard, OptionalJwtAuthGuard, CurrentUser } from '../common/guards/jwt-auth.guard.js';
 
@@ -29,6 +32,24 @@ export class IngredientController {
   @Get('popular')
   async getPopularStaples() {
     return this.ingredientService.getPopularStaples();
+  }
+
+  @Post('detect-image')
+  @UseInterceptors(
+    FileInterceptor('image', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  async detectFromImage(
+    @UploadedFile()
+    file: {
+      buffer: Buffer;
+      mimetype: string;
+      originalname: string;
+      size: number;
+    },
+  ) {
+    return this.ingredientService.detectIngredientsFromImage(file);
   }
 
   @Post('suggestions')

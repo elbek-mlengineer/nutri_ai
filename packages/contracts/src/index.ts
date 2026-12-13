@@ -140,6 +140,20 @@ export interface IngredientDto {
   aliases?: IngredientAliasDto[];
 }
 
+export interface DetectedIngredientItemDto {
+  ingredient: IngredientDto;
+  confidence: number;
+  label: string;
+  bbox: number[];
+}
+
+export interface DetectIngredientsResponseDto {
+  modelName: string;
+  inferenceMs: number;
+  detectedIngredients: DetectedIngredientItemDto[];
+  unmappedSlugs: string[];
+}
+
 export interface IngredientSuggestionDto {
   id: string;
   userId?: string;
@@ -392,6 +406,68 @@ export interface SignUpDto {
 export interface SignInDto {
   email: string;
   password: string;
+}
+
+export interface PresetAvatar {
+  id: string;
+  labelUz: string;
+  labelRu: string;
+  labelEn: string;
+  url: string;
+}
+
+export const PRESET_AVATARS: readonly PresetAvatar[] = [
+  {
+    id: 'chef-ali',
+    labelUz: 'Oshpaz Ali',
+    labelRu: 'Шеф Али',
+    labelEn: 'Chef Ali',
+    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-ali&backgroundColor=b6e3f4',
+  },
+  {
+    id: 'chef-laylo',
+    labelUz: 'Oshpaz Laylo',
+    labelRu: 'Шеф Лайло',
+    labelEn: 'Chef Laylo',
+    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-laylo&backgroundColor=ffd5dc',
+  },
+  {
+    id: 'chef-jasur',
+    labelUz: 'Oshpaz Jasur',
+    labelRu: 'Шеф Жасур',
+    labelEn: 'Chef Jasur',
+    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-jasur&backgroundColor=c0aede',
+  },
+  {
+    id: 'chef-madina',
+    labelUz: 'Oshpaz Madina',
+    labelRu: 'Шеф Мадина',
+    labelEn: 'Chef Madina',
+    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-madina&backgroundColor=ffdfbf',
+  },
+  {
+    id: 'chef-timur',
+    labelUz: 'Oshpaz Timur',
+    labelRu: 'Шеф Тимур',
+    labelEn: 'Chef Timur',
+    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-timur&backgroundColor=d1f4d1',
+  },
+  {
+    id: 'chef-aziza',
+    labelUz: 'Oshpaz Aziza',
+    labelRu: 'Шеф Азиза',
+    labelEn: 'Chef Aziza',
+    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-aziza&backgroundColor=d1d4f9',
+  },
+] as const;
+
+export function getDefaultPresetAvatar(seed: string): string {
+  const input = (seed || 'chef').trim().toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
+  }
+  return PRESET_AVATARS[hash % PRESET_AVATARS.length].url;
 }
 
 // ------------------------------------------

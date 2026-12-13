@@ -226,6 +226,10 @@ class AdminApiClient {
     return this.request<any[]>(query ? `/users?${query}` : '/users');
   }
 
+  async getUserDetails(id: string): Promise<any> {
+    return this.request<any>(`/users/${id}`);
+  }
+
   async updateUserStatus(id: string, status: 'ACTIVE' | 'DEACTIVATED'): Promise<any> {
     return this.request(`/users/${id}/status`, {
       method: 'PATCH',

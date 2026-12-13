@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Globe, Bell, Check, User as UserIcon, Sun, Moon } from 'lucide-react';
 import { Locale, UserDto, NotificationDto } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
+import { UserAvatar } from './UserAvatar.js';
 
 interface HeaderProps {
   locale: Locale;
@@ -228,9 +229,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={t('navProfile')}
             aria-label={t('navProfile')}
           >
-            <div className="w-8 h-8 rounded-full bg-sage-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
-              {currentUser.displayName.charAt(0).toUpperCase()}
-            </div>
+            <UserAvatar user={currentUser} size="sm" />
             <span className="hidden sm:inline text-xs font-semibold text-stone-800 dark:text-stone-200">
               {currentUser.displayName}
             </span>

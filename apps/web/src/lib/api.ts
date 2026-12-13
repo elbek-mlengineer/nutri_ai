@@ -3,6 +3,7 @@ import {
   AuthTokensDto,
   CookingSessionDto,
   CuisineType,
+  DetectIngredientsResponseDto,
   Difficulty,
   IngredientCategoryDto,
   IngredientDto,
@@ -316,6 +317,13 @@ class ApiClient {
     });
   }
 
+  async updateAvatar(avatarUrl: string): Promise<UserDto> {
+    return this.request<UserDto>('/auth/avatar', {
+      method: 'PATCH',
+      body: JSON.stringify({ avatarUrl }),
+    });
+  }
+
   async getSessions(): Promise<any[]> {
     return this.request('/auth/sessions');
   }
@@ -546,7 +554,38 @@ class ApiClient {
     return res.json();
   }
 
-  // Feedback & Reports
+  // YOLO Vision Ingredient Detection
+  async detectIngredientsFromImage(file: File): Promise<DetectIngredientsResponseDto> {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const headers = new Headers();
+    if (this.token) {
+      headers.set('Authorization', `Bearer ${this.token}`);
+    }
+
+    const res = await fetch(`${API_BASE}/ingredients/detect-image`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: formData,
+    });
+
+    if (!res.ok) {
+      let errorMsg = `HTTP Error ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (Array.isArray(errJson.message)) {
+          errorMsg = errJson.message.join(', ');
+        } else if (errJson.message) {
+          errorMsg = errJson.message;
+        }
+      } catch {}
+      throw new Error(errorMsg);
+    }
+
+    return res.json();
+  }
   async submitErrorReport(recipeId?: string, category?: string, description?: string): Promise<void> {
     return this.request('/error-reports', {
       method: 'POST',

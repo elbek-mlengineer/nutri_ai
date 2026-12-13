@@ -257,6 +257,12 @@ export class AuthController {
     return this.authService.updatePreferences(user.userId, body);
   }
 
+  @Patch('avatar')
+  @UseGuards(JwtAuthGuard)
+  async updateAvatar(@CurrentUser() user: any, @Body('avatarUrl') avatarUrl: string) {
+    return this.authService.updateAvatar(user.userId, avatarUrl);
+  }
+
   @Get('sessions')
   @UseGuards(JwtAuthGuard)
   async getSessions(@CurrentUser() user: any) {

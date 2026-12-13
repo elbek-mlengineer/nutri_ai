@@ -849,6 +849,7 @@ export class AdminService {
         id: true,
         displayName: true,
         email: true,
+        avatarUrl: true,
         status: true,
         createdAt: true,
         _count: {
@@ -863,6 +864,205 @@ export class AdminService {
       orderBy: { createdAt: 'desc' },
       take: 200,
     });
+  }
+
+  async getUserDetails(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        avatarUrl: true,
+        status: true,
+        passwordHash: true,
+        createdAt: true,
+        updatedAt: true,
+        deletedAt: true,
+        preferences: {
+          select: {
+            language: true,
+            theme: true,
+            historyEnabled: true,
+            notifySuggestions: true,
+            notifyReports: true,
+            notifySecurity: true,
+            updatedAt: true,
+          },
+        },
+        identities: {
+          select: {
+            id: true,
+            provider: true,
+            providerUserId: true,
+            providerEmail: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+        sessions: {
+          select: {
+            id: true,
+            ipAddress: true,
+            deviceInfo: true,
+            userAgent: true,
+            lastActivityAt: true,
+            expiresAt: true,
+            revokedAt: true,
+            createdAt: true,
+          },
+          orderBy: { lastActivityAt: 'desc' },
+          take: 20,
+        },
+        favorites: {
+          select: {
+            id: true,
+            createdAt: true,
+            recipe: {
+              select: {
+                id: true,
+                titleUz: true,
+                titleEn: true,
+                cuisine: true,
+              },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
+        ratings: {
+          select: {
+            id: true,
+            rating: true,
+            updatedAt: true,
+            recipe: {
+              select: {
+                id: true,
+                titleUz: true,
+                titleEn: true,
+              },
+            },
+          },
+          orderBy: { updatedAt: 'desc' },
+          take: 20,
+        },
+        privateRecipes: {
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            servings: true,
+            deletedAt: true,
+            createdAt: true,
+            updatedAt: true,
+            _count: {
+              select: {
+                ingredients: true,
+                steps: true,
+              },
+            },
+          },
+          orderBy: { updatedAt: 'desc' },
+          take: 20,
+        },
+        cookingSessions: {
+          select: {
+            id: true,
+            status: true,
+            currentStep: true,
+            servings: true,
+            lastActivityAt: true,
+            completedAt: true,
+            createdAt: true,
+            recipe: {
+              select: {
+                id: true,
+                titleUz: true,
+              },
+            },
+          },
+          orderBy: { lastActivityAt: 'desc' },
+          take: 20,
+        },
+        searchHistories: {
+          select: {
+            id: true,
+            queryText: true,
+            ingredientIds: true,
+            filters: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
+        suggestions: {
+          select: {
+            id: true,
+            suggestedName: true,
+            categoryGuess: true,
+            status: true,
+            adminNotes: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
+        errorReports: {
+          select: {
+            id: true,
+            category: true,
+            description: true,
+            status: true,
+            adminNotes: true,
+            createdAt: true,
+            recipe: {
+              select: {
+                id: true,
+                titleUz: true,
+              },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
+        notifications: {
+          select: {
+            id: true,
+            category: true,
+            titleUz: true,
+            bodyUz: true,
+            isRead: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
+        _count: {
+          select: {
+            favorites: true,
+            ratings: true,
+            cookingSessions: true,
+            privateRecipes: true,
+            sessions: true,
+            identities: true,
+            searchHistories: true,
+            suggestions: true,
+            errorReports: true,
+            notifications: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const { passwordHash, ...safeUser } = user;
+    return {
+      ...safeUser,
+      hasPassword: Boolean(passwordHash),
+    };
   }
 
   async updateUserStatus(

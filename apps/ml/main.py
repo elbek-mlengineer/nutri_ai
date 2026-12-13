@@ -8,12 +8,13 @@ Exposes:
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional
 
 import joblib
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from features import (
@@ -22,6 +23,7 @@ from features import (
     extract_pair_features,
     find_category_substitutions,
 )
+from vision import detector
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATASET_PATH = ROOT_DIR / "datasets" / "recipes_dataset.json"
@@ -74,6 +76,22 @@ class PredictResponse(BaseModel):
     modelVersion: str
     totalEvaluated: int
     results: List[RankedRecipeResult]
+
+
+class VisionDetectionItem(BaseModel):
+    slug: str
+    label: str
+    confidence: float
+    bbox: List[float]
+
+
+class VisionDetectResponse(BaseModel):
+    modelName: str
+    inferenceMs: float
+    imageWidth: int
+    imageHeight: int
+    detectedSlugs: List[str]
+    detections: List[VisionDetectionItem]
 
 
 class ModelState:
@@ -129,6 +147,15 @@ app = FastAPI(
 def on_startup() -> None:
     if ARTIFACT_PATH.exists():
         state.load()
+    # Warm up YOLO detector in a background thread so first /detect call is instant
+    threading.Thread(target=_warmup_vision, daemon=True).start()
+
+
+def _warmup_vision() -> None:
+    try:
+        detector._ensure_loaded()
+    except Exception:
+        pass
 
 
 @app.get("/health")
@@ -137,9 +164,36 @@ def health() -> Dict[str, object]:
     return {
         "status": "ok" if loaded else "model_not_loaded",
         "modelLoaded": loaded,
+        "visionLoaded": detector.is_loaded,
+        "visionModel": detector.model_name,
         "artifactPath": str(ARTIFACT_PATH),
         "metrics": state.bundle.get("metrics", {}) if loaded else {},
     }
+
+
+@app.post("/detect", response_model=VisionDetectResponse)
+async def detect_ingredients(
+    file: UploadFile = File(...),
+    conf: float = Query(default=0.20, ge=0.05, le=0.95),
+) -> VisionDetectResponse:
+    if file.content_type and not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Only image files are supported.")
+
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+    if len(image_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image size must not exceed 10 MB.")
+
+    try:
+        result = detector.detect_bytes(image_bytes, conf=conf)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"YOLO ingredient detection failed: {exc}",
+        ) from exc
+
+    return VisionDetectResponse(**result)
 
 
 @app.post("/predict", response_model=PredictResponse)
