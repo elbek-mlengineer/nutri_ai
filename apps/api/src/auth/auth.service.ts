@@ -62,6 +62,7 @@ export class AuthService {
     return {
       id: user.id,
       email: user.email,
+      phoneNumber: user.phoneNumber,
       displayName: user.displayName,
       avatarUrl: user.avatarUrl,
       status: user.status as unknown as UserStatus,
@@ -546,15 +547,19 @@ export class AuthService {
       last_name?: string;
       username?: string;
       photo_url?: string;
+      phone_number?: string;
     },
     ipAddress = '127.0.0.1',
     userAgent = 'Unknown',
   ): Promise<AuthTokensDto> {
-    const { id, first_name, last_name, username, photo_url } = telegramUser;
+    const { id, first_name, last_name, username, photo_url, phone_number } = telegramUser;
     const telegramUserId = id.toString();
+    const normalizedPhone = phone_number
+      ? `+${phone_number.replace(/[^\d]/g, '')}`
+      : undefined;
     const displayName =
       [first_name, last_name].filter(Boolean).join(' ') ||
-      (username ? `@${username}` : 'Telegram User');
+      (username ? `@${username}` : normalizedPhone || 'Telegram User');
 
     const identity = await this.prisma.authIdentity.findUnique({
       where: {
@@ -572,10 +577,56 @@ export class AuthService {
       if (user.status === UserStatus.DEACTIVATED || user.status === UserStatus.DELETED) {
         throw new ForbiddenException('Foydalanuvchi hisobi faol emas yoki o‘chirilgan');
       }
-    } else {
+      if (normalizedPhone && user.phoneNumber !== normalizedPhone) {
+        const phoneTaken = await this.prisma.user.findUnique({
+          where: { phoneNumber: normalizedPhone },
+        });
+        if (!phoneTaken || phoneTaken.id === user.id) {
+          user = await this.prisma.user.update({
+            where: { id: user.id },
+            data: { phoneNumber: normalizedPhone },
+            include: { preferences: true, identities: true },
+          });
+        }
+      }
+    } else if (normalizedPhone) {
+      const existingByPhone = await this.prisma.user.findUnique({
+        where: { phoneNumber: normalizedPhone },
+        include: { preferences: true, identities: true },
+      });
+
+      if (existingByPhone) {
+        if (
+          existingByPhone.status === UserStatus.DEACTIVATED ||
+          existingByPhone.status === UserStatus.DELETED
+        ) {
+          throw new ForbiddenException('Foydalanuvchi hisobi faol emas yoki o‘chirilgan');
+        }
+        await this.prisma.authIdentity.create({
+          data: {
+            userId: existingByPhone.id,
+            provider: AuthProvider.TELEGRAM,
+            providerUserId: telegramUserId,
+            providerData: {
+              username: username || null,
+              firstName: first_name || null,
+              lastName: last_name || null,
+              phoneNumber: normalizedPhone,
+            },
+          },
+        });
+        user = await this.prisma.user.findUnique({
+          where: { id: existingByPhone.id },
+          include: { preferences: true, identities: true },
+        });
+      }
+    }
+
+    if (!user) {
       user = await this.prisma.user.create({
         data: {
           displayName,
+          phoneNumber: normalizedPhone || null,
           avatarUrl: photo_url || this.generateDefaultAvatarUrl(String(id) || displayName),
           status: UserStatus.ACTIVE,
           preferences: {
@@ -593,6 +644,7 @@ export class AuthService {
                 username: username || null,
                 firstName: first_name || null,
                 lastName: last_name || null,
+                phoneNumber: normalizedPhone || null,
               },
             },
           },
@@ -645,6 +697,7 @@ export class AuthService {
     const userDto: UserDto = {
       id: user.id,
       email: user.email,
+      phoneNumber: user.phoneNumber,
       displayName: user.displayName,
       avatarUrl: user.avatarUrl,
       status: user.status as unknown as UserStatus,
@@ -727,6 +780,7 @@ export class AuthService {
     const userDto: UserDto = {
       id: session.user.id,
       email: session.user.email,
+      phoneNumber: session.user.phoneNumber,
       displayName: session.user.displayName,
       avatarUrl: session.user.avatarUrl,
       status: session.user.status as unknown as UserStatus,
@@ -773,6 +827,7 @@ export class AuthService {
     return {
       id: user.id,
       email: user.email,
+      phoneNumber: user.phoneNumber,
       displayName: user.displayName,
       avatarUrl: user.avatarUrl,
       status: user.status as unknown as UserStatus,

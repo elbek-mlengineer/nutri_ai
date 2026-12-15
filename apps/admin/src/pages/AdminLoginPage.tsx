@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 import { AdminUserDto } from '@recipe-finder/contracts';
+import { NutriLogo } from '../components/NutriLogo.js';
 
 interface AdminLoginPageProps {
   onLoginSuccess: (admin: AdminUserDto) => void;
@@ -128,12 +129,12 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 dark:bg-stone-950 flex items-center justify-center p-4 relative transition-colors">
+    <div className="min-h-screen bg-stone-50 dark:bg-brand-background flex items-center justify-center p-4 relative transition-colors">
       {onToggleDarkMode && (
         <button
           type="button"
           onClick={onToggleDarkMode}
-          className="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-600 dark:text-amber-300 hover:bg-stone-50 dark:hover:bg-stone-800 active:scale-95 shadow-sm transition overflow-hidden"
+          className="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-600 dark:text-brand-accent hover:bg-stone-50 dark:hover:bg-stone-800 active:scale-95 shadow-sm transition overflow-hidden"
           aria-label="Mavzuni almashtirish"
           title={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
         >
@@ -155,26 +156,22 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
       )}
 
       <div className="bg-white dark:bg-stone-900 rounded-3xl p-8 max-w-md w-full shadow-xl border border-stone-200 dark:border-stone-800">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-sage-700 text-white font-bold text-2xl flex items-center justify-center shadow-md">
-            🛡️
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold text-stone-900 dark:text-white">
-              {mode === 'login'
-                ? 'Admin Portal'
-                : mode === 'forgot'
-                ? 'Parolni tiklash'
-                : "Yangi parol o'rnatish"}
-            </h1>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              {mode === 'login'
-                ? 'Recipe Finder boshqaruv paneli'
-                : mode === 'forgot'
-                ? 'Administrator hisobingiz uchun tiklash tokeni oling'
-                : 'Tiklash tokeni va yangi parolni kiriting'}
-            </p>
-          </div>
+        <div className="mb-6">
+          <NutriLogo className="h-9 mb-3" alt="Nutri" />
+          <h1 className="text-xl font-extrabold text-stone-900 dark:text-white">
+            {mode === 'login'
+              ? 'Admin Portal'
+              : mode === 'forgot'
+              ? 'Parolni tiklash'
+              : "Yangi parol o'rnatish"}
+          </h1>
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            {mode === 'login'
+              ? 'Nutri boshqaruv paneli'
+              : mode === 'forgot'
+              ? 'Administrator hisobingiz uchun tiklash tokeni oling'
+              : 'Tiklash tokeni va yangi parolni kiriting'}
+          </p>
         </div>
 
         {error && (
@@ -240,7 +237,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 bg-sage-700 hover:bg-sage-800 disabled:opacity-50 text-white font-bold rounded-xl text-xs transition shadow-md"
+              className="w-full py-3 btn-nutri-primary disabled:opacity-50 font-bold rounded-xl text-xs transition shadow-md"
             >
               {isLoading ? 'Tekshirilmoqda...' : 'Tizimga kirish'}
             </button>
@@ -271,7 +268,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-sage-700 hover:bg-sage-800 disabled:opacity-50 text-white font-bold rounded-xl text-xs transition shadow-md"
+                className="w-full py-3 btn-nutri-primary disabled:opacity-50 font-bold rounded-xl text-xs transition shadow-md"
               >
                 {isLoading ? 'Yuborilmoqda...' : 'Tiklash tokenini olish'}
               </button>
@@ -385,7 +382,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-sage-700 hover:bg-sage-800 disabled:opacity-50 text-white font-bold rounded-xl text-xs transition shadow-md"
+                className="w-full py-3 btn-nutri-primary disabled:opacity-50 font-bold rounded-xl text-xs transition shadow-md"
               >
                 {isLoading ? 'Yangilanmoqda...' : 'Parolni yangilash'}
               </button>

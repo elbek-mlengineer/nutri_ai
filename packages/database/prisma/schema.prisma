@@ -111,6 +111,7 @@ enum NotificationCategory {
 model User {
   id                   String           @id @default(uuid())
   email                String?          @unique
+  phoneNumber          String?          @unique
   passwordHash         String?
   passwordResetToken   String?
   passwordResetExpires DateTime?
@@ -168,6 +169,29 @@ model UserSession {
 
   @@index([userId])
   @@map("user_sessions")
+}
+
+model TelegramAuthSession {
+  id             String    @id @default(uuid())
+  sessionCode    String    @unique
+  purpose        String    @default("login")
+  linkUserId     String?
+  status         String    @default("PENDING")
+  telegramChatId String?
+  telegramUserId String?
+  telegramData   Json?
+  phoneNumber    String?
+  otpCode        String?
+  magicTokenHash String?   @unique
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([otpCode, status])
+  @@index([telegramChatId, status])
+  @@index([expiresAt])
+  @@map("telegram_auth_sessions")
 }
 
 model UserPreference {

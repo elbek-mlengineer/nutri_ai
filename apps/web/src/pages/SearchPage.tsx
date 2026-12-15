@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   SlidersHorizontal,
   AlertCircle,
@@ -148,6 +148,14 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   const [historyOpen, setHistoryOpen] = useState(true);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  const handleFindAndScroll = () => {
+    onFindRecipes();
+    setTimeout(() => {
+      resultsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  };
 
   const ingredientMap = useMemo(() => {
     const map = new Map<string, IngredientDto>();
@@ -169,7 +177,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   const totalResults = fullMatches.length + partialMatches.length;
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-32">
       {/* Smart Ingredient Selector Component */}
       <SmartIngredientSelector
         categories={categories}
@@ -178,7 +186,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         selectedIngredientIds={selectedIngredientIds}
         onToggleIngredient={onToggleIngredient}
         onClearAll={onClearAll}
-        onFindRecipes={onFindRecipes}
+        onFindRecipes={handleFindAndScroll}
         onOpenSuggestionModal={onOpenSuggestionModal}
         locale={locale}
       />
@@ -587,6 +595,9 @@ export const SearchPage: React.FC<SearchPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* Scroll target for Find Recipes */}
+      <div ref={resultsAnchorRef} className="scroll-mt-20" />
 
       {/* Loading state */}
       {isLoading && (

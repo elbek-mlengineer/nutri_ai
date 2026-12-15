@@ -2,7 +2,7 @@ import { Locale } from '@recipe-finder/contracts';
 
 export const translations = {
   uz: {
-    appName: 'Recipe Finder',
+    appName: 'Nutri',
     tagline: 'Mavjud masalliqlaringizdan nima pishira olishingizni kashf eting',
     navHome: 'Bosh sahifa',
     navSearch: 'Qidiruv',
@@ -264,7 +264,7 @@ export const translations = {
     profileConfirmDeleteBtn: "Ha, butunlay o'chirilsin",
   },
   ru: {
-    appName: 'Recipe Finder',
+    appName: 'Nutri',
     tagline: 'Узнайте, что можно приготовить из продуктов, которые у вас есть',
     navHome: 'Главная',
     navSearch: 'Поиск',
@@ -520,7 +520,7 @@ export const translations = {
     profileConfirmDeleteBtn: 'Да, удалить навсегда',
   },
   en: {
-    appName: 'Recipe Finder',
+    appName: 'Nutri',
     tagline: 'Discover what you can cook with the ingredients you already have',
     navHome: 'Home',
     navSearch: 'Search',
@@ -529,7 +529,7 @@ export const translations = {
     navProfile: 'Profile',
     
     welcomeTitle: 'What\'s in your fridge today?',
-    welcomeSub: 'Select the ingredients you have at home, and Recipe Finder instantly discovers authentic Uzbek and international dishes you can make right now.',
+    welcomeSub: 'Select the ingredients you have at home, and Nutri instantly discovers authentic Uzbek and international dishes you can make right now.',
     popularUzbekTitle: 'Authentic Uzbek Cuisine Highlights',
     popularInternationalTitle: 'Popular International Dishes',
     quickStartBtn: 'Start Finding Recipes',

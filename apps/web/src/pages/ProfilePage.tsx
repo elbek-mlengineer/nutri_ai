@@ -326,8 +326,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 {user.displayName}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                {user.email || t('profileConnectedViaSocial')}
+                {user.phoneNumber || user.email || t('profileConnectedViaSocial')}
               </p>
+              {user.phoneNumber && user.email && (
+                <p className="text-[11px] text-stone-400 dark:text-stone-500">{user.email}</p>
+              )}
               <button
                 type="button"
                 onClick={() => {

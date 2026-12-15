@@ -23,42 +23,36 @@ describe('TelegramBotService', () => {
     await expect(service.createLoginSession()).rejects.toThrow(ServiceUnavailableException);
   });
 
-  it('to‘liq Telegram Bot Deep-Link kirish oqimi: init -> PENDING -> /start auth_<code> -> APPROVED (bir martalik)', async () => {
+  it('to‘liq Telegram Bot telefon raqam + 6 xonali kod + bir martalik havola kirish oqimi', async () => {
     process.env.TELEGRAM_BOT_TOKEN = '123456:TEST_BOT_TOKEN';
+    process.env.WEB_URL = 'https://nutri.uz';
 
+    const sentMessages: any[] = [];
     const apiSpy = vi.spyOn(service as any, 'callTelegramApi').mockImplementation(
-      async (method: any) => {
+      async (method: any, payload: any) => {
         if (method === 'getMe') {
-          return { id: 123456, is_bot: true, username: 'recipe_finder_test_bot' };
+          return { id: 123456, is_bot: true, username: 'Nutri_AI_auth_bot' };
         }
         if (method === 'sendMessage') {
-          return { message_id: 1 };
+          sentMessages.push(payload);
+          return { message_id: sentMessages.length };
         }
         return {};
       },
     );
 
     const session = await service.createLoginSession();
-    expect(session.botUsername).toBe('recipe_finder_test_bot');
-    expect(session.botUrl).toBe(`https://t.me/recipe_finder_test_bot?start=auth_${session.code}`);
+    expect(session.botUsername).toBe('Nutri_AI_auth_bot');
+    expect(session.botUrl).toBe(`https://t.me/Nutri_AI_auth_bot?start=auth_${session.code}`);
     expect(session.code).toMatch(/^[a-f0-9]{32}$/);
 
-    // Before user presses Start -> PENDING
-    expect(service.consumeApprovedSession(session.code)).toEqual({ status: 'PENDING' });
-
-    // Bot message from another bot should be ignored
-    await service.handleUpdate({
-      update_id: 1,
-      message: {
-        message_id: 10,
-        text: `/start auth_${session.code}`,
-        chat: { id: 555 },
-        from: { id: 555, is_bot: true, first_name: 'FakeBot' },
-      },
+    // 1. Before /start -> PENDING
+    expect(await service.getLoginSessionStatus(session.code)).toEqual({
+      status: 'PENDING',
+      phoneNumberMasked: undefined,
     });
-    expect(service.consumeApprovedSession(session.code)).toEqual({ status: 'PENDING' });
 
-    // Real user presses Start in Telegram bot
+    // 2. Real user presses Start -> bot requests phone number via request_contact button
     await service.handleUpdate({
       update_id: 2,
       message: {
@@ -75,28 +69,150 @@ describe('TelegramBotService', () => {
       },
     });
 
-    // Confirmation message was sent back to Telegram chat
+    expect(await service.getLoginSessionStatus(session.code)).toEqual({
+      status: 'AWAITING_PHONE',
+      phoneNumberMasked: undefined,
+    });
     expect(apiSpy).toHaveBeenCalledWith(
       'sendMessage',
       expect.objectContaining({
         chat_id: 987654321,
+        reply_markup: expect.objectContaining({
+          keyboard: [[expect.objectContaining({ request_contact: true })]],
+        }),
       }),
     );
 
-    // First poll returns APPROVED with verified Telegram user
-    const approved = service.consumeApprovedSession(session.code);
-    expect(approved).toEqual({
+    // 3. Spoofed contact from another user_id must be rejected
+    await service.handleUpdate({
+      update_id: 3,
+      message: {
+        message_id: 12,
+        chat: { id: 987654321 },
+        from: { id: 987654321, is_bot: false, first_name: 'Azizbek' },
+        contact: { phone_number: '+998901112233', user_id: 111111 },
+      },
+    });
+    expect((await service.getLoginSessionStatus(session.code)).status).toBe('AWAITING_PHONE');
+
+    // 4. User shares own phone number -> bot removes keyboard and sends 6-digit OTP + one-time magic link
+    await service.handleUpdate({
+      update_id: 4,
+      message: {
+        message_id: 13,
+        chat: { id: 987654321 },
+        from: {
+          id: 987654321,
+          is_bot: false,
+          first_name: 'Azizbek',
+          last_name: 'Karimov',
+          username: 'azizbek_uz',
+        },
+        contact: {
+          phone_number: '998901234567',
+          user_id: 987654321,
+          first_name: 'Azizbek',
+        },
+      },
+    });
+
+    // Non-consuming status check reports APPROVED with masked phone
+    expect(await service.getLoginSessionStatus(session.code)).toEqual({
+      status: 'APPROVED',
+      phoneNumberMasked: '+998 ••• •• 67',
+    });
+
+    // Extract 6-digit OTP and one-time magic token from the sent Telegram message
+    const credentialsMsg = sentMessages[sentMessages.length - 1];
+    expect(credentialsMsg.parse_mode).toBe('HTML');
+    expect(credentialsMsg.reply_markup?.inline_keyboard?.[0]?.[0]?.url).toContain(
+      'https://nutri.uz/auth/telegram/magic?token=',
+    );
+    const otpMatch = credentialsMsg.text.match(/<code>(\d{6})<\/code>/);
+    const tokenMatch = credentialsMsg.text.match(/\/auth\/telegram\/magic\?token=([a-f0-9]{64})/);
+    expect(otpMatch).toBeTruthy();
+    expect(tokenMatch).toBeTruthy();
+
+    const otpCode = otpMatch![1];
+    const magicToken = tokenMatch![1];
+
+    // 5. Clicking one-time magic link logs in and consumes the session
+    const magicResult = await service.consumeByMagicToken(magicToken);
+    expect(magicResult).toEqual({
       status: 'APPROVED',
       telegramUser: {
         id: 987654321,
         first_name: 'Azizbek',
         last_name: 'Karimov',
         username: 'azizbek_uz',
+        phone_number: '+998901234567',
       },
     });
 
-    // Second poll with same code must fail (one-time use)
-    expect(service.consumeApprovedSession(session.code)).toEqual({ status: 'EXPIRED' });
+    // 6. Reusing the magic link OR the 6-digit code afterward must fail (strictly one-time)
+    expect(await service.consumeByMagicToken(magicToken)).toEqual({ status: 'EXPIRED' });
+    expect(await service.consumeByOtpCode(otpCode, session.code)).toEqual({ status: 'INVALID' });
+    expect(await service.getLoginSessionStatus(session.code)).toEqual({ status: 'CONSUMED' });
+  });
+
+  it('6 xonali kod orqali kirish (va plain /start bilan ham ishlashi) kerak', async () => {
+    process.env.TELEGRAM_BOT_TOKEN = '123456:TEST_BOT_TOKEN';
+    process.env.WEB_URL = 'http://localhost:3000';
+
+    const sentMessages: any[] = [];
+    vi.spyOn(service as any, 'callTelegramApi').mockImplementation(
+      async (method: any, payload: any) => {
+        if (method === 'sendMessage') {
+          sentMessages.push(payload);
+          return { message_id: sentMessages.length };
+        }
+        return {};
+      },
+    );
+
+    // User sends plain /start directly in bot
+    await service.handleUpdate({
+      update_id: 20,
+      message: {
+        message_id: 20,
+        text: '/start',
+        chat: { id: 777001 },
+        from: { id: 777001, is_bot: false, first_name: 'Madina' },
+      },
+    });
+
+    // User shares phone number
+    await service.handleUpdate({
+      update_id: 21,
+      message: {
+        message_id: 21,
+        chat: { id: 777001 },
+        from: { id: 777001, is_bot: false, first_name: 'Madina' },
+        contact: { phone_number: '+998991234567', user_id: 777001 },
+      },
+    });
+
+    const credentialsMsg = sentMessages[sentMessages.length - 1];
+    // On http://localhost, inline URL button should be omitted so Telegram API does not reject it
+    expect(credentialsMsg.reply_markup).toBeUndefined();
+    const otpCode = credentialsMsg.text.match(/<code>(\d{6})<\/code>/)![1];
+    const magicToken = credentialsMsg.text.match(/\/auth\/telegram\/magic\?token=([a-f0-9]{64})/)![1];
+
+    // Login using 6-digit OTP code
+    const otpResult = await service.consumeByOtpCode(otpCode);
+    expect(otpResult).toEqual({
+      status: 'APPROVED',
+      telegramUser: {
+        id: 777001,
+        first_name: 'Madina',
+        last_name: undefined,
+        username: undefined,
+        phone_number: '+998991234567',
+      },
+    });
+
+    // After OTP is used, the magic link is also invalidated
+    expect(await service.consumeByMagicToken(magicToken)).toEqual({ status: 'EXPIRED' });
   });
 
   it('Telegram bot link sessiyasi faqat o‘z egasi (userId) tomonidan tasdiqlanishi kerak', async () => {
@@ -122,20 +238,19 @@ describe('TelegramBotService', () => {
       },
     });
 
-    // Different userId or login endpoint cannot hijack a link session
-    expect(service.consumeApprovedLinkSession(linkSession.code, 'other-user-2')).toEqual({
+    expect(await service.consumeApprovedLinkSession(linkSession.code, 'other-user-2')).toEqual({
       status: 'EXPIRED',
     });
-    expect(service.consumeApprovedSession(linkSession.code)).toEqual({ status: 'EXPIRED' });
+    expect(await service.consumeApprovedSession(linkSession.code)).toEqual({ status: 'EXPIRED' });
 
-    // Owner receives APPROVED once
-    expect(service.consumeApprovedLinkSession(linkSession.code, 'user-owner-1')).toEqual({
+    expect(await service.consumeApprovedLinkSession(linkSession.code, 'user-owner-1')).toEqual({
       status: 'APPROVED',
       telegramUser: {
         id: 5550001,
         first_name: 'Elbek',
         last_name: undefined,
         username: 'elbek_dev',
+        phone_number: undefined,
       },
     });
   });
@@ -172,7 +287,6 @@ describe('TelegramBotService', () => {
     const botWithDb = new TelegramBotService(mockPrisma);
     const apiSpy = vi.spyOn(botWithDb as any, 'callTelegramApi').mockResolvedValue({ ok: true });
 
-    // 1. User sends /delete_account -> receives confirmation inline buttons
     await botWithDb.handleUpdate({
       update_id: 50,
       message: {
@@ -194,7 +308,6 @@ describe('TelegramBotService', () => {
     );
     expect(mockTx.user.delete).not.toHaveBeenCalled();
 
-    // 2. User taps confirm_delete_account button -> old Telegram-only account is deleted
     await botWithDb.handleUpdate({
       update_id: 51,
       callback_query: {

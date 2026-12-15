@@ -224,7 +224,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onNaviga
       <div className="bg-white dark:bg-stone-900 rounded-2xl p-6 border border-stone-200 dark:border-stone-800 shadow-xs">
         <h2 className="text-sm font-bold text-stone-900 dark:text-white mb-2">Tizim holati</h2>
         <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-          Recipe Finder API operatsion holatda. Barcha kanonik taksonomiya, retsept qoralamalari, foydalanuvchilar boshqaruvi va moderatsiya navbatlari to'liq integratsiya qilingan.
+          Nutri API operatsion holatda. Barcha kanonik taksonomiya, retsept qoralamalari, foydalanuvchilar boshqaruvi va moderatsiya navbatlari to'liq integratsiya qilingan.
         </p>
       </div>
     </div>

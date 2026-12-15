@@ -27,6 +27,8 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
   PollTelegramBotAuthDto,
+  VerifyTelegramOtpDto,
+  VerifyTelegramMagicLinkDto,
   GoogleLoginDto,
 } from './dto/index.js';
 
@@ -164,6 +166,85 @@ export class AuthController {
     return this.telegramBotService.createLoginSession();
   }
 
+  @Post('telegram/bot/session-status')
+  @Throttle({ default: { ttl: 60_000, limit: 120 } })
+  @HttpCode(HttpStatus.OK)
+  async getTelegramBotSessionStatus(@Body() dto: PollTelegramBotAuthDto) {
+    return this.telegramBotService.getLoginSessionStatus(dto.code);
+  }
+
+  @Post('telegram/bot/verify-code')
+  @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  @HttpCode(HttpStatus.OK)
+  async verifyTelegramBotOtp(
+    @Body() dto: VerifyTelegramOtpDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const check = await this.telegramBotService.consumeByOtpCode(dto.otpCode, dto.sessionCode);
+    if (check.status !== 'APPROVED') {
+      throw new UnauthorizedException(
+        check.status === 'EXPIRED'
+          ? 'Tasdiqlash kodi muddati tugagan yoki allaqachon ishlatilgan'
+          : "6 xonali kod noto'g'ri yoki muddati tugagan",
+      );
+    }
+
+    const ip = req.ip || '127.0.0.1';
+    const ua = req.headers['user-agent'] || 'Unknown';
+    const result = await this.authService.loginWithVerifiedTelegramUser(
+      check.telegramUser,
+      ip,
+      ua,
+    );
+
+    if (result.refreshToken) {
+      res.cookie('refresh_token', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      });
+    }
+
+    return result;
+  }
+
+  @Post('telegram/bot/verify-link')
+  @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  @HttpCode(HttpStatus.OK)
+  async verifyTelegramBotMagicLink(
+    @Body() dto: VerifyTelegramMagicLinkDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const check = await this.telegramBotService.consumeByMagicToken(dto.token);
+    if (check.status !== 'APPROVED') {
+      throw new UnauthorizedException(
+        'Bir martalik kirish havolasi eskirgan yoki allaqachon ishlatilgan',
+      );
+    }
+
+    const ip = req.ip || '127.0.0.1';
+    const ua = req.headers['user-agent'] || 'Unknown';
+    const result = await this.authService.loginWithVerifiedTelegramUser(
+      check.telegramUser,
+      ip,
+      ua,
+    );
+
+    if (result.refreshToken) {
+      res.cookie('refresh_token', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      });
+    }
+
+    return result;
+  }
+
   @Post('telegram/bot/poll')
   @Throttle({ default: { ttl: 60_000, limit: 90 } })
   @HttpCode(HttpStatus.OK)
@@ -172,7 +253,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const check = this.telegramBotService.consumeApprovedSession(dto.code);
+    const check = await this.telegramBotService.consumeApprovedSession(dto.code);
     if (check.status !== 'APPROVED') {
       return { status: check.status };
     }
@@ -308,7 +389,7 @@ export class AuthController {
     @CurrentUser() user: any,
     @Body() dto: PollTelegramBotAuthDto,
   ) {
-    const check = this.telegramBotService.consumeApprovedLinkSession(dto.code, user.userId);
+    const check = await this.telegramBotService.consumeApprovedLinkSession(dto.code, user.userId);
     if (check.status !== 'APPROVED') {
       return { status: check.status };
     }

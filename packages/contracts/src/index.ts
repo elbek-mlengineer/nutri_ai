@@ -368,6 +368,7 @@ export interface UserPreferenceDto {
 export interface UserDto {
   id: string;
   email?: string | null;
+  phoneNumber?: string | null;
   displayName: string;
   avatarUrl?: string | null;
   status: UserStatus;

@@ -15,73 +15,73 @@ const PAGE_SEO_META: Record<
 > = {
   [Locale.UZ]: {
     home: {
-      title: "Recipe Finder — Uyingizdagi masalliqlardan nima pishirish mumkin?",
+      title: "Nutri — Uyingizdagi masalliqlardan nima pishirish mumkin?",
       description:
         "Uyingizda bor masalliqlarni tanlang va o'zbek milliy hamda xalqaro taomlar retseptlarini darhol toping.",
     },
     search: {
-      title: 'Retsept qidirish — Recipe Finder',
+      title: 'Retsept qidirish — Nutri',
       description:
         'Masalliqlar bo‘yicha aqlli qidiruv: to‘liq va qisman mos keladigan retseptlarni soniyalar ichida toping.',
     },
     'my-recipes': {
-      title: 'Mening taomlarim — Recipe Finder',
+      title: 'Mening taomlarim — Nutri',
       description: 'Shaxsiy oilaviy retseptlaringizni yarating, saqlang va tahrirlang.',
     },
     favorites: {
-      title: 'Sevimli retseptlar — Recipe Finder',
+      title: 'Sevimli retseptlar — Nutri',
       description: 'Siz saqlab qo‘ygan eng sevimli taomlar va retseptlar to‘plami.',
     },
     profile: {
-      title: 'Profil va sozlamalar — Recipe Finder',
+      title: 'Profil va sozlamalar — Nutri',
       description: 'Hisob, til, mavzu va maxfiylik sozlamalarini boshqaring.',
     },
   },
   [Locale.RU]: {
     home: {
-      title: 'Recipe Finder — Что приготовить из продуктов, которые есть дома?',
+      title: 'Nutri — Что приготовить из продуктов, которые есть дома?',
       description:
         'Выберите имеющиеся продукты и мгновенно найдите рецепты узбекской и мировой кухни.',
     },
     search: {
-      title: 'Поиск рецептов — Recipe Finder',
+      title: 'Поиск рецептов — Nutri',
       description:
         'Умный подбор блюд по ингредиентам: полные и частичные совпадения за секунды.',
     },
     'my-recipes': {
-      title: 'Мои рецепты — Recipe Finder',
+      title: 'Мои рецепты — Nutri',
       description: 'Создавайте, сохраняйте и редактируйте личную книгу рецептов.',
     },
     favorites: {
-      title: 'Избранные рецепты — Recipe Finder',
+      title: 'Избранные рецепты — Nutri',
       description: 'Ваша коллекция сохранённых и любимых блюд.',
     },
     profile: {
-      title: 'Профиль и настройки — Recipe Finder',
+      title: 'Профиль и настройки — Nutri',
       description: 'Управляйте аккаунтом, языком, темой оформления и приватностью.',
     },
   },
   [Locale.EN]: {
     home: {
-      title: 'Recipe Finder — Discover What You Can Cook Today',
+      title: 'Nutri — Discover What You Can Cook Today',
       description:
         'Select ingredients you already have and instantly discover authentic Uzbek and international recipes.',
     },
     search: {
-      title: 'Find Recipes by Ingredients — Recipe Finder',
+      title: 'Find Recipes by Ingredients — Nutri',
       description:
         'Smart ingredient matching: find full and near-match recipes in seconds.',
     },
     'my-recipes': {
-      title: 'My Recipes — Recipe Finder',
+      title: 'My Recipes — Nutri',
       description: 'Create, organize, and save your private culinary notebook.',
     },
     favorites: {
-      title: 'Favorite Recipes — Recipe Finder',
+      title: 'Favorite Recipes — Nutri',
       description: 'Your bookmarked dishes and favorite recipes.',
     },
     profile: {
-      title: 'Profile & Settings — Recipe Finder',
+      title: 'Profile & Settings — Nutri',
       description: 'Manage your account, language, theme, and privacy preferences.',
     },
   },
@@ -227,7 +227,7 @@ export function applySeoMetadata(params: {
         ? recipe.descriptionRu
         : recipe.descriptionEn;
 
-    title = `${recipeTitle} — Recipe Finder`;
+    title = `${recipeTitle} — Nutri`;
     description = recipeDesc || PAGE_SEO_META[locale].home.description;
     canonicalPath = buildRoutePath(
       locale,
@@ -258,7 +258,7 @@ export function applySeoMetadata(params: {
 
   // OpenGraph
   upsertMeta('meta[property="og:type"]', 'property', 'og:type', ogType);
-  upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', 'Recipe Finder');
+  upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', 'Nutri');
   upsertMeta('meta[property="og:title"]', 'property', 'og:title', title);
   upsertMeta('meta[property="og:description"]', 'property', 'og:description', description);
   upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);

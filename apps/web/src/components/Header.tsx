@@ -3,6 +3,7 @@ import { Globe, Bell, Check, User as UserIcon, Sun, Moon } from 'lucide-react';
 import { Locale, UserDto, NotificationDto } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 import { UserAvatar } from './UserAvatar.js';
+import { NutriLogo } from './NutriLogo.js';
 
 interface HeaderProps {
   locale: Locale;
@@ -64,11 +65,10 @@ export const Header: React.FC<HeaderProps> = ({
   }, [showNotifications, showLocaleMenu]);
 
   return (
-    <header className="sticky top-0 z-20 bg-cream-100/80 dark:bg-stone-900/85 backdrop-blur-md border-b border-stone-200/60 dark:border-stone-800/80 px-4 md:px-8 py-3.5 flex items-center justify-between transition-colors">
-      {/* Mobile brand title */}
-      <div className="flex items-center gap-2 md:hidden">
-        <span className="text-2xl">🍳</span>
-        <span className="font-bold text-stone-900 dark:text-white text-base">Recipe Finder</span>
+    <header className="sticky top-0 z-20 bg-white/85 dark:bg-stone-950/85 backdrop-blur-md border-b border-stone-200/70 dark:border-stone-800/80 px-4 md:px-8 py-3.5 flex items-center justify-between transition-colors">
+      {/* Mobile brand logo */}
+      <div className="flex items-center md:hidden">
+        <NutriLogo className="h-7" alt="Nutri" />
       </div>
 
       <div className="hidden md:block">
@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onToggleDarkMode}
-          className="relative w-8 h-8 flex items-center justify-center rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-amber-300 hover:bg-stone-50 dark:hover:bg-stone-700 active:scale-95 transition overflow-hidden"
+          className="relative w-8 h-8 flex items-center justify-center rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-brand-accent hover:bg-stone-50 dark:hover:bg-stone-700 active:scale-95 transition overflow-hidden"
           aria-label={t('toggleDarkMode')}
           title={isDark ? t('themeLight') : t('themeDark')}
         >
@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
         ) : (
           <button
             onClick={onOpenAuth}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sage-700 text-white text-xs font-semibold hover:bg-sage-800 transition shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg btn-nutri-primary text-xs font-semibold transition shadow-sm"
           >
             <UserIcon className="w-3.5 h-3.5" />
             <span>{t('loginPrompt')}</span>

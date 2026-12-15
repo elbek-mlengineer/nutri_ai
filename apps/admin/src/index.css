@@ -2,10 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-primary: #064B38;
+  --color-secondary: #0C9560;
+  --color-accent: #72C94C;
+  --color-background: #FFFFFF;
+  --gradient-primary: linear-gradient(110deg, #064B38 0%, #0C9560 52%, #72C94C 100%);
+}
+
+.dark {
+  --color-primary: #75E3A2;
+  --color-secondary: #35C978;
+  --color-accent: #C5F36A;
+  --color-background: #0B1712;
+  --gradient-primary: linear-gradient(110deg, #75E3A2 0%, #35C978 52%, #C5F36A 100%);
+}
+
 @layer base {
   body {
-    @apply font-sans bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100;
+    @apply font-sans text-stone-900 dark:text-stone-100;
+    background-color: var(--color-background);
   }
+}
+
+@layer utilities {
+  .bg-nutri-gradient {
+    background-image: var(--gradient-primary);
+  }
+  .text-nutri-gradient {
+    background-image: var(--gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .btn-nutri-primary {
+    background-image: linear-gradient(110deg, #064B38 0%, #0C9560 100%);
+    color: #FFFFFF;
+  }
+  .btn-nutri-primary:hover {
+    filter: brightness(1.08);
+  }
+  .dark .btn-nutri-primary {
+    background-image: var(--gradient-primary);
+    color: #0B1712;
+  }
+  .dark .btn-nutri-primary:hover {
+    filter: brightness(1.06);
+  }
+}
+
+/* Keep legacy primary sage buttons high-contrast on #0B1712 / #10211A dark surfaces */
+.dark .bg-sage-700:not([class*="dark:bg-"]) {
+  background-color: #0B7E51;
+}
+.dark .hover\:bg-sage-800:not([class*="dark:hover:bg-"]):hover {
+  background-color: #0C9560;
 }
 
 /* Synchronized smooth theme transition */
@@ -36,9 +87,15 @@ html.theme-transition *::after {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #C2D6CC;
   border-radius: 9999px;
 }
+::-webkit-scrollbar-thumb:hover {
+  background: #7E9A8D;
+}
 html.dark ::-webkit-scrollbar-thumb {
-  background: #44403c;
+  background: #244236;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #35C978;
 }

@@ -51,6 +51,19 @@ export function saveLocale(locale: Locale): void {
   } catch {}
 }
 
+export function extractMagicLinkToken(
+  pathname: string = typeof window !== 'undefined' ? window.location.pathname : '',
+  search: string = typeof window !== 'undefined' ? window.location.search : '',
+): string | null {
+  const cleanPath = pathname.replace(/\/+$/, '').toLowerCase();
+  if (!cleanPath.endsWith('/auth/telegram/magic') && !cleanPath.endsWith('/auth/telegram')) {
+    return null;
+  }
+  const params = new URLSearchParams(search);
+  const token = (params.get('token') || '').trim();
+  return token || null;
+}
+
 export function parseLocation(
   pathname: string,
   fallbackLocale: Locale = getSavedOrBrowserLocale(),
@@ -75,7 +88,7 @@ export function parseLocation(
 
   const section = segments[index]?.toLowerCase();
 
-  if (!section) {
+  if (!section || section === 'dashboard') {
     return { locale, hasExplicitLocale, tab: 'home', recipeSlug: null };
   }
 
@@ -104,13 +117,14 @@ export function buildRoutePath(
   locale: Locale,
   tab: AppTab,
   recipeSlug?: string | null,
+  options?: { authenticated?: boolean },
 ): string {
   const prefix = `/${localeToPathSegment(locale)}`;
   if (recipeSlug) {
     return `${prefix}/recipes/${encodeURIComponent(recipeSlug)}`;
   }
   if (tab === 'home') {
-    return prefix;
+    return options?.authenticated ? `${prefix}/dashboard` : prefix;
   }
   return `${prefix}/${tab}`;
 }

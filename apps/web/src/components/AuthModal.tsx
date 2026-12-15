@@ -19,6 +19,7 @@ import { Locale, UserDto } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
 import { getT } from '../lib/i18n.js';
 import { useToast } from './ToastProvider.js';
+import { NutriLogo } from './NutriLogo.js';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -429,6 +430,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         >
           <X className="w-5 h-5" />
         </button>
+
+        <div className="mb-5">
+          <NutriLogo className="h-7" alt="Nutri" />
+        </div>
 
         {/* Tab switchers (hidden in forgot/reset recovery views) */}
         {!isPasswordRecoveryMode ? (

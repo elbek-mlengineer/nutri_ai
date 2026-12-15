@@ -59,6 +59,9 @@ class ApiClient {
     '/auth/telegram/bot/init',
     '/auth/telegram/bot/poll',
     '/auth/telegram/bot/status',
+    '/auth/telegram/bot/session-status',
+    '/auth/telegram/bot/verify-code',
+    '/auth/telegram/bot/verify-link',
     '/auth/logout',
   ]);
 
@@ -247,6 +250,44 @@ class ApiClient {
     return this.request('/auth/telegram/bot/init', {
       method: 'POST',
     });
+  }
+
+  async getTelegramBotSessionStatus(code: string): Promise<{
+    status: 'PENDING' | 'AWAITING_PHONE' | 'APPROVED' | 'CONSUMED' | 'EXPIRED';
+    phoneNumberMasked?: string;
+  }> {
+    return this.request('/auth/telegram/bot/session-status', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  }
+
+  async verifyTelegramBotCode(
+    otpCode: string,
+    sessionCode?: string,
+  ): Promise<AuthTokensDto> {
+    const res = await this.request<AuthTokensDto>('/auth/telegram/bot/verify-code', {
+      method: 'POST',
+      body: JSON.stringify({
+        otpCode,
+        ...(sessionCode ? { sessionCode } : {}),
+      }),
+    });
+    if (res.accessToken) {
+      this.setToken(res.accessToken);
+    }
+    return res;
+  }
+
+  async verifyTelegramMagicLink(token: string): Promise<AuthTokensDto> {
+    const res = await this.request<AuthTokensDto>('/auth/telegram/bot/verify-link', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    });
+    if (res.accessToken) {
+      this.setToken(res.accessToken);
+    }
+    return res;
   }
 
   async pollTelegramBotAuth(code: string): Promise<{

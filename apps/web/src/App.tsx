@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Play, X, Flame } from 'lucide-react';
+import { Play, X, Flame, Loader2, AlertCircle } from 'lucide-react';
 import {
   AuthProvider,
+  AuthTokensDto,
   CookingSessionDto,
   CookingSessionStatus,
   CuisineType,
@@ -21,6 +22,7 @@ import { api, SearchHistoryItem } from './lib/api.js';
 import {
   AppTab,
   buildRoutePath,
+  extractMagicLinkToken,
   getLocalizedRecipeSlug,
   navigateToPath,
   parseLocation,
@@ -35,6 +37,8 @@ import {
 } from './lib/theme.js';
 import { Navigation } from './components/Navigation.js';
 import { Header } from './components/Header.js';
+import { NutriLogo } from './components/NutriLogo.js';
+import { LandingPage, LoginIntent } from './pages/LandingPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { SearchPage } from './pages/SearchPage.js';
 import { RecipeDetailPage } from './pages/RecipeDetailPage.js';
@@ -45,11 +49,24 @@ import { CookingModeModal } from './components/CookingModeModal.js';
 import { RecipeWizardModal } from './components/RecipeWizardModal.js';
 import { ErrorReportModal } from './components/ErrorReportModal.js';
 import { SuggestionModal } from './components/SuggestionModal.js';
-import { AuthModal } from './components/AuthModal.js';
+import { TelegramLoginModal } from './components/TelegramLoginModal.js';
 import { useToast } from './components/ToastProvider.js';
+
+// Deduplicate one-time magic link verification across React StrictMode double-mounts
+const magicLinkRequests = new Map<string, Promise<AuthTokensDto>>();
+function verifyMagicTokenOnce(token: string): Promise<AuthTokensDto> {
+  let promise = magicLinkRequests.get(token);
+  if (!promise) {
+    promise = api.verifyTelegramMagicLink(token);
+    magicLinkRequests.set(token, promise);
+  }
+  return promise;
+}
 
 export const App: React.FC = () => {
   const toast = useToast();
+  // Capture magic-link token before URL normalization
+  const initialMagicToken = useMemo(() => extractMagicLinkToken(), []);
   // Parse initial browser URL so refresh / direct links stay on the right page or recipe
   const initialRoute = useMemo(() => parseLocation(window.location.pathname), []);
 
@@ -62,6 +79,10 @@ export const App: React.FC = () => {
 
   // User & Auth State
   const [currentUser, setCurrentUser] = useState<UserDto | null>(null);
+  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(() =>
+    Boolean(initialMagicToken || api.getToken()),
+  );
+  const [magicLinkError, setMagicLinkError] = useState<string | null>(null);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -103,10 +124,11 @@ export const App: React.FC = () => {
   const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
   const [homeSearchQuery, setHomeSearchQuery] = useState<string>('');
 
-  // Modals
+  // Modals & Post-login intent
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
   const [showSuggestionModal, setShowSuggestionModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const pendingLoginIntentRef = useRef<LoginIntent | null>(null);
 
   // Apply theme to document and listen to OS theme changes in SYSTEM mode
   const isInitialThemeMount = useRef(true);
@@ -170,19 +192,52 @@ export const App: React.FC = () => {
     return () => api.onUnauthorized(null);
   }, []);
 
-  // Initial load + URL canonicalization + recipe hydration on refresh
+  // Initial load + one-time Telegram magic link auto-login + URL canonicalization
   useEffect(() => {
-    if (!initialRoute.hasExplicitLocale) {
+    if (!initialMagicToken && !initialRoute.hasExplicitLocale) {
       navigateToPath(
-        buildRoutePath(initialRoute.locale, initialRoute.tab, initialRoute.recipeSlug),
+        buildRoutePath(initialRoute.locale, initialRoute.tab, initialRoute.recipeSlug, {
+          authenticated: Boolean(api.getToken()),
+        }),
         { replace: true },
       );
     }
     loadInitialData();
-    if (initialRoute.recipeSlug) {
+    if (!initialMagicToken && initialRoute.recipeSlug && api.getToken()) {
       handleSelectRecipe(initialRoute.recipeSlug, undefined, { skipPush: true });
     }
   }, []);
+
+  // Cross-tab auth synchronization (e.g. magic link opened in another tab auto-unlocks this tab)
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== 'rf_access_token') return;
+      if (event.newValue) {
+        api.setToken(event.newValue);
+        api
+          .getMe()
+          .then((me) => {
+            setCurrentUser(me);
+            setShowAuthModal(false);
+            setMagicLinkError(null);
+            setActiveTab('home');
+            navigateToPath(buildRoutePath(locale, 'home', null, { authenticated: true }), {
+              replace: true,
+            });
+            loadUserPersonalData();
+          })
+          .catch(() => {});
+      } else {
+        api.setToken(null);
+        setCurrentUser(null);
+        navigateToPath(buildRoutePath(locale, 'home', null, { authenticated: false }), {
+          replace: true,
+        });
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [locale]);
 
   // Sync browser Back / Forward navigation (popstate)
   useEffect(() => {
@@ -216,7 +271,7 @@ export const App: React.FC = () => {
     setActiveTab(tab);
     setSelectedRecipeId(null);
     setCurrentRecipeDetail(null);
-    navigateToPath(buildRoutePath(locale, tab));
+    navigateToPath(buildRoutePath(locale, tab, null, { authenticated: Boolean(currentUser) }));
   };
 
   const handleChangeLocale = (newLoc: Locale) => {
@@ -226,38 +281,106 @@ export const App: React.FC = () => {
       selectedRecipeId && currentRecipeDetail
         ? getLocalizedRecipeSlug(currentRecipeDetail, newLoc)
         : selectedRecipeId;
-    navigateToPath(buildRoutePath(newLoc, activeTab, nextSlug), { replace: true });
+    navigateToPath(
+      buildRoutePath(newLoc, activeTab, nextSlug, { authenticated: Boolean(currentUser) }),
+      { replace: true },
+    );
     if (currentUser) {
       api.updatePreferences({ language: newLoc }).catch(() => {});
     }
   };
 
+  const handleAuthenticatedUser = (user: UserDto, options?: { showWelcomeToast?: boolean }) => {
+    setCurrentUser(user);
+    setShowAuthModal(false);
+    setMagicLinkError(null);
+
+    const targetLocale = (user.preferences?.language as Locale) || locale;
+    if (user.preferences?.language) {
+      setLocale(targetLocale);
+      saveLocale(targetLocale);
+    }
+    if (user.preferences?.theme) {
+      setTheme(user.preferences.theme as Theme);
+    }
+
+    const pendingIntent = pendingLoginIntentRef.current;
+    pendingLoginIntentRef.current = null;
+    const targetTab: AppTab = pendingIntent?.tab ?? 'home';
+    if (pendingIntent?.searchQuery) {
+      setHomeSearchQuery(pendingIntent.searchQuery);
+    }
+
+    setActiveTab(targetTab);
+    setSelectedRecipeId(null);
+    setCurrentRecipeDetail(null);
+    navigateToPath(buildRoutePath(targetLocale, targetTab, null, { authenticated: true }), {
+      replace: true,
+    });
+    loadUserPersonalData();
+
+    if (options?.showWelcomeToast) {
+      toast.success(
+        targetLocale === Locale.RU
+          ? 'Добро пожаловать в Nutri!'
+          : targetLocale === Locale.EN
+            ? 'Welcome to your Nutri dashboard!'
+            : 'Nutri dashboardga xush kelibsiz!',
+      );
+    }
+  };
+
   const loadInitialData = async () => {
     try {
-      // Check auth if token exists
-      if (api.getToken()) {
+      // 1. Auto-login via one-time Telegram magic link (/auth/telegram/magic?token=...)
+      if (initialMagicToken) {
+        try {
+          const authResult = await verifyMagicTokenOnce(initialMagicToken);
+          handleAuthenticatedUser(authResult.user, { showWelcomeToast: true });
+        } catch (err: any) {
+          setMagicLinkError(
+            err?.message ||
+              'Bir martalik kirish havolasi eskirgan yoki allaqachon ishlatilgan.',
+          );
+          navigateToPath(buildRoutePath(locale, 'home', null, { authenticated: false }), {
+            replace: true,
+          });
+        } finally {
+          setIsAuthChecking(false);
+        }
+      } else if (api.getToken()) {
+        // 2. Restore existing session if access token is stored
         try {
           const me = await api.getMe();
           setCurrentUser(me);
+          const prefLoc = (me.preferences?.language as Locale) || initialRoute.locale;
           if (me.preferences?.language && !initialRoute.hasExplicitLocale) {
-            const prefLoc = me.preferences.language as Locale;
             setLocale(prefLoc);
             saveLocale(prefLoc);
-            navigateToPath(
-              buildRoutePath(prefLoc, initialRoute.tab, initialRoute.recipeSlug),
-              { replace: true },
-            );
           }
           if (me.preferences?.theme) {
             setTheme(me.preferences.theme as Theme);
           }
+          navigateToPath(
+            buildRoutePath(prefLoc, initialRoute.tab, initialRoute.recipeSlug, {
+              authenticated: true,
+            }),
+            { replace: true },
+          );
           loadUserPersonalData();
         } catch {
           api.setToken(null);
+          navigateToPath(buildRoutePath(locale, 'home', null, { authenticated: false }), {
+            replace: true,
+          });
+        } finally {
+          setIsAuthChecking(false);
         }
+      } else {
+        setIsAuthChecking(false);
       }
 
-      // Public Catalog data
+      // Public Catalog data (used on both Landing Page preview and Dashboard)
       const [cats, popular, allIngs, featured] = await Promise.all([
         api.getCategories(),
         api.getPopularIngredients(),
@@ -271,6 +394,7 @@ export const App: React.FC = () => {
       setFeaturedRecipes(featured);
     } catch (err) {
       console.error('Initial load error:', err);
+      setIsAuthChecking(false);
     }
   };
 
@@ -322,6 +446,12 @@ export const App: React.FC = () => {
     setActiveCookingSession(null);
     setCookingRecipeDetail(null);
     setShowCookingModal(false);
+    setActiveTab('home');
+    setSelectedRecipeId(null);
+    setCurrentRecipeDetail(null);
+    navigateToPath(buildRoutePath(locale, 'home', null, { authenticated: false }), {
+      replace: true,
+    });
   };
 
   // Ingredient Selection Handlers
@@ -625,8 +755,95 @@ export const App: React.FC = () => {
     }
   };
 
+  // 1. Full-screen authenticating state (magic link verification or restoring existing session)
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen bg-brand-background text-stone-800 dark:text-stone-100 flex flex-col items-center justify-center p-6 gap-5">
+        <NutriLogo className="h-10" alt="Nutri" />
+        <div className="flex items-center gap-2.5 text-sm font-semibold text-stone-600 dark:text-stone-300">
+          <Loader2 className="w-4 h-4 text-brand-primary animate-spin" />
+          <span>
+            {initialMagicToken
+              ? locale === Locale.RU
+                ? 'Выполняется автоматический вход через Telegram...'
+                : locale === Locale.EN
+                  ? 'Signing you in automatically via Telegram...'
+                  : 'Telegram orqali avtomatik kirilmoqda...'
+              : locale === Locale.RU
+                ? 'Загрузка Nutri...'
+                : locale === Locale.EN
+                  ? 'Loading Nutri...'
+                  : 'Nutri yuklanmoqda...'}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Unauthenticated visitor -> Nutri Landing Page + centered Telegram Login Modal
+  if (!currentUser) {
+    return (
+      <>
+        {magicLinkError && (
+          <div className="bg-red-50 dark:bg-red-950/60 border-b border-red-200 dark:border-red-900 px-4 py-3">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-red-700 dark:text-red-300">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{magicLinkError}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMagicLinkError(null);
+                    setShowAuthModal(true);
+                  }}
+                  className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold transition"
+                >
+                  {locale === Locale.RU
+                    ? 'Войти снова'
+                    : locale === Locale.EN
+                      ? 'Sign in again'
+                      : 'Qaytadan kirish'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMagicLinkError(null)}
+                  className="p-1 text-red-500 hover:text-red-700 dark:hover:text-red-200"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <LandingPage
+          locale={locale}
+          onChangeLocale={handleChangeLocale}
+          isDark={isDark}
+          onToggleDarkMode={handleToggleDarkMode}
+          onOpenLogin={(intent) => {
+            pendingLoginIntentRef.current = intent ?? null;
+            setShowAuthModal(true);
+          }}
+          featuredRecipes={featuredRecipes}
+        />
+
+        <TelegramLoginModal
+          isOpen={showAuthModal}
+          onClose={() => setShowAuthModal(false)}
+          locale={locale}
+          onSuccess={(user) => handleAuthenticatedUser(user, { showWelcomeToast: true })}
+        />
+      </>
+    );
+  }
+
+  // 3. Authenticated user -> Nutri Dashboard
   return (
-    <div className="min-h-screen bg-cream-100 dark:bg-stone-950 text-stone-800 dark:text-stone-100 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-brand-background text-stone-800 dark:text-stone-100 flex flex-col md:flex-row">
       {/* 5-item Navigation */}
       <Navigation
         activeTab={activeTab}
@@ -820,9 +1037,13 @@ export const App: React.FC = () => {
                   onUserUpdated={(updatedUser) => setCurrentUser(updatedUser)}
                   onDeleteAccount={async () => {
                     await api.deleteAccount();
+                    api.setToken(null);
                     setCurrentUser(null);
                     setFavorites([]);
                     setMyRecipes([]);
+                    navigateToPath(buildRoutePath(locale, 'home', null, { authenticated: false }), {
+                      replace: true,
+                    });
                   }}
                 />
               )}
@@ -920,20 +1141,11 @@ export const App: React.FC = () => {
       )}
 
       {showAuthModal && (
-        <AuthModal
+        <TelegramLoginModal
           isOpen={showAuthModal}
           onClose={() => setShowAuthModal(false)}
           locale={locale}
-          onSuccess={(user) => {
-            setCurrentUser(user);
-            if (user.preferences?.theme) {
-              setTheme(user.preferences.theme as Theme);
-            }
-            if (user.preferences?.language) {
-              setLocale(user.preferences.language as Locale);
-            }
-            loadUserPersonalData();
-          }}
+          onSuccess={(user) => handleAuthenticatedUser(user)}
         />
       )}
     </div>

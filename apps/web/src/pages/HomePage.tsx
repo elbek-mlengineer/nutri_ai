@@ -194,32 +194,44 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="space-y-8 pb-12">
       {/* Hero Banner */}
-      <div className="relative rounded-3xl bg-gradient-to-r from-sage-800 to-emerald-900 text-white p-6 md:p-12 shadow-lg overflow-hidden">
+      <div className="relative rounded-3xl bg-brand-gradient dark:bg-none dark:bg-gradient-to-br dark:from-[#0E2B20] dark:via-[#0D3827] dark:to-[#164C35] dark:border dark:border-[#35C978]/25 text-white p-6 md:p-12 shadow-lg overflow-hidden">
+        {/* Subtle readability scrim on light gradient & ambient glow on dark */}
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-[#042E22]/55 via-[#064B38]/30 to-transparent dark:from-transparent dark:via-transparent dark:to-[#75E3A2]/10 pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="hidden dark:block absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#75E3A2]/15 blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
         <div className="relative z-10 max-w-xl">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-culinary-amber text-xs font-bold tracking-wide uppercase mb-4 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#75E3A2]/15 border border-white/20 dark:border-[#75E3A2]/30 text-[#E6FFB3] dark:text-[#C5F36A] text-xs font-bold tracking-wide uppercase mb-4 backdrop-blur-sm">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Recipe Finder AI</span>
+            <span>Nutri AI</span>
           </span>
-          <h1 className="text-2xl md:text-4xl font-extrabold leading-tight mb-3">
+          <h1 className="text-2xl md:text-4xl font-extrabold leading-tight mb-3 text-white">
             {t('welcomeTitle')}
           </h1>
-          <p className="text-stone-200 text-sm md:text-base leading-relaxed mb-6">
+          <p className="text-white/90 dark:text-stone-200 text-sm md:text-base leading-relaxed mb-6">
             {t('welcomeSub')}
           </p>
 
           <button
             onClick={onGoToSearch}
-            className="flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-culinary-amber hover:bg-culinary-gold text-stone-950 font-bold text-sm shadow-md transition transform active:scale-95"
+            className="flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-white hover:bg-sage-50 text-[#064B38] dark:bg-brand-gradient dark:text-[#0B1712] dark:hover:brightness-105 font-bold text-sm shadow-md transition transform active:scale-95"
           >
             <span>{t('quickStartBtn')}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Decorative Graphic Element */}
-        <div className="absolute -right-8 -bottom-10 opacity-15 text-[180px] pointer-events-none select-none">
-          🥘
-        </div>
+        {/* Decorative Brand Watermark */}
+        <img
+          src="/nutri-icon.png"
+          alt=""
+          aria-hidden="true"
+          className="absolute -right-6 -bottom-8 w-44 md:w-56 opacity-20 dark:opacity-15 pointer-events-none select-none drop-shadow-2xl"
+        />
       </div>
 
       {/* Dish Name Search Bar */}

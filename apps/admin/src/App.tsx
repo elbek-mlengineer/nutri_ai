@@ -46,6 +46,7 @@ import { AdminUsersPage, UserStatusFilter } from './pages/AdminUsersPage.js';
 import { AdminAdminsPage } from './pages/AdminAdminsPage.js';
 import { AdminImportsPage } from './pages/AdminImportsPage.js';
 import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage.js';
+import { NutriLogo } from './components/NutriLogo.js';
 
 export const App: React.FC = () => {
   const [currentAdmin, setCurrentAdmin] = useState<AdminUserDto | null>(() => {
@@ -55,7 +56,7 @@ export const App: React.FC = () => {
       adminApi.getStoredAdmin() || {
         id: 'admin-id',
         email: 'admin@recipefinder.uz',
-        displayName: 'Recipe Finder Superadmin',
+        displayName: 'Nutri Superadmin',
         role: AdminRole.SUPER_ADMIN,
       }
     );
@@ -204,7 +205,7 @@ export const App: React.FC = () => {
   const activeNavLabel = navItems.find((item) => item.id === activeSection)?.label || 'Admin Console';
 
   return (
-    <div className="min-h-screen bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex transition-colors">
+    <div className="min-h-screen bg-stone-50 dark:bg-brand-background text-stone-900 dark:text-stone-100 flex transition-colors">
       {/* Mobile Sidebar Backdrop */}
       {isMobileMenuOpen && (
         <div
@@ -222,18 +223,11 @@ export const App: React.FC = () => {
       >
         <div className="flex flex-col min-h-0 flex-1">
           <div className="flex items-center justify-between gap-2 px-3 py-4 mb-4 border-b border-stone-200 dark:border-stone-800 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-sage-700 text-white font-bold flex items-center justify-center text-lg shadow shrink-0">
-                🛡️
-              </div>
-              <div className="min-w-0">
-                <h1 className="font-bold text-sm text-stone-900 dark:text-white leading-tight truncate">
-                  Admin Console
-                </h1>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
-                  Recipe Finder Core
-                </p>
-              </div>
+            <div className="min-w-0">
+              <NutriLogo className="h-7" alt="Nutri" />
+              <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400 mt-1 truncate">
+                Admin Console
+              </p>
             </div>
             <button
               type="button"
@@ -255,7 +249,7 @@ export const App: React.FC = () => {
                   onClick={() => handleSidebarSelect(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs transition ${
                     isActive
-                      ? 'bg-sage-700 text-white font-bold shadow-sm'
+                      ? 'btn-nutri-primary font-bold shadow-sm'
                       : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
@@ -284,7 +278,7 @@ export const App: React.FC = () => {
 
       {/* Main Content View */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 bg-white/80 dark:bg-stone-900/85 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3 transition-colors">
+        <header className="sticky top-0 z-20 bg-white/85 dark:bg-stone-950/85 backdrop-blur-md border-b border-stone-200 dark:border-stone-800 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3 transition-colors">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -298,14 +292,14 @@ export const App: React.FC = () => {
               <span className="lg:hidden text-stone-800 dark:text-stone-100 normal-case font-bold text-sm tracking-normal">
                 {activeNavLabel}
               </span>
-              <span className="hidden lg:inline">Recipe Finder Control Center</span>
+              <span className="hidden lg:inline">Nutri Control Center</span>
             </span>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={handleToggleDarkMode}
-              className="relative w-8 h-8 flex items-center justify-center rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-amber-300 hover:bg-stone-50 dark:hover:bg-stone-700 active:scale-95 transition overflow-hidden"
+              className="relative w-8 h-8 flex items-center justify-center rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-brand-accent hover:bg-stone-50 dark:hover:bg-stone-700 active:scale-95 transition overflow-hidden"
               aria-label="Mavzuni almashtirish"
               title={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
             >
