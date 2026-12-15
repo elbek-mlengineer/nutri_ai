@@ -174,7 +174,8 @@ def health() -> Dict[str, object]:
 @app.post("/detect", response_model=VisionDetectResponse)
 async def detect_ingredients(
     file: UploadFile = File(...),
-    conf: float = Query(default=0.20, ge=0.05, le=0.95),
+    conf: float = Query(default=0.35, ge=0.05, le=0.95),
+    sliced: bool = Query(default=True),
 ) -> VisionDetectResponse:
     if file.content_type and not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Only image files are supported.")
@@ -186,7 +187,7 @@ async def detect_ingredients(
         raise HTTPException(status_code=413, detail="Image size must not exceed 10 MB.")
 
     try:
-        result = detector.detect_bytes(image_bytes, conf=conf)
+        result = detector.detect_bytes(image_bytes, conf=conf, sliced=sliced)
     except Exception as exc:
         raise HTTPException(
             status_code=500,

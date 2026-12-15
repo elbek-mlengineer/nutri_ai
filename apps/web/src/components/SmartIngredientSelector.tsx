@@ -305,7 +305,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
 
           {/* Photo Grid with Normalized YOLO Bounding Boxes */}
           <div
-            className={`grid gap-2.5 mb-3 ${
+            className={`grid items-start gap-2.5 mb-3 ${
               scanPhotos.length === 1
                 ? 'grid-cols-1 max-w-xs'
                 : scanPhotos.length === 2

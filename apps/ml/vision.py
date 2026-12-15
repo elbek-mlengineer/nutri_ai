@@ -85,6 +85,8 @@ YOLOE_PF_TO_SLUG: Dict[str, str] = {
     "beef": "beef",
     "steak": "beef",
     "meat": "beef",
+    "rib": "beef",
+    "meatball": "minced-beef",
     "lamb": "lamb",
     "lamb chop": "lamb",
     "chicken": "chicken",
@@ -105,7 +107,6 @@ YOLOE_PF_TO_SLUG: Dict[str, str] = {
     # Bakery, Pasta & Grains
     "bread": "bread",
     "baguette": "bread",
-    "steamed bread": "bread",
     "pocket bread": "lavash",
     "tortilla": "tortilla",
     "flour": "flour",
@@ -189,7 +190,7 @@ class IngredientVisionDetector:
             try:
                 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
                 use_custom = (
-                    os.environ.get("VISION_MODEL_MODE", "yoloe").strip().lower() == "custom"
+                    os.environ.get("VISION_MODEL_MODE", "custom").strip().lower() == "custom"
                     and CUSTOM_MODEL_PATH.exists()
                 )
 
@@ -198,7 +199,7 @@ class IngredientVisionDetector:
 
                     model = YOLO(str(CUSTOM_MODEL_PATH))
                     self._model = model
-                    self._model_name = "custom-yolo11-ingredients"
+                    self._model_name = f"custom-yolo11m-{len(model.names)}cls"
                     self._strict_whitelist = False
                     self._class_to_slug = {
                         str(name).strip().lower(): CUSTOM_CLASS_ALIASES.get(
@@ -221,80 +222,162 @@ class IngredientVisionDetector:
                 self._load_error = str(exc)
                 raise
 
+    @staticmethod
+    def _box_iou(a: Tuple[float, float, float, float], b: Tuple[float, float, float, float]) -> float:
+        ix1 = max(a[0], b[0])
+        iy1 = max(a[1], b[1])
+        ix2 = min(a[2], b[2])
+        iy2 = min(a[3], b[3])
+        iw = max(0.0, ix2 - ix1)
+        ih = max(0.0, iy2 - iy1)
+        inter = iw * ih
+        if inter <= 0.0:
+            return 0.0
+        area_a = max(0.0, (a[2] - a[0]) * (a[3] - a[1]))
+        area_b = max(0.0, (b[2] - b[0]) * (b[3] - b[1]))
+        union = area_a + area_b - inter
+        return inter / union if union > 0.0 else 0.0
+
+    @classmethod
+    def _merge_nms(
+        cls,
+        raw_dets: List[Dict[str, object]],
+        iou_thresh: float = 0.48,
+        same_slug_iou_thresh: float = 0.35,
+    ) -> List[Dict[str, object]]:
+        """Cross-tile class-agnostic + same-slug NMS keeping highest confidence boxes."""
+        ordered = sorted(raw_dets, key=lambda d: -float(d["confidence"]))
+        kept: List[Dict[str, object]] = []
+        for cand in ordered:
+            c_box = tuple(cand["bbox"])  # type: ignore[arg-type]
+            c_slug = str(cand["slug"])
+            suppressed = False
+            for prev in kept:
+                p_box = tuple(prev["bbox"])  # type: ignore[arg-type]
+                overlap = cls._box_iou(c_box, p_box)
+                if overlap >= iou_thresh or (str(prev["slug"]) == c_slug and overlap >= same_slug_iou_thresh):
+                    suppressed = True
+                    break
+            if not suppressed:
+                kept.append(cand)
+        return kept
+
     def detect_bytes(
         self,
         image_bytes: bytes,
-        conf: float = 0.20,
+        conf: float = 0.35,
         iou: float = 0.65,
         max_detections: int = 100,
+        sliced: bool = True,
     ) -> Dict[str, object]:
         self._ensure_loaded()
 
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         width, height = image.size
 
+        # Build views: full image + 2x2 overlapping zoomed quadrants (SAHI-style)
+        views: List[Tuple[Image.Image, Tuple[float, float, float, float]]] = [
+            (image, (0.0, 0.0, 1.0, 1.0))
+        ]
+        if sliced and width >= 200 and height >= 200:
+            tile_coords = [
+                (0.0, 0.0, 0.60, 0.60),  # top-left
+                (0.40, 0.0, 1.0, 0.60),  # top-right
+                (0.0, 0.40, 0.60, 1.0),  # bottom-left
+                (0.40, 0.40, 1.0, 1.0),  # bottom-right
+            ]
+            for tx1, ty1, tx2, ty2 in tile_coords:
+                crop = image.crop(
+                    (
+                        int(round(tx1 * width)),
+                        int(round(ty1 * height)),
+                        int(round(tx2 * width)),
+                        int(round(ty2 * height)),
+                    )
+                )
+                views.append((crop, (tx1, ty1, tx2, ty2)))
+
         t0 = time.perf_counter()
         results = self._model.predict(
-            source=image,
+            source=[v[0] for v in views],
             conf=conf,
             iou=iou,
-            agnostic_nms=True,
+            # IMPORTANT: keep agnostic_nms=False here so non-food boxes (tray, bowl,
+            # plate, container) never suppress real food boxes (e.g. meat) before
+            # whitelist filtering! Cross-class food NMS runs right after filtering.
+            agnostic_nms=False,
             max_det=max_detections,
             verbose=False,
         )
         inference_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
-        detections: List[Dict[str, object]] = []
-        best_by_slug: Dict[str, float] = {}
+        raw_detections: List[Dict[str, object]] = []
 
-        if results:
-            res = results[0]
+        for (view_img, (vx1, vy1, vx2, vy2)), res in zip(views, results):
+            vw, vh = view_img.size
+            tile_w_norm = vx2 - vx1
+            tile_h_norm = vy2 - vy1
             names = res.names or {}
             boxes = res.boxes
-            if boxes is not None and len(boxes) > 0:
-                xyxy_list = boxes.xyxy.tolist()
-                conf_list = boxes.conf.tolist()
-                cls_list = boxes.cls.tolist()
+            if boxes is None or len(boxes) == 0:
+                continue
 
-                for xyxy, score, cls_idx in zip(xyxy_list, conf_list, cls_list):
-                    raw_label = str(names.get(int(cls_idx), "")).strip()
-                    key = raw_label.lower()
+            xyxy_list = boxes.xyxy.tolist()
+            conf_list = boxes.conf.tolist()
+            cls_list = boxes.cls.tolist()
 
-                    if self._strict_whitelist:
-                        slug = self._class_to_slug.get(key)
-                        if not slug:
-                            continue  # Filter out non-food objects cleanly
-                    else:
-                        slug = self._class_to_slug.get(
-                            key, key.replace("_", "-").replace(" ", "-")
-                        )
+            for xyxy, score, cls_idx in zip(xyxy_list, conf_list, cls_list):
+                raw_label = str(names.get(int(cls_idx), "")).strip()
+                key = raw_label.lower()
 
-                    conf_pct = round(float(score) * 100.0, 1)
-                    x1, y1, x2, y2 = xyxy
-                    norm_bbox: Tuple[float, float, float, float] = (
-                        round(max(0.0, min(1.0, x1 / max(width, 1))), 4),
-                        round(max(0.0, min(1.0, y1 / max(height, 1))), 4),
-                        round(max(0.0, min(1.0, x2 / max(width, 1))), 4),
-                        round(max(0.0, min(1.0, y2 / max(height, 1))), 4),
+                if self._strict_whitelist:
+                    slug = self._class_to_slug.get(key)
+                    if not slug:
+                        continue  # Filter out non-food objects cleanly
+                else:
+                    slug = self._class_to_slug.get(
+                        key, key.replace("_", "-").replace(" ", "-")
                     )
-                    detections.append(
-                        {
-                            "slug": slug,
-                            "label": raw_label,
-                            "confidence": conf_pct,
-                            "bbox": list(norm_bbox),
-                        }
-                    )
-                    if slug not in best_by_slug or conf_pct > best_by_slug[slug]:
-                        best_by_slug[slug] = conf_pct
 
-        detections.sort(key=lambda d: -float(d["confidence"]))
+                conf_pct = round(float(score) * 100.0, 1)
+                x1, y1, x2, y2 = xyxy
+
+                # Map tile-local pixel coordinates back to global [0..1] normalized coords
+                gx1 = vx1 + (x1 / max(vw, 1)) * tile_w_norm
+                gy1 = vy1 + (y1 / max(vh, 1)) * tile_h_norm
+                gx2 = vx1 + (x2 / max(vw, 1)) * tile_w_norm
+                gy2 = vy1 + (y2 / max(vh, 1)) * tile_h_norm
+
+                norm_bbox = [
+                    round(max(0.0, min(1.0, gx1)), 4),
+                    round(max(0.0, min(1.0, gy1)), 4),
+                    round(max(0.0, min(1.0, gx2)), 4),
+                    round(max(0.0, min(1.0, gy2)), 4),
+                ]
+                raw_detections.append(
+                    {
+                        "slug": slug,
+                        "label": raw_label,
+                        "confidence": conf_pct,
+                        "bbox": norm_bbox,
+                    }
+                )
+
+        detections = self._merge_nms(raw_detections)
+
+        best_by_slug: Dict[str, float] = {}
+        for det in detections:
+            slug = str(det["slug"])
+            conf_pct = float(det["confidence"])
+            if slug not in best_by_slug or conf_pct > best_by_slug[slug]:
+                best_by_slug[slug] = conf_pct
+
         detected_slugs = [
             slug for slug, _ in sorted(best_by_slug.items(), key=lambda kv: -kv[1])
         ]
 
         return {
-            "modelName": self._model_name,
+            "modelName": f"{self._model_name}-2x2" if sliced else self._model_name,
             "inferenceMs": inference_ms,
             "imageWidth": width,
             "imageHeight": height,

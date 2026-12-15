@@ -205,8 +205,10 @@ export class MatchingService {
         const completenessRatio = totalRequiredCount > 0 ? 1.0 : 0.8;
         const ratingBonus =
           recipe.averageRating * 2 + Math.min(recipe.ratingCount, 20) * 0.1;
+        const mlTieBreaker =
+          recipe.averageRating * 0.4 + Math.min(recipe.ratingCount, 20) * 0.05;
         smartScore = mlEntry
-          ? 100 + mlEntry.mlScore * 0.5 + ratingBonus
+          ? 100 + mlEntry.mlScore * 0.5 + mlTieBreaker
           : 100 + completenessRatio * 20 + primaryCoverage * 15 + ratingBonus;
       } else if (
         missingRequiredCount === 1 ||
@@ -220,8 +222,10 @@ export class MatchingService {
           totalRequiredCount > 0 ? matchedRequiredCount / totalRequiredCount : 0.5;
         const ratingBonus =
           recipe.averageRating * 2 + Math.min(recipe.ratingCount, 20) * 0.1;
+        const mlTieBreaker =
+          recipe.averageRating * 0.4 + Math.min(recipe.ratingCount, 20) * 0.05;
         smartScore = mlEntry
-          ? mlEntry.mlScore + ratingBonus
+          ? mlEntry.mlScore + mlTieBreaker
           : 60 - penalty + completenessRatio * 25 + primaryCoverage * 15 + ratingBonus;
       } else {
         // Missing > 2 required ingredients and low ML score: excluded from qualifying match results
