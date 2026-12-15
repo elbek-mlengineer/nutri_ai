@@ -159,19 +159,20 @@ CUSTOM_CLASS_ALIASES: Dict[str, str] = {
 
 
 class IngredientVisionDetector:
-    """Thread-safe lazy loader & runner for offline YOLOE-11m ingredient detection."""
+    """Thread-safe lazy loader & runner for offline Ensemble (Custom YOLO11m + YOLOE-11L)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._model = None
+        self._custom_model = None
+        self._custom_class_to_slug: Dict[str, str] = {}
+        self._yoloe_model = None
         self._model_name: str = "unloaded"
-        self._class_to_slug: Dict[str, str] = {}
-        self._strict_whitelist: bool = True
+        self._mode: str = "ensemble"
         self._load_error: Optional[str] = None
 
     @property
     def is_loaded(self) -> bool:
-        return self._model is not None
+        return self._custom_model is not None or self._yoloe_model is not None
 
     @property
     def model_name(self) -> str:
@@ -182,40 +183,52 @@ class IngredientVisionDetector:
         return self._load_error
 
     def _ensure_loaded(self) -> None:
-        if self._model is not None:
+        if self.is_loaded:
             return
         with self._lock:
-            if self._model is not None:
+            if self.is_loaded:
                 return
             try:
                 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-                use_custom = (
-                    os.environ.get("VISION_MODEL_MODE", "custom").strip().lower() == "custom"
-                    and CUSTOM_MODEL_PATH.exists()
-                )
+                requested_mode = os.environ.get("VISION_MODEL_MODE", "ensemble").strip().lower()
+                has_custom = CUSTOM_MODEL_PATH.exists()
+                has_yoloe = YOLOE_PF_MODEL_PATH.exists()
 
-                if use_custom:
+                if requested_mode == "custom" and has_custom:
+                    self._mode = "custom"
+                elif requested_mode == "yoloe":
+                    self._mode = "yoloe"
+                elif has_custom and has_yoloe:
+                    self._mode = "ensemble"
+                elif has_custom:
+                    self._mode = "custom"
+                else:
+                    self._mode = "yoloe"
+
+                if self._mode in ("custom", "ensemble") and has_custom:
                     from ultralytics import YOLO
 
-                    model = YOLO(str(CUSTOM_MODEL_PATH))
-                    self._model = model
-                    self._model_name = f"custom-yolo11m-{len(model.names)}cls"
-                    self._strict_whitelist = False
-                    self._class_to_slug = {
+                    c_model = YOLO(str(CUSTOM_MODEL_PATH))
+                    self._custom_model = c_model
+                    self._custom_class_to_slug = {
                         str(name).strip().lower(): CUSTOM_CLASS_ALIASES.get(
                             str(name).strip().lower(),
                             str(name).strip().lower().replace("_", "-").replace(" ", "-"),
                         )
-                        for name in model.names.values()
+                        for name in c_model.names.values()
                     }
-                else:
+
+                if self._mode in ("yoloe", "ensemble"):
                     from ultralytics import YOLOE
 
-                    model = YOLOE(str(YOLOE_PF_MODEL_PATH))
-                    self._model = model
+                    self._yoloe_model = YOLOE(str(YOLOE_PF_MODEL_PATH))
+
+                if self._mode == "ensemble" and self._custom_model and self._yoloe_model:
+                    self._model_name = f"ensemble-yolo11m-{len(self._custom_model.names)}cls+yoloe11l"
+                elif self._custom_model:
+                    self._model_name = f"custom-yolo11m-{len(self._custom_model.names)}cls"
+                else:
                     self._model_name = "yoloe-11l-pf"
-                    self._strict_whitelist = True
-                    self._class_to_slug = dict(YOLOE_PF_TO_SLUG)
 
                 self._load_error = None
             except Exception as exc:
@@ -262,10 +275,108 @@ class IngredientVisionDetector:
                 kept.append(cand)
         return kept
 
+    def _run_model_on_views(
+        self,
+        model,
+        views: List[Tuple[Image.Image, Tuple[float, float, float, float]]],
+        class_to_slug: Dict[str, str],
+        strict_whitelist: bool,
+        conf: float,
+        iou: float,
+        max_detections: int,
+    ) -> List[Dict[str, object]]:
+        results = model.predict(
+            source=[v[0] for v in views],
+            conf=conf,
+            iou=iou,
+            # Keep agnostic_nms=False before whitelist filtering so non-food boxes
+            # (tray, bowl, plate) never suppress real food boxes.
+            agnostic_nms=False,
+            max_det=max_detections,
+            verbose=False,
+        )
+        raw_detections: List[Dict[str, object]] = []
+        for (view_img, (vx1, vy1, vx2, vy2)), res in zip(views, results):
+            vw, vh = view_img.size
+            tile_w_norm = vx2 - vx1
+            tile_h_norm = vy2 - vy1
+            names = res.names or {}
+            boxes = res.boxes
+            if boxes is None or len(boxes) == 0:
+                continue
+
+            xyxy_list = boxes.xyxy.tolist()
+            conf_list = boxes.conf.tolist()
+            cls_list = boxes.cls.tolist()
+
+            for xyxy, score, cls_idx in zip(xyxy_list, conf_list, cls_list):
+                raw_label = str(names.get(int(cls_idx), "")).strip()
+                key = raw_label.lower()
+
+                if strict_whitelist:
+                    slug = class_to_slug.get(key)
+                    if not slug:
+                        continue
+                else:
+                    slug = class_to_slug.get(
+                        key, key.replace("_", "-").replace(" ", "-")
+                    )
+
+                conf_pct = round(float(score) * 100.0, 1)
+                x1, y1, x2, y2 = xyxy
+
+                gx1 = vx1 + (x1 / max(vw, 1)) * tile_w_norm
+                gy1 = vy1 + (y1 / max(vh, 1)) * tile_h_norm
+                gx2 = vx1 + (x2 / max(vw, 1)) * tile_w_norm
+                gy2 = vy1 + (y2 / max(vh, 1)) * tile_h_norm
+
+                norm_bbox = [
+                    round(max(0.0, min(1.0, gx1)), 4),
+                    round(max(0.0, min(1.0, gy1)), 4),
+                    round(max(0.0, min(1.0, gx2)), 4),
+                    round(max(0.0, min(1.0, gy2)), 4),
+                ]
+                raw_detections.append(
+                    {
+                        "slug": slug,
+                        "label": raw_label,
+                        "confidence": conf_pct,
+                        "bbox": norm_bbox,
+                    }
+                )
+        return self._merge_nms(raw_detections)
+
+    @classmethod
+    def _merge_ensemble(
+        cls,
+        primary_dets: List[Dict[str, object]],
+        secondary_dets: List[Dict[str, object]],
+        overlap_thresh: float = 0.40,
+    ) -> List[Dict[str, object]]:
+        """Priority merge: custom YOLO11m boxes take priority; YOLOE-11L fills missed items."""
+        merged = list(primary_dets)
+        for sec in secondary_dets:
+            s_box = tuple(sec["bbox"])  # type: ignore[arg-type]
+            s_slug = str(sec["slug"])
+            conflict = False
+            for pri in merged:
+                p_box = tuple(pri["bbox"])  # type: ignore[arg-type]
+                ov = cls._box_iou(s_box, p_box)
+                if ov >= overlap_thresh:
+                    # If both models agree on the same slug, keep higher confidence
+                    if str(pri["slug"]) == s_slug and float(sec["confidence"]) > float(pri["confidence"]):
+                        pri["confidence"] = sec["confidence"]
+                    conflict = True
+                    break
+            if not conflict:
+                merged.append(sec)
+        merged.sort(key=lambda d: -float(d["confidence"]))
+        return merged
+
     def detect_bytes(
         self,
         image_bytes: bytes,
-        conf: float = 0.35,
+        conf: float = 0.30,
         iou: float = 0.65,
         max_detections: int = 100,
         sliced: bool = True,
@@ -298,72 +409,42 @@ class IngredientVisionDetector:
                 views.append((crop, (tx1, ty1, tx2, ty2)))
 
         t0 = time.perf_counter()
-        results = self._model.predict(
-            source=[v[0] for v in views],
-            conf=conf,
-            iou=iou,
-            # IMPORTANT: keep agnostic_nms=False here so non-food boxes (tray, bowl,
-            # plate, container) never suppress real food boxes (e.g. meat) before
-            # whitelist filtering! Cross-class food NMS runs right after filtering.
-            agnostic_nms=False,
-            max_det=max_detections,
-            verbose=False,
-        )
+
+        primary_dets: List[Dict[str, object]] = []
+        secondary_dets: List[Dict[str, object]] = []
+
+        if self._custom_model is not None:
+            primary_dets = self._run_model_on_views(
+                model=self._custom_model,
+                views=views,
+                class_to_slug=self._custom_class_to_slug,
+                strict_whitelist=False,
+                conf=conf,
+                iou=iou,
+                max_detections=max_detections,
+            )
+
+        if self._yoloe_model is not None:
+            # Slightly higher confidence for secondary open-vocab YOLOE to keep precision high
+            yoloe_conf = max(conf + 0.05, 0.35) if self._custom_model is not None else conf
+            secondary_dets = self._run_model_on_views(
+                model=self._yoloe_model,
+                views=views,
+                class_to_slug=YOLOE_PF_TO_SLUG,
+                strict_whitelist=True,
+                conf=yoloe_conf,
+                iou=iou,
+                max_detections=max_detections,
+            )
+
         inference_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
-        raw_detections: List[Dict[str, object]] = []
-
-        for (view_img, (vx1, vy1, vx2, vy2)), res in zip(views, results):
-            vw, vh = view_img.size
-            tile_w_norm = vx2 - vx1
-            tile_h_norm = vy2 - vy1
-            names = res.names or {}
-            boxes = res.boxes
-            if boxes is None or len(boxes) == 0:
-                continue
-
-            xyxy_list = boxes.xyxy.tolist()
-            conf_list = boxes.conf.tolist()
-            cls_list = boxes.cls.tolist()
-
-            for xyxy, score, cls_idx in zip(xyxy_list, conf_list, cls_list):
-                raw_label = str(names.get(int(cls_idx), "")).strip()
-                key = raw_label.lower()
-
-                if self._strict_whitelist:
-                    slug = self._class_to_slug.get(key)
-                    if not slug:
-                        continue  # Filter out non-food objects cleanly
-                else:
-                    slug = self._class_to_slug.get(
-                        key, key.replace("_", "-").replace(" ", "-")
-                    )
-
-                conf_pct = round(float(score) * 100.0, 1)
-                x1, y1, x2, y2 = xyxy
-
-                # Map tile-local pixel coordinates back to global [0..1] normalized coords
-                gx1 = vx1 + (x1 / max(vw, 1)) * tile_w_norm
-                gy1 = vy1 + (y1 / max(vh, 1)) * tile_h_norm
-                gx2 = vx1 + (x2 / max(vw, 1)) * tile_w_norm
-                gy2 = vy1 + (y2 / max(vh, 1)) * tile_h_norm
-
-                norm_bbox = [
-                    round(max(0.0, min(1.0, gx1)), 4),
-                    round(max(0.0, min(1.0, gy1)), 4),
-                    round(max(0.0, min(1.0, gx2)), 4),
-                    round(max(0.0, min(1.0, gy2)), 4),
-                ]
-                raw_detections.append(
-                    {
-                        "slug": slug,
-                        "label": raw_label,
-                        "confidence": conf_pct,
-                        "bbox": norm_bbox,
-                    }
-                )
-
-        detections = self._merge_nms(raw_detections)
+        if self._custom_model is not None and self._yoloe_model is not None:
+            detections = self._merge_ensemble(primary_dets, secondary_dets)
+        elif self._custom_model is not None:
+            detections = primary_dets
+        else:
+            detections = secondary_dets
 
         best_by_slug: Dict[str, float] = {}
         for det in detections:

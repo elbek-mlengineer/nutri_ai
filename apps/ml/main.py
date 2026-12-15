@@ -174,7 +174,7 @@ def health() -> Dict[str, object]:
 @app.post("/detect", response_model=VisionDetectResponse)
 async def detect_ingredients(
     file: UploadFile = File(...),
-    conf: float = Query(default=0.35, ge=0.05, le=0.95),
+    conf: float = Query(default=0.30, ge=0.05, le=0.95),
     sliced: bool = Query(default=True),
 ) -> VisionDetectResponse:
     if file.content_type and not file.content_type.startswith("image/"):
