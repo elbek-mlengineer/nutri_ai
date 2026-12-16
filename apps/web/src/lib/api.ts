@@ -255,6 +255,7 @@ class ApiClient {
   async getTelegramBotSessionStatus(code: string): Promise<{
     status: 'PENDING' | 'AWAITING_PHONE' | 'APPROVED' | 'CONSUMED' | 'EXPIRED';
     phoneNumberMasked?: string;
+    quickLoginApproved?: boolean;
   }> {
     return this.request('/auth/telegram/bot/session-status', {
       method: 'POST',

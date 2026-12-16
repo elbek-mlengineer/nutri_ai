@@ -6,6 +6,8 @@ import {
   Patch,
   Body,
   Param,
+  Query,
+  Redirect,
   Req,
   Res,
   Headers,
@@ -152,6 +154,23 @@ export class AuthController {
     }
 
     return result;
+  }
+
+  @Get('telegram/magic')
+  @Redirect()
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  redirectTelegramMagicLink(@Query('token') token?: string) {
+    const webBase = (process.env.WEB_URL || 'http://localhost:3000')
+      .trim()
+      .replace(/\/+$/, '');
+    const cleanToken = (token || '').trim();
+    if (!/^[a-f0-9]{32,128}$/i.test(cleanToken)) {
+      return { url: `${webBase}/uz`, statusCode: 302 };
+    }
+    return {
+      url: `${webBase}/auth/telegram/magic?token=${encodeURIComponent(cleanToken)}`,
+      statusCode: 302,
+    };
   }
 
   @Get('telegram/bot/status')

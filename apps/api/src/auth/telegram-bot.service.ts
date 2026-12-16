@@ -43,6 +43,7 @@ interface InMemoryTelegramSession {
   phoneNumber?: string;
   otpCode?: string;
   magicTokenHash?: string;
+  quickLoginApproved?: boolean;
   expiresAt: number;
   consumedAt?: number;
 }
@@ -91,6 +92,7 @@ const PLAIN_START_REGEX = /^\/start(?:@[A-Za-z0-9_]+)?$/i;
 const DELETE_ACCOUNT_REGEX = /^\/delete_account(?:@[A-Za-z0-9_]+)?$/i;
 const CALLBACK_CONFIRM_DELETE = 'confirm_delete_account';
 const CALLBACK_CANCEL_DELETE = 'cancel_delete_account';
+const CALLBACK_QUICK_LOGIN_PREFIX = 'quick_login:';
 
 export function normalizePhoneNumber(raw: string): string {
   const digits = (raw || '').replace(/[^\d]/g, '');
@@ -107,14 +109,6 @@ export function maskPhoneNumber(phone?: string | null): string | undefined {
 
 function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 @Injectable()
@@ -145,6 +139,35 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
   private getWebBaseUrl(): string {
     const raw = (process.env.WEB_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
     return raw || 'http://localhost:3000';
+  }
+
+  private buildMagicButtonUrl(rawMagicToken: string): string {
+    const webBase = this.getWebBaseUrl();
+    const directUrl = `${webBase}/auth/telegram/magic?token=${rawMagicToken}`;
+
+    try {
+      const parsed = new URL(webBase);
+      const host = parsed.hostname.toLowerCase();
+      const isLocalHost =
+        host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+
+      if (!isLocalHost) {
+        return directUrl;
+      }
+
+      // Telegram rejects `localhost` and raw `127.0.0.1` in inline_keyboard `url` buttons.
+      // Use public loopback alias `localtest.me` (resolves to 127.0.0.1) pointing to our
+      // API GET /api/v1/auth/telegram/magic redirector, which 302-redirects the browser
+      // directly to `${WEB_URL}/auth/telegram/magic?token=...` (preserving exact localhost:3000 origin).
+      const apiBase = (
+        process.env.API_URL || `http://localhost:${process.env.PORT || 4000}`
+      ).trim();
+      const parsedApi = new URL(apiBase);
+      const apiPort = parsedApi.port || (parsedApi.protocol === 'https:' ? '443' : '80');
+      return `http://localtest.me:${apiPort}/api/v1/auth/telegram/magic?token=${rawMagicToken}`;
+    } catch {
+      return directUrl;
+    }
   }
 
   isConfigured(): boolean {
@@ -362,6 +385,7 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
   async getLoginSessionStatus(sessionCode: string): Promise<{
     status: TelegramSessionStatus;
     phoneNumberMasked?: string;
+    quickLoginApproved?: boolean;
   }> {
     await this.pruneExpired();
     const normalized = (sessionCode || '').trim().toLowerCase();
@@ -384,9 +408,11 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
         return { status: 'EXPIRED' };
       }
 
+      const rawData = entry.telegramData as Record<string, any> | null;
       return {
         status: entry.status as TelegramSessionStatus,
         phoneNumberMasked: maskPhoneNumber(entry.phoneNumber),
+        quickLoginApproved: Boolean(rawData?.quickLoginApproved),
       };
     }
 
@@ -404,6 +430,7 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     return {
       status: mem.status,
       phoneNumberMasked: maskPhoneNumber(mem.phoneNumber),
+      quickLoginApproved: Boolean(mem.quickLoginApproved),
     };
   }
 
@@ -815,6 +842,13 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
+      // If this Telegram user already verified and saved a phone number in DB, issue a fresh code + 1-click link directly
+      const existingPhone = await this.findSavedPhoneForTelegramUser(from.id);
+      if (existingPhone) {
+        await this.issueCredentialsForSession(chatId, { ...telegramUser, phone_number: existingPhone }, existingPhone, entry.id);
+        return;
+      }
+
       await this.prisma!.telegramAuthSession.update({
         where: { id: entry.id },
         data: {
@@ -925,6 +959,28 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     const expiresAt = new Date(Date.now() + LOGIN_TTL_MS);
 
     if (this.hasDbSessionStore()) {
+      const existingPhone = await this.findSavedPhoneForTelegramUser(from.id);
+      if (existingPhone) {
+        const created = await this.prisma!.telegramAuthSession.create({
+          data: {
+            sessionCode: code,
+            purpose: 'login',
+            status: 'AWAITING_PHONE',
+            telegramChatId: chatId.toString(),
+            telegramUserId: from.id.toString(),
+            telegramData: telegramUser as any,
+            expiresAt,
+          },
+        });
+        await this.issueCredentialsForSession(
+          chatId,
+          { ...telegramUser, phone_number: existingPhone },
+          existingPhone,
+          created.id,
+        );
+        return;
+      }
+
       await this.prisma!.telegramAuthSession.create({
         data: {
           sessionCode: code,
@@ -1000,31 +1056,76 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     // 1. Immediately persist user & phone number in PostgreSQL
     await this.persistPhoneNumberToDatabase(telegramUser, phoneNumber);
 
-    // 2. Generate 6-digit OTP code & cryptographic one-time magic link token
+    // 2. Remove the contact reply keyboard cleanly
+    await this.sendMessageSafe(
+      chatId,
+      `✅ Telefon raqamingiz (${phoneNumber}) tasdiqlandi.`,
+      {
+        reply_markup: { remove_keyboard: true },
+      },
+    );
+
+    // 3. Issue 6-digit OTP code & one-time 1-click magic link
+    await this.issueCredentialsForSession(chatId, telegramUser, phoneNumber);
+  }
+
+  private async findSavedPhoneForTelegramUser(telegramUserId: number): Promise<string | null> {
+    if (!this.prisma) return null;
+    try {
+      const identity = await this.prisma.authIdentity.findUnique({
+        where: {
+          provider_providerUserId: {
+            provider: AuthProvider.TELEGRAM,
+            providerUserId: telegramUserId.toString(),
+          },
+        },
+        include: { user: { select: { phoneNumber: true } } },
+      });
+      const phone = identity?.user?.phoneNumber;
+      return phone && phone.length >= 8 ? phone : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async issueCredentialsForSession(
+    chatId: number,
+    telegramUser: VerifiedTelegramBotUser,
+    phoneNumber: string,
+    explicitDbSessionId?: string,
+  ): Promise<void> {
     const otpCode = await this.generateUniqueOtpCode();
     const rawMagicToken = crypto.randomBytes(32).toString('hex');
     const magicTokenHash = hashToken(rawMagicToken);
     const expiresAt = new Date(Date.now() + LOGIN_TTL_MS);
+    let resolvedSessionCode = '';
 
     if (this.hasDbSessionStore()) {
-      // Find the latest AWAITING_PHONE login session for this Telegram chat
-      const pending = await this.prisma!.telegramAuthSession.findFirst({
-        where: {
-          telegramChatId: chatId.toString(),
-          purpose: 'login',
-          status: 'AWAITING_PHONE',
-          expiresAt: { gt: new Date() },
-        },
-        orderBy: { updatedAt: 'desc' },
-      });
+      const targetRow = explicitDbSessionId
+        ? await this.prisma!.telegramAuthSession.findUnique({
+            where: { id: explicitDbSessionId },
+            select: { id: true, sessionCode: true },
+          })
+        : await this.prisma!.telegramAuthSession.findFirst({
+            where: {
+              telegramChatId: chatId.toString(),
+              purpose: 'login',
+              status: 'AWAITING_PHONE',
+              expiresAt: { gt: new Date() },
+            },
+            orderBy: { updatedAt: 'desc' },
+            select: { id: true, sessionCode: true },
+          });
 
-      if (pending) {
+      if (targetRow) {
+        resolvedSessionCode = targetRow.sessionCode;
         await this.prisma!.telegramAuthSession.update({
-          where: { id: pending.id },
+          where: { id: targetRow.id },
           data: {
             status: 'APPROVED',
-            telegramUserId: from.id.toString(),
-            telegramData: telegramUser as any,
+            telegramChatId: chatId.toString(),
+            telegramUserId: telegramUser.id.toString(),
+            telegramData: { ...telegramUser, quickLoginApproved: false } as any,
             phoneNumber,
             otpCode,
             magicTokenHash,
@@ -1032,14 +1133,15 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
           },
         });
       } else {
+        resolvedSessionCode = crypto.randomBytes(16).toString('hex');
         await this.prisma!.telegramAuthSession.create({
           data: {
-            sessionCode: crypto.randomBytes(16).toString('hex'),
+            sessionCode: resolvedSessionCode,
             purpose: 'login',
             status: 'APPROVED',
             telegramChatId: chatId.toString(),
-            telegramUserId: from.id.toString(),
-            telegramData: telegramUser as any,
+            telegramUserId: telegramUser.id.toString(),
+            telegramData: { ...telegramUser, quickLoginApproved: false } as any,
             phoneNumber,
             otpCode,
             magicTokenHash,
@@ -1062,62 +1164,47 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
       }
 
       if (target) {
+        resolvedSessionCode = target.sessionCode;
         target.status = 'APPROVED';
-        target.telegramUserId = from.id.toString();
+        target.telegramUserId = telegramUser.id.toString();
         target.telegramUser = telegramUser;
         target.phoneNumber = phoneNumber;
         target.otpCode = otpCode;
         target.magicTokenHash = magicTokenHash;
+        target.quickLoginApproved = false;
         target.expiresAt = expiresAt.getTime();
       } else {
-        const code = crypto.randomBytes(16).toString('hex');
-        this.memorySessions.set(code, {
+        resolvedSessionCode = crypto.randomBytes(16).toString('hex');
+        this.memorySessions.set(resolvedSessionCode, {
           id: crypto.randomUUID(),
-          sessionCode: code,
+          sessionCode: resolvedSessionCode,
           purpose: 'login',
           status: 'APPROVED',
           telegramChatId: chatId.toString(),
-          telegramUserId: from.id.toString(),
+          telegramUserId: telegramUser.id.toString(),
           telegramUser,
           phoneNumber,
           otpCode,
           magicTokenHash,
+          quickLoginApproved: false,
           expiresAt: expiresAt.getTime(),
         });
       }
     }
 
-    // 3. Remove the contact reply keyboard cleanly
-    await this.sendMessageSafe(
-      chatId,
-      `✅ Telefon raqamingiz (${phoneNumber}) bazaga muvaffaqiyatli saqlandi!`,
-      {
-        reply_markup: { remove_keyboard: true },
-      },
-    );
-
-    // 4. Send the 6-digit code and one-time automatic login link
-    const magicUrl = `${this.getWebBaseUrl()}/auth/telegram/magic?token=${rawMagicToken}`;
-    const isHttpsPublicUrl = /^https:\/\//i.test(magicUrl);
+    const buttonUrl = this.buildMagicButtonUrl(rawMagicToken);
 
     const loginMsg =
-      `🔐 <b>Nutri tizimiga kirish</b>\n\n` +
-      `6 xonali kirish kodingiz:\n` +
-      `<code>${otpCode}</code>\n\n` +
-      `🔗 Bir martalik avtomatik kirish havolasi:\n` +
-      `<a href="${escapeHtml(magicUrl)}">${escapeHtml(magicUrl)}</a>\n\n` +
-      `⏳ Kod va havola <b>5 daqiqa</b> amal qiladi va faqat <b>1 marta</b> ishlatiladi.`;
+      `<blockquote><code>${otpCode}</code></blockquote>\n\n` +
+      `⏳ Kod <b>5 daqiqa</b> amal qiladi. Saytga kodni kiriting yoki quyidagi tugma orqali 1 bosishda kiring.`;
 
     const extra: Record<string, any> = {
       parse_mode: 'HTML',
       disable_web_page_preview: true,
+      reply_markup: {
+        inline_keyboard: [[{ text: '⚡ 1 bosishda kirish ↗', url: buttonUrl }]],
+      },
     };
-
-    if (isHttpsPublicUrl) {
-      extra.reply_markup = {
-        inline_keyboard: [[{ text: '🚀 Nutri ga avtomatik kirish', url: magicUrl }]],
-      };
-    }
 
     await this.sendMessageSafe(chatId, loginMsg, extra);
   }
@@ -1295,6 +1382,12 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
 
     if (!from || from.is_bot) return;
 
+    if (data && data.startsWith(CALLBACK_QUICK_LOGIN_PREFIX)) {
+      const sessionCode = data.slice(CALLBACK_QUICK_LOGIN_PREFIX.length).trim().toLowerCase();
+      await this.handleQuickLoginCallback(callbackId, from.id, sessionCode, chatId, messageId);
+      return;
+    }
+
     if (data === CALLBACK_CANCEL_DELETE) {
       await this.answerCallbackQuerySafe(callbackId, 'Bekor qilindi');
       if (chatId && messageId) {
@@ -1386,19 +1479,99 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async handleQuickLoginCallback(
+    callbackId: string,
+    telegramUserId: number,
+    sessionCode: string,
+    chatId?: number,
+    messageId?: number,
+  ): Promise<void> {
+    await this.pruneExpired();
+    const now = new Date();
+    let approved = false;
+
+    if (this.hasDbSessionStore()) {
+      const entry = await this.prisma!.telegramAuthSession.findUnique({
+        where: { sessionCode },
+      });
+
+      if (
+        entry &&
+        entry.purpose === 'login' &&
+        entry.status === 'APPROVED' &&
+        !entry.consumedAt &&
+        entry.expiresAt > now &&
+        entry.telegramUserId === telegramUserId.toString()
+      ) {
+        const prevData = (entry.telegramData as Record<string, any>) || {};
+        await this.prisma!.telegramAuthSession.update({
+          where: { id: entry.id },
+          data: {
+            telegramData: { ...prevData, quickLoginApproved: true } as any,
+          },
+        });
+        approved = true;
+      }
+    } else {
+      const mem = this.memorySessions.get(sessionCode);
+      if (
+        mem &&
+        mem.purpose === 'login' &&
+        mem.status === 'APPROVED' &&
+        !mem.consumedAt &&
+        mem.expiresAt > Date.now() &&
+        mem.telegramUserId === telegramUserId.toString()
+      ) {
+        mem.quickLoginApproved = true;
+        approved = true;
+      }
+    }
+
+    if (!approved) {
+      await this.answerCallbackQuerySafe(
+        callbackId,
+        '⚠️ Bu kirish tugmasi eskirgan yoki allaqachon ishlatilgan.',
+      );
+      if (chatId && messageId) {
+        await this.editMessageTextSafe(
+          chatId,
+          messageId,
+          '⚠️ Kirish havolasi eskirgan yoki allaqachon ishlatilgan. Saytdan qaytadan kirishni bosing.',
+        );
+      }
+      return;
+    }
+
+    await this.answerCallbackQuerySafe(
+      callbackId,
+      '✅ Kirish tasdiqlandi! Saytda Dashboard ochilmoqda...',
+    );
+
+    if (chatId && messageId) {
+      await this.editMessageTextSafe(
+        chatId,
+        messageId,
+        '✅ <b>1 bosishda kirish tasdiqlandi!</b>\n\nBrauzerga qayting — Nutri Dashboard avtomatik ochiladi.',
+        { parse_mode: 'HTML' },
+      );
+    }
+  }
+
   private async editMessageTextSafe(
     chatId: number,
     messageId: number,
     text: string,
+    extra?: Record<string, any>,
   ): Promise<void> {
     try {
       await this.callTelegramApi('editMessageText', {
         chat_id: chatId,
         message_id: messageId,
         text,
+        ...extra,
       });
     } catch {
-      await this.sendMessageSafe(chatId, text);
+      await this.sendMessageSafe(chatId, text, extra);
     }
   }
 

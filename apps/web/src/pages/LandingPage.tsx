@@ -794,7 +794,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   return (
     <div
       ref={rootRef}
-      className="nutri-liquid-landing relative min-h-screen antialiased selection:bg-orange-500/20"
+      className="nutri-liquid-landing relative min-h-screen antialiased selection:bg-[#0C9560]/20 dark:selection:bg-[#75E3A2]/25"
     >
       {/* AMBIENT ORGANIC MESH GRADIENT BACKDROP */}
       <div className="ambient-canvas" aria-hidden="true">
@@ -828,7 +828,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <NutriLogo className="h-7 sm:h-8" alt="Nutri AI" />
               <span
                 className="hidden sm:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full liquid-glass-subtle"
-                style={{ color: 'var(--accent-sage)' }}
+                style={{ color: 'var(--accent-nutri)' }}
               >
                 {t.offlineTag}
               </span>
@@ -859,7 +859,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         : 'hover:bg-white/25 dark:hover:bg-white/10'
                     }`}
                     style={{
-                      color: isActive ? 'var(--accent-coral)' : 'var(--lg-ink-secondary)',
+                      color: isActive ? 'var(--accent-nutri)' : 'var(--lg-ink-secondary)',
                     }}
                   >
                     {item.label}
@@ -883,11 +883,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       type="button"
                       onClick={() => onChangeLocale(loc)}
                       aria-pressed={active}
-                      className="px-2 sm:px-2.5 py-1 rounded-full transition-colors duration-200 active:scale-95"
-                      style={{
-                        background: active ? 'var(--accent-coral)' : 'transparent',
-                        color: active ? '#ffffff' : 'var(--lg-ink-secondary)',
-                      }}
+                      className={`px-2 sm:px-2.5 py-1 rounded-full transition-all duration-200 active:scale-95 ${
+                        active ? 'pill-nutri-active' : ''
+                      }`}
+                      style={active ? undefined : { color: 'var(--lg-ink-secondary)' }}
                     >
                       {loc.toUpperCase()}
                     </button>
@@ -908,7 +907,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenLogin()}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full btn-liquid-coral text-xs font-semibold shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full btn-liquid-nutri text-xs font-semibold shrink-0"
               >
                 <span>{t.navLogin}</span>
               </button>
@@ -947,7 +946,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenLogin({ tab: 'search' })}
-                  className="btn-liquid-coral rounded-full px-6 py-3 text-sm font-semibold inline-flex items-center gap-2"
+                  className="btn-liquid-nutri rounded-full px-6 py-3 text-sm font-semibold inline-flex items-center gap-2"
                 >
                   <Camera className="w-4 h-4" />
                   <span>{t.heroCtaPrimary}</span>
@@ -974,8 +973,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       ref={matchBadgeRef}
                       className="tabular-nums font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
                       style={{
-                        background: 'var(--accent-sage-soft)',
-                        color: 'var(--accent-sage)',
+                        background: 'var(--accent-nutri-soft)',
+                        color: 'var(--accent-nutri)',
                       }}
                     >
                       <Sparkles className="w-3 h-3" />
@@ -1033,8 +1032,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div
                     className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                     style={{
-                      background: 'var(--accent-sage-soft)',
-                      color: 'var(--accent-sage)',
+                      background: 'var(--accent-nutri-soft)',
+                      color: 'var(--accent-nutri)',
                     }}
                   >
                     <Sparkles className="w-4 h-4" />
@@ -1057,8 +1056,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div
                     className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                     style={{
-                      background: 'var(--accent-coral-soft)',
-                      color: 'var(--accent-coral)',
+                      background: 'var(--accent-leaf-soft)',
+                      color: 'var(--accent-nutri-leaf)',
                     }}
                   >
                     <Scan className="w-4 h-4" />
@@ -1112,11 +1111,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       type="button"
                       onClick={() => setFilter(item.key)}
                       aria-pressed={active}
-                      className="px-3.5 py-1.5 rounded-full transition-colors duration-200 active:scale-95"
-                      style={{
-                        background: active ? 'var(--accent-coral)' : 'transparent',
-                        color: active ? '#ffffff' : 'var(--lg-ink-secondary)',
-                      }}
+                      className={`px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-95 ${
+                        active ? 'pill-nutri-active' : ''
+                      }`}
+                      style={active ? undefined : { color: 'var(--lg-ink-secondary)' }}
                     >
                       {item.label}
                     </button>
@@ -1131,7 +1129,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => handleShiftCarousel(-1)}
-                className="hidden md:flex w-11 h-11 rounded-full btn-liquid-coral items-center justify-center shrink-0"
+                className="hidden md:flex w-11 h-11 rounded-full btn-liquid-nutri items-center justify-center shrink-0"
                 aria-label={t.prevAria}
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -1188,8 +1186,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           <span
                             className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center gap-1"
                             style={{
-                              background: 'var(--accent-sage-soft)',
-                              color: 'var(--accent-sage)',
+                              background: 'var(--accent-nutri-soft)',
+                              color: 'var(--accent-nutri)',
                             }}
                           >
                             <Sparkles className="w-3 h-3" />
@@ -1217,8 +1215,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             style={{
                               color:
                                 dish.type === 'full'
-                                  ? 'var(--accent-sage)'
-                                  : 'var(--accent-coral)',
+                                  ? 'var(--accent-nutri)'
+                                  : 'var(--accent-nutri-leaf)',
                             }}
                           >
                             {dish.type === 'full' ? (
@@ -1262,7 +1260,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenLogin({ tab: 'home' })}
-                          className="w-9 h-9 rounded-full btn-liquid-coral flex items-center justify-center"
+                          className="w-9 h-9 rounded-full btn-liquid-nutri flex items-center justify-center"
                           aria-label={t.openRecipeAria}
                         >
                           <ArrowRight className="w-4 h-4" />
@@ -1277,7 +1275,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => handleShiftCarousel(1)}
-                className="hidden md:flex w-11 h-11 rounded-full btn-liquid-coral items-center justify-center shrink-0"
+                className="hidden md:flex w-11 h-11 rounded-full btn-liquid-nutri items-center justify-center shrink-0"
                 aria-label={t.nextAria}
               >
                 <ChevronRight className="w-5 h-5" />
@@ -1290,7 +1288,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => handleShiftCarousel(-1)}
-                  className="w-10 h-10 rounded-full btn-liquid-coral flex items-center justify-center"
+                  className="w-10 h-10 rounded-full btn-liquid-nutri flex items-center justify-center"
                   aria-label={t.prevAria}
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -1298,7 +1296,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => handleShiftCarousel(1)}
-                  className="w-10 h-10 rounded-full btn-liquid-coral flex items-center justify-center"
+                  className="w-10 h-10 rounded-full btn-liquid-nutri flex items-center justify-center"
                   aria-label={t.nextAria}
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -1342,36 +1340,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                 {/* Interactive YOLO11 Bounding Boxes */}
                 <div
-                  className="vision-bbox absolute top-[21%] left-[21%] w-[44%] h-[33%] rounded-2xl border-2 border-emerald-400/90 bg-emerald-400/10 backdrop-blur-[2px]"
+                  className="vision-bbox absolute top-[21%] left-[21%] w-[44%] h-[33%] rounded-2xl border-2 border-[#0C9560]/90 bg-[#0C9560]/12 backdrop-blur-[2px]"
                   aria-hidden={!visionActive}
                 >
-                  <span className="absolute -top-6 left-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600/90 text-white shadow tabular-nums whitespace-nowrap">
+                  <span className="absolute -top-6 left-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#064B38]/95 text-white shadow tabular-nums whitespace-nowrap">
                     {t.bboxPumpkin}
                   </span>
                 </div>
 
                 <div
-                  className="vision-bbox absolute top-[35%] left-[52%] w-[28%] h-[22%] rounded-xl border-2 border-amber-300/95 bg-amber-300/10 backdrop-blur-[2px]"
+                  className="vision-bbox absolute top-[35%] left-[52%] w-[28%] h-[22%] rounded-xl border-2 border-[#72C94C]/95 bg-[#72C94C]/14 backdrop-blur-[2px]"
                   style={{ transitionDelay: '80ms' }}
                   aria-hidden={!visionActive}
                 >
-                  <span className="absolute -top-6 right-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/95 text-white shadow tabular-nums whitespace-nowrap">
+                  <span className="absolute -top-6 right-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#359436]/95 text-white shadow tabular-nums whitespace-nowrap">
                     {t.bboxCheese}
                   </span>
                 </div>
 
                 <div
-                  className="vision-bbox absolute top-[57%] left-[25%] w-[26%] h-[20%] rounded-xl border-2 border-orange-400/95 bg-orange-400/10 backdrop-blur-[2px]"
+                  className="vision-bbox absolute top-[57%] left-[25%] w-[26%] h-[20%] rounded-xl border-2 border-[#35C978]/95 bg-[#35C978]/14 backdrop-blur-[2px]"
                   style={{ transitionDelay: '140ms' }}
                   aria-hidden={!visionActive}
                 >
-                  <span className="absolute -bottom-6 left-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-600/95 text-white shadow tabular-nums whitespace-nowrap">
+                  <span className="absolute -bottom-6 left-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0C9560]/95 text-white shadow tabular-nums whitespace-nowrap">
                     {t.bboxSeeds}
                   </span>
                 </div>
 
                 {/* Circular Metric Badge */}
-                <div className="btn-liquid-coral w-20 h-20 sm:w-24 sm:h-24 rounded-full absolute -bottom-3 -left-2 sm:bottom-2 sm:-left-5 flex flex-col items-center justify-center text-center leading-tight select-none">
+                <div className="btn-liquid-nutri w-20 h-20 sm:w-24 sm:h-24 rounded-full absolute -bottom-3 -left-2 sm:bottom-2 sm:-left-5 flex flex-col items-center justify-center text-center leading-tight select-none">
                   <span className="text-base sm:text-lg font-extrabold tabular-nums">99.2%</span>
                   <span className="text-[10px] font-semibold opacity-90 tracking-wide">NDCG@5</span>
                 </div>
@@ -1406,7 +1404,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="lg:col-span-6 space-y-5">
               <div
                 className="gsap-vision-copy inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass text-xs font-semibold"
-                style={{ color: 'var(--accent-coral)' }}
+                style={{ color: 'var(--accent-nutri)' }}
               >
                 <span>Vision AI + LightGBM</span>
               </div>
@@ -1436,7 +1434,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="liquid-glass rounded-2xl p-3.5 text-center">
                   <div
                     className="text-lg sm:text-xl font-bold tabular-nums"
-                    style={{ color: 'var(--accent-sage)' }}
+                    style={{ color: 'var(--accent-nutri)' }}
                   >
                     75.3%
                   </div>
@@ -1450,7 +1448,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="liquid-glass rounded-2xl p-3.5 text-center">
                   <div
                     className="text-lg sm:text-xl font-bold tabular-nums"
-                    style={{ color: 'var(--accent-coral)' }}
+                    style={{ color: 'var(--accent-nutri-leaf)' }}
                   >
                     100%
                   </div>
@@ -1500,7 +1498,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="lg:col-span-6 space-y-5">
               <div
                 className="gsap-mobile-copy inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass text-xs font-semibold"
-                style={{ color: 'var(--accent-sage)' }}
+                style={{ color: 'var(--accent-nutri)' }}
               >
                 <span>ServingScaler • Wake Lock • Telegram Auth</span>
               </div>
@@ -1524,7 +1522,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onPointerMove={handleSpecularMove}
                   className="liquid-glass-strong specular-card rounded-2xl px-4 py-3 flex items-center gap-3 min-w-[205px] text-left"
                 >
-                  <div className="w-9 h-9 rounded-xl btn-liquid-coral flex items-center justify-center text-white shrink-0">
+                  <div className="w-9 h-9 rounded-xl btn-liquid-nutri flex items-center justify-center shrink-0">
                     <Globe className="w-4 h-4" />
                   </div>
                   <div className="leading-tight">
@@ -1544,8 +1542,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div
                     className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
                     style={{
-                      background: 'linear-gradient(180deg, #38bdf8, #0284c7)',
-                      boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.45)',
+                      background: 'linear-gradient(145deg, #0C9560 0%, #064B38 100%)',
+                      boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.4)',
                     }}
                   >
                     <TelegramPlaneIcon className="w-4 h-4" />
@@ -1581,8 +1579,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <span
                       className="text-[11px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
                       style={{
-                        background: 'var(--accent-sage-soft)',
-                        color: 'var(--accent-sage)',
+                        background: 'var(--accent-nutri-soft)',
+                        color: 'var(--accent-nutri)',
                       }}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -1590,14 +1588,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </span>
                   </div>
 
-                  {/* Highlighted Coral Liquid Glass Recipe Card Inside Phone */}
+                  {/* Highlighted Nutri Emerald Liquid Glass Recipe Card Inside Phone */}
                   <div
                     className="rounded-[24px] p-4 text-white relative overflow-hidden"
                     style={{
                       background:
-                        'linear-gradient(155deg, rgba(242, 114, 68, 0.92) 0%, rgba(224, 83, 38, 0.88) 100%)',
+                        'linear-gradient(148deg, #064B38 0%, #0C9560 56%, #4BB853 100%)',
                       boxShadow:
-                        'inset 0 1.5px 1px rgba(255,255,255,0.45), 0 14px 28px -8px rgba(228,87,38,0.45)',
+                        'inset 0 1.5px 1px rgba(255,255,255,0.42), 0 14px 28px -8px rgba(6,75,56,0.45)',
                     }}
                   >
                     <div className="flex items-center gap-3 mb-3">
@@ -1676,7 +1674,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     style={{ color: 'var(--lg-ink-muted)' }}
                     aria-hidden="true"
                   >
-                    <Home className="w-4 h-4" style={{ color: 'var(--accent-coral)' }} />
+                    <Home className="w-4 h-4" style={{ color: 'var(--accent-nutri)' }} />
                     <Search className="w-4 h-4" />
                     <Camera className="w-4 h-4" />
                     <Heart className="w-4 h-4" />
@@ -1698,7 +1696,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="text-[11px] font-bold truncate">{t.miniSoup}</div>
                     <div
                       className="text-[10px] font-semibold inline-flex items-center gap-0.5"
-                      style={{ color: 'var(--accent-sage)' }}
+                      style={{ color: 'var(--accent-nutri)' }}
                     >
                       <Sparkles className="w-2.5 h-2.5" />
                       <span>94% AI</span>
@@ -1719,7 +1717,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="text-[11px] font-bold truncate">{t.miniManti}</div>
                     <div
                       className="text-[10px] font-semibold inline-flex items-center gap-0.5"
-                      style={{ color: 'var(--accent-coral)' }}
+                      style={{ color: 'var(--accent-nutri-leaf)' }}
                     >
                       <span>{t.miniMantiMeta}</span>
                       <Star className="w-2.5 h-2.5 fill-current" />
@@ -1749,25 +1747,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {[
                 {
                   icon: Camera,
-                  color: 'var(--accent-coral)',
+                  color: 'var(--accent-nutri)',
                   title: t.srv1T,
                   desc: t.srv1D,
                 },
                 {
                   icon: Sparkles,
-                  color: 'var(--accent-sage)',
+                  color: 'var(--accent-nutri-leaf)',
                   title: t.srv2T,
                   desc: t.srv2D,
                 },
                 {
                   icon: Timer,
-                  color: 'var(--accent-coral)',
+                  color: 'var(--accent-nutri)',
                   title: t.srv3T,
                   desc: t.srv3D,
                 },
                 {
                   icon: Globe,
-                  color: 'var(--accent-sage)',
+                  color: 'var(--accent-nutri-leaf)',
                   title: t.srv4T,
                   desc: t.srv4D,
                 },
@@ -1850,7 +1848,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   />
                   <button
                     type="submit"
-                    className="btn-liquid-coral rounded-full px-4 py-1.5 text-xs font-semibold shrink-0"
+                    className="btn-liquid-nutri rounded-full px-4 py-1.5 text-xs font-semibold shrink-0"
                   >
                     {t.footerBtn}
                   </button>

@@ -1,17 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import {
-  X,
-  ExternalLink,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  ArrowLeft,
-  KeyRound,
-  Smartphone,
-  Link2,
-} from 'lucide-react';
+import { X, CheckCircle2, AlertCircle, Loader2, Send } from 'lucide-react';
 import { Locale, UserDto } from '@recipe-finder/contracts';
 import { api } from '../lib/api.js';
 import { NutriLogo } from './NutriLogo.js';
@@ -30,7 +20,7 @@ interface BotSession {
   expiresAt: number;
 }
 
-const TelegramIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+const TelegramFilledIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <path
       fill="currentColor"
@@ -41,75 +31,91 @@ const TelegramIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' 
 
 const COPY = {
   [Locale.UZ]: {
-    title: 'Nutri hisobiga kirish',
-    subtitle:
-      'Telegram bot orqali telefon raqamingizni yuboring — bot sizga 6 xonali kod va bir martalik kirish havolasini beradi.',
+    step1Label: 'Telegram',
+    step2Label: 'Kod',
+    step3Label: 'Dashboard',
+    startTitle: 'Nutri hisobiga kirish',
+    startSubtitle: 'Telegram bot orqali tez va xavfsiz kiring.',
     telegramCta: 'Telegram orqali kirish',
     openingTelegram: 'Telegram ochilmoqda...',
-    alreadyHaveCode: 'Allaqachon 6 xonali kodingiz bormi?',
-    back: 'Orqaga',
-    stepWaitingStart: 'Telegram botda «Start» tugmasini bosing',
-    stepAwaitingPhone: 'Botda «📱 Telefon raqamni yuborish» tugmasini bosing',
-    stepApprovedPrefix: 'Telefon raqamingiz tasdiqlandi',
-    stepApprovedHint: 'Bot yuborgan 6 xonali kodni kiriting yoki bir martalik havolani bosing.',
-    stepExpired: 'Sessiya muddati tugadi. Qaytadan Telegram orqali kirishni bosing.',
-    otpLabel: 'Bot yuborgan 6 xonali kod',
-    verifyBtn: 'Kodni tasdiqlash va kirish',
+    verifyTitle: 'Telegram kodini kiriting',
+    verifySubtitle: 'Botni oching, raqamingizni ulashing va 6 xonali kodni kiriting.',
+    openBotBtn: 'Telegram botini ochish',
+    codeValidHint: 'Kod 5 daqiqa amal qiladi',
+    codeExpiredHint: 'Kod muddati tugadi — yangi kod so‘rang',
+    verifyBtn: 'Kodni tasdiqlash',
     verifying: 'Tekshirilmoqda...',
-    reopenBot: 'Telegram botni ochish',
-    magicLinkNote:
-      'Yoki bot yuborgan bir martalik havolani bosing — hisobingiz avtomatik ochilib dashboardga o‘tadi.',
+    requestNewCode: 'Yangi kod so‘rash',
+    requestingNewCode: 'Yangi kod yaratilmoqda...',
+    footerNote: 'Bir martalik link orqali ham kirish mumkin',
+    helpBtn: 'Yordam',
+    helpText:
+      '1) Telegram botda telefon raqamingizni ulashing. 2) Bot yuborgan 6 xonali kodni shu yerga kiriting yoki ⚡ «1 bosishda kirish» tugmasini bosing.',
+    phoneVerifiedPrefix: 'Raqam tasdiqlandi',
     errBotInit: "Telegram bot bilan bog'lanib bo'lmadi. Qaytadan urinib ko'ring.",
     errInvalidCode: "6 xonali kod noto'g'ri yoki muddati tugagan.",
     close: 'Yopish',
   },
   [Locale.RU]: {
-    title: 'Вход в Nutri',
-    subtitle:
-      'Отправьте номер телефона в Telegram-боте — бот выдаст 6-значный код и одноразовую ссылку для автоматического входа.',
+    step1Label: 'Telegram',
+    step2Label: 'Код',
+    step3Label: 'Кабинет',
+    startTitle: 'Вход в Nutri',
+    startSubtitle: 'Быстрый и безопасный вход через Telegram-бота.',
     telegramCta: 'Войти через Telegram',
     openingTelegram: 'Открываем Telegram...',
-    alreadyHaveCode: 'Уже есть 6-значный код?',
-    back: 'Назад',
-    stepWaitingStart: 'Нажмите «Start» в Telegram-боте',
-    stepAwaitingPhone: 'Нажмите «📱 Telefon raqamni yuborish» в боте',
-    stepApprovedPrefix: 'Номер телефона подтверждён',
-    stepApprovedHint: 'Введите 6-значный код из бота или перейдите по одноразовой ссылке.',
-    stepExpired: 'Сессия истекла. Нажмите «Войти через Telegram» снова.',
-    otpLabel: '6-значный код из бота',
-    verifyBtn: 'Подтвердить и войти',
+    verifyTitle: 'Введите код из Telegram',
+    verifySubtitle: 'Откройте бота, поделитесь номером и введите 6-значный код.',
+    openBotBtn: 'Открыть Telegram-бота',
+    codeValidHint: 'Код действует 5 минут',
+    codeExpiredHint: 'Срок кода истёк — запросите новый',
+    verifyBtn: 'Подтвердить код',
     verifying: 'Проверка...',
-    reopenBot: 'Открыть Telegram-бота',
-    magicLinkNote:
-      'Или просто нажмите на одноразовую ссылку в боте — вход выполнится автоматически.',
+    requestNewCode: 'Запросить новый код',
+    requestingNewCode: 'Создаём новый код...',
+    footerNote: 'Также можно войти по одноразовой ссылке',
+    helpBtn: 'Помощь',
+    helpText:
+      '1) Отправьте номер телефона в Telegram-боте. 2) Введите 6-значный код сюда или нажмите кнопку ⚡ «Войти в 1 клик» в боте.',
+    phoneVerifiedPrefix: 'Номер подтверждён',
     errBotInit: 'Не удалось связаться с Telegram-ботом. Попробуйте ещё раз.',
     errInvalidCode: '6-значный код неверный или срок его действия истёк.',
     close: 'Закрыть',
   },
   [Locale.EN]: {
-    title: 'Sign in to Nutri',
-    subtitle:
-      'Share your phone number in our Telegram bot to receive a 6-digit code and a one-time automatic login link.',
+    step1Label: 'Telegram',
+    step2Label: 'Code',
+    step3Label: 'Dashboard',
+    startTitle: 'Sign in to Nutri',
+    startSubtitle: 'Fast and secure sign-in with our Telegram bot.',
     telegramCta: 'Continue with Telegram',
     openingTelegram: 'Opening Telegram...',
-    alreadyHaveCode: 'Already have a 6-digit code?',
-    back: 'Back',
-    stepWaitingStart: 'Press "Start" in the Telegram bot',
-    stepAwaitingPhone: 'Tap "Share phone number" in the Telegram bot',
-    stepApprovedPrefix: 'Phone number verified',
-    stepApprovedHint: 'Enter the 6-digit code from the bot or tap the one-time login link.',
-    stepExpired: 'Session expired. Tap Continue with Telegram to try again.',
-    otpLabel: '6-digit verification code',
-    verifyBtn: 'Verify & open dashboard',
+    verifyTitle: 'Enter Telegram code',
+    verifySubtitle: 'Open the bot, share your phone number, and enter the 6-digit code.',
+    openBotBtn: 'Open Telegram bot',
+    codeValidHint: 'Code is valid for 5 minutes',
+    codeExpiredHint: 'Code expired — request a new code',
+    verifyBtn: 'Verify code',
     verifying: 'Verifying...',
-    reopenBot: 'Open Telegram bot',
-    magicLinkNote:
-      'Or tap the one-time link sent by the bot to sign in automatically and jump to your dashboard.',
+    requestNewCode: 'Request new code',
+    requestingNewCode: 'Requesting new code...',
+    footerNote: 'Or sign in with the one-time link from the bot',
+    helpBtn: 'Help',
+    helpText:
+      '1) Share your phone number in the Telegram bot. 2) Enter the 6-digit code here or tap the ⚡ "1-click sign in" button in Telegram.',
+    phoneVerifiedPrefix: 'Phone verified',
     errBotInit: 'Could not reach the Telegram bot. Please try again.',
     errInvalidCode: 'The 6-digit code is invalid or expired.',
     close: 'Close',
   },
 } as const;
+
+function formatSeconds(totalSeconds: number): string {
+  const clamped = Math.max(0, totalSeconds);
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
   isOpen,
@@ -125,34 +131,38 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
   >('PENDING');
   const [phoneMasked, setPhoneMasked] = useState<string | undefined>(undefined);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [secondsLeft, setSecondsLeft] = useState<number>(300);
   const [isStarting, setIsStarting] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const verifyingRef = useRef(false);
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const stepPanelRef = useRef<HTMLDivElement>(null);
+  const otpRowRef = useRef<HTMLDivElement>(null);
 
+  // Modal materialize entrance animation (Apple spring-like power3.out)
   useGSAP(
     () => {
       if (!isOpen || !backdropRef.current || !dialogRef.current) return;
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduceMotion) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
       gsap.fromTo(
         backdropRef.current,
         { opacity: 0 },
-        { opacity: 1, duration: 0.24, ease: 'power2.out' },
+        { opacity: 1, duration: 0.22, ease: 'power2.out' },
       );
       gsap.fromTo(
         dialogRef.current,
-        { opacity: 0, y: 18, scale: 0.94 },
+        { opacity: 0, y: 18, scale: 0.95 },
         {
           opacity: 1,
           y: 0,
           scale: 1,
-          duration: 0.38,
+          duration: 0.36,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         },
@@ -161,7 +171,42 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
     { dependencies: [isOpen] },
   );
 
-  // Reset modal state on open/close
+  // Smooth step transition when switching from Step 1 (Telegram) -> Step 2 (6-digit Code)
+  const { contextSafe } = useGSAP(
+    () => {
+      if (!isOpen || !stepPanelRef.current) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      gsap.fromTo(
+        stepPanelRef.current,
+        { opacity: 0, x: step === 'verify' ? 22 : -22 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.34,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        },
+      );
+    },
+    { dependencies: [step, isOpen], scope: dialogRef },
+  );
+
+  const shakeOtpRow = contextSafe(() => {
+    if (!otpRowRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.fromTo(
+      otpRowRef.current,
+      { x: 0 },
+      {
+        keyframes: [{ x: -7 }, { x: 7 }, { x: -5 }, { x: 5 }, { x: 0 }],
+        duration: 0.34,
+        ease: 'power2.out',
+        clearProps: 'transform',
+      },
+    );
+  });
+
+  // Reset modal state on close
   useEffect(() => {
     if (!isOpen) {
       setStep('start');
@@ -169,8 +214,10 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
       setSessionStatus('PENDING');
       setPhoneMasked(undefined);
       setOtpDigits(['', '', '', '', '', '']);
+      setSecondsLeft(300);
       setIsStarting(false);
       setIsVerifying(false);
+      setShowHelp(false);
       setError(null);
       verifyingRef.current = false;
     }
@@ -186,7 +233,26 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  // Non-consuming status polling while modal is open on step 'verify'
+  // Live 5-minute countdown timer while on Step 2
+  useEffect(() => {
+    if (!isOpen || step !== 'verify' || !session) return;
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((session.expiresAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) {
+        setSessionStatus('EXPIRED');
+      }
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [isOpen, step, session]);
+
+  // Non-consuming status polling while on Step 2:
+  // - shows masked phone confirmation when shared
+  // - auto-logs in immediately when the user taps "⚡ 1 bosishda kirish ↗" in Telegram
   useEffect(() => {
     if (!isOpen || step !== 'verify' || !session) return;
     if (sessionStatus === 'CONSUMED' || sessionStatus === 'EXPIRED') return;
@@ -205,6 +271,28 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
         if (res.phoneNumberMasked) {
           setPhoneMasked(res.phoneNumberMasked);
         }
+        if (res.status === 'APPROVED' && res.quickLoginApproved && !verifyingRef.current) {
+          verifyingRef.current = true;
+          setIsVerifying(true);
+          try {
+            const loginRes = await api.pollTelegramBotAuth(session.code);
+            if (!cancelled && loginRes.status === 'APPROVED' && loginRes.user) {
+              onSuccess(loginRes.user);
+              onClose();
+              return;
+            }
+          } catch (err: any) {
+            if (!cancelled) {
+              setError(err?.message || copy.errInvalidCode);
+            }
+          } finally {
+            if (!cancelled) {
+              setIsVerifying(false);
+            }
+            verifyingRef.current = false;
+          }
+          return;
+        }
         if (res.status === 'APPROVED') {
           inputRefs.current[0]?.focus();
         }
@@ -213,16 +301,16 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
       }
     };
 
-    const timer = window.setInterval(poll, 2000);
+    const timer = window.setInterval(poll, 1500);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [isOpen, step, session, sessionStatus]);
+  }, [isOpen, step, session, sessionStatus, onSuccess, onClose, copy.errInvalidCode]);
 
   if (!isOpen) return null;
 
-  const handleStartTelegram = async () => {
+  const startTelegramSession = async () => {
     setError(null);
     try {
       setIsStarting(true);
@@ -237,14 +325,13 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
       setSessionStatus('PENDING');
       setPhoneMasked(undefined);
       setOtpDigits(['', '', '', '', '', '']);
+      setSecondsLeft(init.expiresInSeconds);
       setStep('verify');
 
-      // Redirect / open Telegram bot directly
-      const opened = window.open(init.botUrl, '_blank', 'noopener,noreferrer');
-      if (!opened) {
-        // Fallback when popups are blocked (e.g. mobile webviews)
-        window.location.href = init.botUrl;
-      }
+      // Open Telegram bot in a new tab/app while keeping this tab on Step 2 (6-digit code entry)
+      window.open(init.botUrl, '_blank', 'noopener,noreferrer');
+
+      window.setTimeout(() => inputRefs.current[0]?.focus(), 140);
     } catch (err: any) {
       setError(err?.message || copy.errBotInit);
     } finally {
@@ -263,6 +350,7 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
       onClose();
     } catch (err: any) {
       setError(err?.message || copy.errInvalidCode);
+      shakeOtpRow();
     } finally {
       setIsVerifying(false);
       verifyingRef.current = false;
@@ -273,15 +361,10 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
     const digits = raw.replace(/\D/g, '');
     setError(null);
 
-    // Handle pasting a 6-digit code
     if (digits.length > 1) {
-      const next = [...otpDigits];
-      for (let i = 0; i < 6; i++) {
-        next[i] = digits[i] || '';
-      }
+      const next = Array.from({ length: 6 }, (_, i) => digits[i] || '');
       setOtpDigits(next);
-      const focusIdx = Math.min(digits.length, 5);
-      inputRefs.current[focusIdx]?.focus();
+      inputRefs.current[Math.min(digits.length, 5)]?.focus();
       const joined = next.join('');
       if (joined.length === 6) {
         void submitOtp(joined);
@@ -328,6 +411,8 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
   };
 
   const fullCode = otpDigits.join('');
+  const isExpired = sessionStatus === 'EXPIRED' || secondsLeft === 0;
+  const activeStepNumber = step === 'start' ? 1 : 2;
 
   return (
     <div
@@ -341,284 +426,267 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={copy.title}
-        className="liquid-glass-strong rounded-[32px] max-w-md w-full p-6 md:p-8 relative"
+        aria-label={step === 'start' ? copy.startTitle : copy.verifyTitle}
+        className="liquid-glass-strong rounded-[30px] max-w-[430px] w-full p-6 sm:p-7 relative"
       >
+        {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full liquid-glass-subtle flex items-center justify-center transition active:scale-95"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full liquid-glass-subtle flex items-center justify-center transition active:scale-95"
           style={{ color: 'var(--lg-ink-secondary)' }}
           aria-label={copy.close}
         >
           <X className="w-4 h-4" />
         </button>
 
-        {/* Centered Brand Header */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <NutriLogo className="h-9 mb-4" alt="Nutri" />
-          <h2
-            className="text-xl font-bold tracking-[-0.025em]"
-            style={{ color: 'var(--lg-ink-primary)' }}
-          >
-            {copy.title}
-          </h2>
-          <p
-            className="text-xs mt-1.5 leading-relaxed max-w-xs"
-            style={{ color: 'var(--lg-ink-secondary)' }}
-          >
-            {copy.subtitle}
-          </p>
+        {/* Top 3-Segment Step Progress Bar (Telegram -> Kod -> Dashboard) */}
+        <div className="grid grid-cols-3 gap-2 pr-8 mb-6" aria-hidden="true">
+          {[
+            { num: 1, label: copy.step1Label },
+            { num: 2, label: copy.step2Label },
+            { num: 3, label: copy.step3Label },
+          ].map((item) => {
+            const active = item.num <= activeStepNumber;
+            return (
+              <div key={item.num} className="space-y-1.5">
+                <div className="h-1 rounded-full overflow-hidden bg-black/10 dark:bg-white/12">
+                  <div
+                    className="h-full rounded-full transition-all duration-300 ease-out"
+                    style={{
+                      width: active ? '100%' : '0%',
+                      background: 'var(--gradient-primary)',
+                    }}
+                  />
+                </div>
+                <span
+                  className="block text-[11px] font-semibold tracking-tight transition-colors"
+                  style={{
+                    color: active ? 'var(--accent-nutri)' : 'var(--lg-ink-muted)',
+                  }}
+                >
+                  {item.label}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-2xl bg-red-500/10 border border-red-500/25 flex items-start gap-2 text-red-700 dark:text-red-300 text-xs font-medium">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
+        {/* Step Content Container */}
+        <div ref={stepPanelRef}>
+          {step === 'start' ? (
+            /* =====================================================
+               STEP 1: ONLY "Telegram orqali kirish"
+               ===================================================== */
+            <div className="flex flex-col items-center text-center pt-2 pb-2">
+              <NutriLogo className="h-9 mb-4" alt="Nutri" />
 
-        {step === 'start' ? (
-          <div className="space-y-4">
-            <button
-              type="button"
-              onClick={handleStartTelegram}
-              disabled={isStarting}
-              className="w-full py-3.5 px-5 rounded-full text-white font-bold text-sm flex items-center justify-center gap-2.5 transition active:scale-[0.97] disabled:opacity-60"
-              style={{
-                background: 'linear-gradient(180deg, #2fb4f0 0%, #1c92d2 100%)',
-                border: '1px solid rgba(255, 255, 255, 0.38)',
-                boxShadow:
-                  'inset 0 1.5px 1px rgba(255, 255, 255, 0.5), 0 12px 26px -6px rgba(28, 146, 210, 0.45)',
-              }}
-            >
-              {isStarting ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>{copy.openingTelegram}</span>
-                </>
-              ) : (
-                <>
-                  <TelegramIcon className="w-5 h-5" />
-                  <span>{copy.telegramCta}</span>
-                </>
+              <h2
+                className="text-2xl font-bold tracking-[-0.025em]"
+                style={{ color: 'var(--lg-ink-primary)' }}
+              >
+                {copy.startTitle}
+              </h2>
+
+              <p
+                className="text-[13px] mt-1.5 mb-6 leading-relaxed max-w-xs"
+                style={{ color: 'var(--lg-ink-secondary)' }}
+              >
+                {copy.startSubtitle}
+              </p>
+
+              {error && (
+                <div className="w-full mb-4 p-3 rounded-2xl bg-red-500/10 border border-red-500/25 flex items-start gap-2 text-left text-red-700 dark:text-red-300 text-xs font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
               )}
-            </button>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 text-center">
-              <div className="p-2.5 rounded-2xl liquid-glass-subtle">
-                <Smartphone
-                  className="w-4 h-4 mx-auto mb-1"
-                  style={{ color: 'var(--accent-sage)' }}
-                />
-                <p
-                  className="text-[11px] font-semibold leading-tight"
-                  style={{ color: 'var(--lg-ink-secondary)' }}
-                >
-                  {locale === Locale.RU
-                    ? 'Номер в боте'
-                    : locale === Locale.EN
-                      ? 'Share phone'
-                      : 'Telefon yuborish'}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-2xl liquid-glass-subtle">
-                <KeyRound
-                  className="w-4 h-4 mx-auto mb-1"
-                  style={{ color: 'var(--accent-coral)' }}
-                />
-                <p
-                  className="text-[11px] font-semibold leading-tight"
-                  style={{ color: 'var(--lg-ink-secondary)' }}
-                >
-                  {locale === Locale.RU
-                    ? '6-значный код'
-                    : locale === Locale.EN
-                      ? '6-digit code'
-                      : '6 xonali kod'}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-2xl liquid-glass-subtle">
-                <Link2
-                  className="w-4 h-4 mx-auto mb-1"
-                  style={{ color: 'var(--accent-sage)' }}
-                />
-                <p
-                  className="text-[11px] font-semibold leading-tight"
-                  style={{ color: 'var(--lg-ink-secondary)' }}
-                >
-                  {locale === Locale.RU
-                    ? 'Авто-ссылка'
-                    : locale === Locale.EN
-                      ? 'One-time link'
-                      : '1 martalik link'}
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-2 text-center">
               <button
                 type="button"
-                onClick={() => {
-                  setError(null);
-                  setSession(null);
-                  setStep('verify');
-                  setTimeout(() => inputRefs.current[0]?.focus(), 50);
-                }}
-                className="text-xs font-semibold hover:underline"
-                style={{ color: 'var(--accent-sage)' }}
+                onClick={startTelegramSession}
+                disabled={isStarting}
+                className="w-full py-3.5 px-5 rounded-full btn-liquid-nutri font-bold text-sm flex items-center justify-center gap-2.5 disabled:opacity-60"
               >
-                {copy.alreadyHaveCode}
+                {isStarting ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>{copy.openingTelegram}</span>
+                  </>
+                ) : (
+                  <>
+                    <TelegramFilledIcon className="w-5 h-5" />
+                    <span>{copy.telegramCta}</span>
+                  </>
+                )}
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {/* Live Telegram Bot Status */}
-            {session && (
-              <div
-                className={`p-3.5 rounded-2xl border text-xs transition-colors ${
-                  sessionStatus === 'APPROVED'
-                    ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-900 dark:text-emerald-200'
-                    : sessionStatus === 'EXPIRED'
-                      ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-300'
-                      : 'liquid-glass-subtle'
-                }`}
-                style={
-                  sessionStatus === 'APPROVED' || sessionStatus === 'EXPIRED'
-                    ? undefined
-                    : { color: 'var(--lg-ink-primary)' }
-                }
+          ) : (
+            /* =====================================================
+               STEP 2: 6-DIGIT CODE ENTRY (matching user's reference)
+               ===================================================== */
+            <div className="space-y-4">
+              {/* Left-aligned Title & Subtitle */}
+              <div className="space-y-1.5">
+                <h2
+                  className="text-2xl font-bold tracking-[-0.03em] leading-tight"
+                  style={{ color: 'var(--lg-ink-primary)' }}
+                >
+                  {copy.verifyTitle}
+                </h2>
+                <p
+                  className="text-[13px] leading-relaxed"
+                  style={{ color: 'var(--lg-ink-secondary)' }}
+                >
+                  {copy.verifySubtitle}
+                </p>
+
+                {/* Live subtle badge when phone has been shared in bot */}
+                {sessionStatus === 'APPROVED' && phoneMasked && (
+                  <div
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold mt-1"
+                    style={{
+                      background: 'var(--accent-nutri-soft)',
+                      color: 'var(--accent-nutri)',
+                    }}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>
+                      {copy.phoneVerifiedPrefix} ({phoneMasked})
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {error && (
+                <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/25 flex items-start gap-2 text-red-700 dark:text-red-300 text-xs font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {/* Soft Full-Width "Telegram botini ochish" Button */}
+              {session && (
+                <a
+                  href={session.botUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 px-4 rounded-2xl liquid-glass-subtle hover:brightness-98 dark:hover:brightness-110 border border-[#0C9560]/20 dark:border-[#75E3A2]/20 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]"
+                  style={{ color: 'var(--accent-nutri)' }}
+                >
+                  <Send className="w-4 h-4" strokeWidth={2.1} />
+                  <span>{copy.openBotBtn}</span>
+                </a>
+              )}
+
+              {/* 6-Digit OTP Input Form */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submitOtp(fullCode);
+                }}
+                className="space-y-4"
               >
-                <div className="flex items-start gap-2.5">
-                  {sessionStatus === 'APPROVED' ? (
-                    <CheckCircle2
-                      className="w-4 h-4 shrink-0 mt-0.5"
-                      style={{ color: 'var(--accent-sage)' }}
-                    />
-                  ) : sessionStatus === 'EXPIRED' ? (
-                    <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                  ) : (
-                    <Loader2
-                      className="w-4 h-4 animate-spin shrink-0 mt-0.5"
-                      style={{ color: 'var(--accent-coral)' }}
-                    />
-                  )}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="font-semibold leading-snug">
-                      {sessionStatus === 'APPROVED'
-                        ? `${copy.stepApprovedPrefix}${phoneMasked ? ` (${phoneMasked})` : ''}`
-                        : sessionStatus === 'AWAITING_PHONE'
-                          ? copy.stepAwaitingPhone
-                          : sessionStatus === 'EXPIRED'
-                            ? copy.stepExpired
-                            : copy.stepWaitingStart}
-                    </p>
-                    {sessionStatus === 'APPROVED' && (
-                      <p className="text-[11px] opacity-85 leading-relaxed">
-                        {copy.stepApprovedHint}
-                      </p>
+                <div>
+                  <div ref={otpRowRef} className="grid grid-cols-6 gap-2 sm:gap-2.5">
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => {
+                          inputRefs.current[idx] = el;
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                        maxLength={6}
+                        placeholder="·"
+                        value={digit}
+                        onChange={(e) => handleDigitChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                        onPaste={handlePaste}
+                        aria-label={`Code digit ${idx + 1}`}
+                        className="h-14 w-full text-center text-xl font-bold rounded-2xl bg-[#064B38]/[0.05] dark:bg-white/[0.08] border border-transparent focus:border-[#0C9560] dark:focus:border-[#75E3A2] focus:bg-white/92 dark:focus:bg-white/[0.12] focus:outline-none focus:ring-4 focus:ring-[#0C9560]/20 dark:focus:ring-[#75E3A2]/25 placeholder:text-[#527367]/60 dark:placeholder:text-[#84a896]/60 tabular-nums transition"
+                        style={{ color: 'var(--lg-ink-primary)' }}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Validity & Live 5-Minute Countdown Row */}
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span
+                      className={isExpired ? 'text-red-500 font-medium' : ''}
+                      style={isExpired ? undefined : { color: 'var(--lg-ink-muted)' }}
+                    >
+                      {isExpired ? copy.codeExpiredHint : copy.codeValidHint}
+                    </span>
+                    {!isExpired && (
+                      <span
+                        className="tabular-nums font-semibold"
+                        style={{ color: 'var(--lg-ink-secondary)' }}
+                      >
+                        {formatSeconds(secondsLeft)}
+                      </span>
                     )}
                   </div>
                 </div>
 
-                {sessionStatus !== 'EXPIRED' && (
-                  <a
-                    href={session.botUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 w-full py-2 px-3 rounded-full text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
-                    style={{
-                      background: 'linear-gradient(180deg, #2fb4f0 0%, #1c92d2 100%)',
-                    }}
-                  >
-                    <TelegramIcon className="w-3.5 h-3.5" />
-                    <span>
-                      {copy.reopenBot} (@{session.botUsername})
-                    </span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
-              </div>
-            )}
-
-            {/* 6-Digit OTP Input */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void submitOtp(fullCode);
-              }}
-              className="space-y-4"
-            >
-              <div>
-                <label
-                  className="block text-xs font-bold text-center mb-2.5"
-                  style={{ color: 'var(--lg-ink-secondary)' }}
+                {/* Primary Submit Button ("Kodni tasdiqlash") */}
+                <button
+                  type="submit"
+                  disabled={isVerifying || fullCode.length !== 6 || isExpired}
+                  className="w-full py-3.5 px-4 rounded-2xl btn-liquid-nutri font-bold text-sm disabled:opacity-45 flex items-center justify-center gap-2"
                 >
-                  {copy.otpLabel}
-                </label>
-                <div className="grid grid-cols-6 gap-2">
-                  {otpDigits.map((digit, idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        inputRefs.current[idx] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                      maxLength={6}
-                      value={digit}
-                      onChange={(e) => handleDigitChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                      onPaste={handlePaste}
-                      aria-label={`Code digit ${idx + 1}`}
-                      className="h-12 w-full text-center text-lg font-extrabold rounded-2xl liquid-glass-subtle tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-secondary transition"
-                      style={{ color: 'var(--lg-ink-primary)' }}
-                    />
-                  ))}
-                </div>
+                  {isVerifying ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{copy.verifying}</span>
+                    </>
+                  ) : (
+                    <span>{copy.verifyBtn}</span>
+                  )}
+                </button>
+              </form>
+
+              {/* Secondary Text Action ("Yangi kod so‘rash") */}
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={startTelegramSession}
+                  disabled={isStarting}
+                  className="text-[13px] font-semibold transition hover:opacity-80 disabled:opacity-50 inline-flex items-center gap-1.5"
+                  style={{ color: 'var(--accent-nutri)' }}
+                >
+                  {isStarting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{isStarting ? copy.requestingNewCode : copy.requestNewCode}</span>
+                </button>
               </div>
 
-              <button
-                type="submit"
-                disabled={isVerifying || fullCode.length !== 6}
-                className="w-full py-3 px-4 rounded-full btn-liquid-coral font-bold text-xs transition disabled:opacity-45 flex items-center justify-center gap-2"
-              >
-                {isVerifying ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{copy.verifying}</span>
-                  </>
-                ) : (
-                  <span>{copy.verifyBtn}</span>
+              {/* Clean Bottom Divider + Footer Row */}
+              <div className="pt-3.5 border-t border-[#064B38]/10 dark:border-white/10">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span style={{ color: 'var(--lg-ink-muted)' }}>{copy.footerNote}</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowHelp((prev) => !prev)}
+                    className="font-semibold shrink-0 hover:underline"
+                    style={{ color: 'var(--accent-nutri)' }}
+                  >
+                    {copy.helpBtn}
+                  </button>
+                </div>
+
+                {showHelp && (
+                  <p
+                    className="mt-2.5 p-3 rounded-2xl liquid-glass-subtle text-[11px] leading-relaxed"
+                    style={{ color: 'var(--lg-ink-secondary)' }}
+                  >
+                    {copy.helpText}
+                  </p>
                 )}
-              </button>
-            </form>
-
-            <p
-              className="text-[11px] text-center leading-relaxed"
-              style={{ color: 'var(--lg-ink-muted)' }}
-            >
-              {copy.magicLinkNote}
-            </p>
-
-            <div className="pt-1 flex justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('start');
-                  setError(null);
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80"
-                style={{ color: 'var(--lg-ink-secondary)' }}
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{copy.back}</span>
-              </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

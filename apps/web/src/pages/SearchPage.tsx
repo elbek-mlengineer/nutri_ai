@@ -1,16 +1,17 @@
 import React, { useState, useMemo, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import {
   SlidersHorizontal,
   AlertCircle,
   RefreshCw,
-  History,
-  Trash2,
-  RotateCcw,
-  ChevronDown,
-  ChevronUp,
+  Sparkles,
   Clock,
-  LogIn,
-  Search,
+  Star,
+  Heart,
+  Check,
+  ArrowLeftRight,
+  UtensilsCrossed,
 } from 'lucide-react';
 import {
   CuisineType,
@@ -18,11 +19,11 @@ import {
   IngredientCategoryDto,
   IngredientDto,
   Locale,
+  MatchType,
   RecipeCardDto,
   SortOption,
 } from '@recipe-finder/contracts';
 import { SmartIngredientSelector } from '../components/SmartIngredientSelector.js';
-import { RecipeCard } from '../components/RecipeCard.js';
 import { getT } from '../lib/i18n.js';
 import { SearchHistoryItem } from '../lib/api.js';
 
@@ -67,42 +68,38 @@ interface SearchPageProps {
   onClearHistory: () => void;
   onEnableHistory: () => void;
   onOpenAuth: () => void;
+  onApplyPresetIds?: (ids: string[]) => void;
 }
 
-function formatRelativeTime(isoDate: string, locale: Locale): string {
-  const diffMs = Date.now() - new Date(isoDate).getTime();
-  const diffMin = Math.max(0, Math.floor(diffMs / 60000));
+function getRecipeTitle(recipe: RecipeCardDto, locale: Locale): string {
+  if (locale === Locale.UZ) return recipe.titleUz;
+  if (locale === Locale.RU) return recipe.titleRu;
+  return recipe.titleEn;
+}
 
-  if (diffMin < 1) {
-    return locale === Locale.UZ ? 'Hozirgina' : locale === Locale.RU ? 'Только что' : 'Just now';
+function getCuisineLabel(cuisine: CuisineType, locale: Locale): string {
+  if (cuisine === CuisineType.UZBEK) {
+    return locale === Locale.UZ ? "O'zbek" : locale === Locale.RU ? 'Узбекская' : 'Uzbek';
   }
-  if (diffMin < 60) {
-    return locale === Locale.UZ
-      ? `${diffMin} daq oldin`
-      : locale === Locale.RU
-      ? `${diffMin} мин назад`
-      : `${diffMin}m ago`;
+  return locale === Locale.UZ ? 'Xalqaro' : locale === Locale.RU ? 'Международная' : 'International';
+}
+
+function computeDisplayScore(recipe: RecipeCardDto): number | null {
+  if (typeof recipe.mlScore === 'number' && !Number.isNaN(recipe.mlScore)) {
+    const normalized = recipe.mlScore <= 1 && recipe.mlScore > 0 ? recipe.mlScore * 100 : recipe.mlScore;
+    return Math.max(1, Math.min(99, Math.round(normalized)));
   }
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) {
-    return locale === Locale.UZ
-      ? `${diffHours} soat oldin`
-      : locale === Locale.RU
-      ? `${diffHours} ч назад`
-      : `${diffHours}h ago`;
+  if (
+    typeof recipe.matchedRequiredCount === 'number' &&
+    typeof recipe.totalRequiredCount === 'number' &&
+    recipe.totalRequiredCount > 0
+  ) {
+    return Math.max(
+      1,
+      Math.min(100, Math.round((recipe.matchedRequiredCount / recipe.totalRequiredCount) * 100)),
+    );
   }
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) {
-    return locale === Locale.UZ
-      ? `${diffDays} kun oldin`
-      : locale === Locale.RU
-      ? `${diffDays} дн назад`
-      : `${diffDays}d ago`;
-  }
-  return new Date(isoDate).toLocaleDateString(
-    locale === Locale.UZ ? 'uz-UZ' : locale === Locale.RU ? 'ru-RU' : 'en-US',
-    { month: 'short', day: 'numeric' },
-  );
+  return null;
 }
 
 export const SearchPage: React.FC<SearchPageProps> = ({
@@ -142,570 +139,593 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   onClearHistory,
   onEnableHistory,
   onOpenAuth,
+  onApplyPresetIds,
 }) => {
   const t = getT(locale);
   const [showFilters, setShowFilters] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(true);
-  const [showAllHistory, setShowAllHistory] = useState(false);
-  const [confirmClearAll, setConfirmClearAll] = useState(false);
-  const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
+  const [hasTriggeredSearch, setHasTriggeredSearch] = useState(
+    fullMatches.length > 0 || partialMatches.length > 0,
+  );
+  const resultsAnchorRef = useRef<HTMLElement | null>(null);
+  const resultsGridRef = useRef<HTMLDivElement | null>(null);
 
   const handleFindAndScroll = () => {
+    setHasTriggeredSearch(true);
     onFindRecipes();
     setTimeout(() => {
       resultsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
   };
 
-  const ingredientMap = useMemo(() => {
-    const map = new Map<string, IngredientDto>();
-    for (const ing of allIngredients) {
-      map.set(ing.id, ing);
-    }
-    return map;
-  }, [allIngredients]);
-
-  const getIngredientName = (id: string) => {
-    const ing = ingredientMap.get(id);
-    if (!ing) return null;
-    return locale === Locale.UZ ? ing.nameUz : locale === Locale.RU ? ing.nameRu : ing.nameEn;
+  const handleRerunAndScroll = (item: SearchHistoryItem) => {
+    setHasTriggeredSearch(true);
+    onRerunHistory(item);
+    setTimeout(() => {
+      resultsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 140);
   };
 
-  const visibleHistory = showAllHistory ? searchHistory : searchHistory.slice(0, 5);
+  const handlePresetAndScroll = (ids: string[]) => {
+    setHasTriggeredSearch(true);
+    if (onApplyPresetIds) {
+      onApplyPresetIds(ids);
+      setTimeout(() => {
+        resultsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 140);
+    }
+  };
 
-  const hasSearched = selectedIngredientIds.length > 0;
-  const totalResults = fullMatches.length + partialMatches.length;
+  // Combine visible recipes according to active Match Type pill
+  const displayedRecipes = useMemo(() => {
+    const list: RecipeCardDto[] = [];
+    if (matchTypeFilter === 'ALL' || matchTypeFilter === 'FULL') {
+      list.push(...fullMatches);
+    }
+    if (matchTypeFilter === 'ALL' || matchTypeFilter === 'PARTIAL') {
+      list.push(...partialMatches);
+    }
+    return list;
+  }, [fullMatches, partialMatches, matchTypeFilter]);
+
+  const totalMatchesCount = totalFullMatches + totalPartialMatches;
+  const hasAnySearchResults = fullMatches.length > 0 || partialMatches.length > 0;
+  const showResultsSection =
+    isLoading ||
+    hasAnySearchResults ||
+    (hasTriggeredSearch && selectedIngredientIds.length > 0);
+
+  const activeAdvancedFilterCount =
+    (cuisineFilter !== 'ALL' ? 1 : 0) +
+    (maxTimeFilter ? 1 : 0) +
+    (difficultyFilter ? 1 : 0);
+
+  // GSAP subtle entrance reveal for matched recipe cards
+  const resultIdsSignature = useMemo(
+    () => displayedRecipes.map((r) => r.id).join(','),
+    [displayedRecipes],
+  );
+
+  useGSAP(
+    () => {
+      if (!resultsGridRef.current || displayedRecipes.length === 0) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.match-recipe-card', {
+          y: 16,
+          opacity: 0,
+          duration: 0.42,
+          stagger: 0.05,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+      });
+    },
+    { scope: resultsGridRef, dependencies: [resultIdsSignature] },
+  );
+
+  const copy = {
+    resultsTitle:
+      locale === Locale.UZ
+        ? 'Mos keladigan taomlar'
+        : locale === Locale.RU
+        ? 'Подходящие блюда'
+        : 'Matching recipes',
+    mfAll: locale === Locale.UZ ? 'Barchasi' : locale === Locale.RU ? 'Все' : 'All',
+    mfFull:
+      locale === Locale.UZ
+        ? "To'liq mos"
+        : locale === Locale.RU
+        ? 'Полное совпадение'
+        : 'Full match',
+    mfPartial:
+      locale === Locale.UZ
+        ? 'Qisman mos'
+        : locale === Locale.RU
+        ? 'Частичное'
+        : 'Partial',
+    fullBadge:
+      locale === Locale.UZ
+        ? "To'liq mos"
+        : locale === Locale.RU
+        ? 'Полное'
+        : 'Full match',
+    missingLabel:
+      locale === Locale.UZ
+        ? 'Yetishmaydi:'
+        : locale === Locale.RU
+        ? 'Не хватает:'
+        : 'Missing:',
+    subLabel:
+      locale === Locale.UZ
+        ? 'Almashtirish:'
+        : locale === Locale.RU
+        ? 'Замена:'
+        : 'Swap:',
+    timeUnit: locale === Locale.UZ ? 'daq' : locale === Locale.RU ? 'мин' : 'min',
+    emptyFilter:
+      locale === Locale.UZ
+        ? "Bu filtr bo'yicha taom topilmadi — yana 1–2 masalliq qo'shib ko'ring."
+        : locale === Locale.RU
+        ? 'По этому фильтру блюд не найдено — попробуйте добавить 1–2 ингредиента.'
+        : 'No dishes match this filter — try adding 1–2 more ingredients.',
+  };
 
   return (
-    <div className="space-y-6 pb-32">
-      {/* Smart Ingredient Selector Component */}
-      <SmartIngredientSelector
-        categories={categories}
-        popularIngredients={popularIngredients}
-        allIngredients={allIngredients}
-        selectedIngredientIds={selectedIngredientIds}
-        onToggleIngredient={onToggleIngredient}
-        onClearAll={onClearAll}
-        onFindRecipes={handleFindAndScroll}
-        onOpenSuggestionModal={onOpenSuggestionModal}
-        locale={locale}
-      />
+    <div className="relative -mt-1 md:-mt-4 pb-28">
+      {/* SOFT BOTANICAL MESH BACKDROP FOR LIQUID GLASS REFRACTION */}
+      <div className="search-ambient-bg" aria-hidden="true">
+        <div className="search-ambient-orb search-orb-1" />
+        <div className="search-ambient-orb search-orb-2" />
+        <div className="search-ambient-orb search-orb-3" />
+      </div>
 
-      {/* Search History Section (REQ-08) */}
-      <section className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-stone-100 dark:border-stone-800">
-          <button
-            type="button"
-            onClick={() => setHistoryOpen(!historyOpen)}
-            className="flex items-center gap-2 text-left group"
+      {/* FOREGROUND SEARCH WORKSPACE */}
+      <div className="relative z-10 space-y-6">
+        <SmartIngredientSelector
+          categories={categories}
+          popularIngredients={popularIngredients}
+          allIngredients={allIngredients}
+          selectedIngredientIds={selectedIngredientIds}
+          onToggleIngredient={onToggleIngredient}
+          onClearAll={() => {
+            setHasTriggeredSearch(false);
+            onClearAll();
+          }}
+          onFindRecipes={handleFindAndScroll}
+          onOpenSuggestionModal={onOpenSuggestionModal}
+          locale={locale}
+          isLoadingMatches={isLoading}
+          matchedRecipesCount={totalMatchesCount}
+          hasSearched={hasAnySearchResults}
+          isAuthenticated={isAuthenticated}
+          historyEnabled={historyEnabled}
+          searchHistory={searchHistory}
+          onRerunHistory={handleRerunAndScroll}
+          onDeleteHistoryItem={onDeleteHistoryItem}
+          onClearHistory={onClearHistory}
+          onEnableHistory={onEnableHistory}
+          onOpenAuth={onOpenAuth}
+          onApplyPresetIds={onApplyPresetIds ? handlePresetAndScroll : undefined}
+        />
+
+        {/* ============================================================
+             LIVE AI MATCHING RESULTS SECTION (LightGBM + Substitution)
+             ============================================================ */}
+        {showResultsSection && (
+          <section
+            ref={resultsAnchorRef}
+            id="resultsSection"
+            className="pt-4 space-y-5 scroll-mt-32"
           >
-            <History className="w-4 h-4 text-sage-700 dark:text-sage-400" />
-            <h2 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-white">
-              {locale === Locale.UZ
-                ? 'Qidiruv tarixi'
-                : locale === Locale.RU
-                ? 'История поиска'
-                : 'Search History'}
-            </h2>
-            {isAuthenticated && searchHistory.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-[11px] font-semibold text-stone-600 dark:text-stone-300">
-                {searchHistory.length}
-              </span>
-            )}
-            {historyOpen ? (
-              <ChevronUp className="w-4 h-4 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-200" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-200" />
-            )}
-          </button>
+            {/* Header + Match Type Pills + Sort + Advanced Filters Toggle */}
+            <div
+              className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3.5 border-b"
+              style={{ borderColor: 'var(--lg-divider)' }}
+            >
+              <div>
+                <div
+                  className="inline-flex items-center gap-1.5 text-xs font-bold mb-1"
+                  style={{ color: 'var(--color-secondary)' }}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>LightGBM + TF-IDF Ranker</span>
+                </div>
+                <div className="flex items-baseline gap-2.5 flex-wrap">
+                  <h2
+                    className="text-2xl font-bold tracking-tight"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
+                    {copy.resultsTitle}
+                  </h2>
+                  {!isLoading && totalMatchesCount > 0 && (
+                    <span
+                      className="text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums"
+                      style={{
+                        background: 'var(--lg-badge-soft-bg)',
+                        color: 'var(--lg-badge-soft-ink)',
+                      }}
+                    >
+                      {totalMatchesCount}
+                    </span>
+                  )}
+                </div>
+              </div>
 
-          {isAuthenticated && searchHistory.length > 0 && (
-            <div className="flex items-center gap-2">
-              {confirmClearAll ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClearHistory();
-                      setConfirmClearAll(false);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition"
-                  >
-                    {locale === Locale.UZ ? 'Ha, tozalash' : locale === Locale.RU ? 'Да, очистить' : 'Confirm'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClearAll(false)}
-                    className="px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
-                  >
-                    {locale === Locale.UZ ? 'Bekor' : locale === Locale.RU ? 'Отмена' : 'Cancel'}
-                  </button>
-                </>
-              ) : (
+              {/* Match Type Segmented Control + Sort + Filters */}
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <div className="inline-flex p-1 rounded-full liquid-glass-subtle">
+                  {(
+                    [
+                      { key: 'ALL', label: copy.mfAll },
+                      { key: 'FULL', label: `${copy.mfFull} (${totalFullMatches})` },
+                      { key: 'PARTIAL', label: `${copy.mfPartial} (${totalPartialMatches})` },
+                    ] as const
+                  ).map((seg) => {
+                    const active = matchTypeFilter === seg.key;
+                    return (
+                      <button
+                        key={seg.key}
+                        type="button"
+                        onClick={() => setMatchTypeFilter(seg.key)}
+                        className={`px-3 py-1 rounded-full transition tabular-nums ${
+                          active ? 'pill-nutri-active' : 'hover:opacity-80'
+                        }`}
+                        style={!active ? { color: 'var(--lg-ink-secondary)' } : undefined}
+                      >
+                        {seg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  className="liquid-glass-subtle rounded-full px-3.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer"
+                  style={{ color: 'var(--lg-ink-primary)' }}
+                  aria-label={t('sortBy')}
+                >
+                  <option value={SortOption.SMART} className="bg-white dark:bg-[#0f2119]">
+                    ✦ {t('sortSmart')}
+                  </option>
+                  <option value={SortOption.RELEVANCE} className="bg-white dark:bg-[#0f2119]">
+                    {t('sortRelevance')}
+                  </option>
+                  <option value={SortOption.RATING} className="bg-white dark:bg-[#0f2119]">
+                    ★ {t('sortRating')}
+                  </option>
+                  <option value={SortOption.TIME} className="bg-white dark:bg-[#0f2119]">
+                    ⏱ {t('sortTime')}
+                  </option>
+                </select>
+
                 <button
                   type="button"
-                  onClick={() => setConfirmClearAll(true)}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-culinary-terracotta transition"
+                  onClick={() => setShowFilters((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                    showFilters || activeAdvancedFilterCount > 0
+                      ? 'pill-nutri-active'
+                      : 'liquid-glass-subtle hover:opacity-85'
+                  }`}
+                  style={
+                    !(showFilters || activeAdvancedFilterCount > 0)
+                      ? { color: 'var(--lg-ink-secondary)' }
+                      : undefined
+                  }
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>
-                    {locale === Locale.UZ
-                      ? 'Barchasini tozalash'
-                      : locale === Locale.RU
-                      ? 'Очистить всё'
-                      : 'Clear all'}
-                  </span>
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>{t('filtersBtn')}</span>
+                  {activeAdvancedFilterCount > 0 && (
+                    <span className="tabular-nums">({activeAdvancedFilterCount})</span>
+                  )}
                 </button>
-              )}
+              </div>
             </div>
-          )}
-        </div>
 
-        {historyOpen && (
-          <div className="p-4 space-y-3">
-            {!isAuthenticated ? (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {locale === Locale.UZ
-                    ? "Avval qidirgan masalliqlaringizni saqlab qolish va bir bosishda qayta qidirish uchun tizimga kiring."
-                    : locale === Locale.RU
-                    ? 'Войдите, чтобы сохранять историю поиска и повторять запросы в один клик.'
-                    : 'Sign in to save your search history and re-run previous ingredient sets in one click.'}
+            {/* Collapsible Frosted Liquid Glass Filters Drawer */}
+            {showFilters && (
+              <div className="liquid-glass rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label
+                    className="block font-bold mb-1.5"
+                    style={{ color: 'var(--lg-ink-secondary)' }}
+                  >
+                    {t('filterCuisineLabel')}
+                  </label>
+                  <select
+                    value={cuisineFilter}
+                    onChange={(e) => setCuisineFilter(e.target.value as 'ALL' | CuisineType)}
+                    className="w-full px-3.5 py-2 rounded-2xl liquid-glass-subtle focus:outline-none cursor-pointer"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
+                    <option value="ALL" className="bg-white dark:bg-[#0f2119]">
+                      {t('filterAllCuisines')}
+                    </option>
+                    <option value={CuisineType.UZBEK} className="bg-white dark:bg-[#0f2119]">
+                      {t('filterUzbek')}
+                    </option>
+                    <option
+                      value={CuisineType.INTERNATIONAL}
+                      className="bg-white dark:bg-[#0f2119]"
+                    >
+                      {t('filterInternational')}
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    className="block font-bold mb-1.5"
+                    style={{ color: 'var(--lg-ink-secondary)' }}
+                  >
+                    {t('filterMaxTimeLabel')}
+                  </label>
+                  <select
+                    value={maxTimeFilter || ''}
+                    onChange={(e) =>
+                      setMaxTimeFilter(e.target.value ? Number(e.target.value) : undefined)
+                    }
+                    className="w-full px-3.5 py-2 rounded-2xl liquid-glass-subtle focus:outline-none cursor-pointer"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
+                    <option value="" className="bg-white dark:bg-[#0f2119]">
+                      {t('filterAnyTime')}
+                    </option>
+                    <option value="30" className="bg-white dark:bg-[#0f2119]">
+                      {t('filterUpTo30m')}
+                    </option>
+                    <option value="60" className="bg-white dark:bg-[#0f2119]">
+                      {t('filterUpTo60m')}
+                    </option>
+                    <option value="90" className="bg-white dark:bg-[#0f2119]">
+                      {t('filterUpTo90m')}
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    className="block font-bold mb-1.5"
+                    style={{ color: 'var(--lg-ink-secondary)' }}
+                  >
+                    {t('filterDifficultyLabel')}
+                  </label>
+                  <select
+                    value={difficultyFilter || ''}
+                    onChange={(e) =>
+                      setDifficultyFilter(
+                        e.target.value ? (e.target.value as Difficulty) : undefined,
+                      )
+                    }
+                    className="w-full px-3.5 py-2 rounded-2xl liquid-glass-subtle focus:outline-none cursor-pointer"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
+                    <option value="" className="bg-white dark:bg-[#0f2119]">
+                      {t('filterAllDifficulties')}
+                    </option>
+                    <option value={Difficulty.EASY} className="bg-white dark:bg-[#0f2119]">
+                      {t('easy')}
+                    </option>
+                    <option value={Difficulty.MEDIUM} className="bg-white dark:bg-[#0f2119]">
+                      {t('medium')}
+                    </option>
+                    <option value={Difficulty.HARD} className="bg-white dark:bg-[#0f2119]">
+                      {t('hard')}
+                    </option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {/* Loading State */}
+            {isLoading && (
+              <div className="liquid-glass rounded-[28px] py-14 text-center space-y-2.5">
+                <RefreshCw
+                  className="w-7 h-7 animate-spin mx-auto"
+                  style={{ color: 'var(--color-secondary)' }}
+                />
+                <p
+                  className="text-xs font-semibold"
+                  style={{ color: 'var(--lg-ink-secondary)' }}
+                >
+                  {t('matchingRecipesLoading')}
+                </p>
+              </div>
+            )}
+
+            {/* Matched Recipe Cards Grid */}
+            {!isLoading && displayedRecipes.length > 0 && (
+              <div ref={resultsGridRef} className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {displayedRecipes.map((recipe) => {
+                  const title = getRecipeTitle(recipe, locale);
+                  const isFull =
+                    recipe.matchType === MatchType.FULL_MATCH ||
+                    recipe.missingRequiredCount === 0;
+                  const aiScore = computeDisplayScore(recipe);
+                  const matchedCount = recipe.matchedRequiredCount ?? 0;
+                  const totalReq = recipe.totalRequiredCount ?? 0;
+                  const missingNames = (recipe.missingIngredientNames || []).map((m) =>
+                    locale === Locale.UZ ? m.uz : locale === Locale.RU ? m.ru : m.en,
+                  );
+                  const firstSub = recipe.mlSubstitutions?.[0];
+                  const ratingText =
+                    recipe.averageRating > 0 ? recipe.averageRating.toFixed(1) : '4.8';
+
+                  return (
+                    <article
+                      key={recipe.id}
+                      onClick={() => onSelectRecipe(recipe.id)}
+                      className="match-recipe-card liquid-glass rounded-[28px] p-5 flex gap-4 sm:gap-5 items-center hover:-translate-y-1 transition cursor-pointer group"
+                    >
+                      {/* Circular Studio Plate */}
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden shrink-0 border-2 border-white/75 dark:border-white/15 shadow-lg bg-white dark:bg-[#13251d] flex items-center justify-center">
+                        {recipe.featuredImage ? (
+                          <img
+                            src={recipe.featuredImage}
+                            alt={title}
+                            loading="lazy"
+                            className="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform duration-500"
+                          />
+                        ) : (
+                          <UtensilsCrossed
+                            className="w-8 h-8 opacity-45"
+                            style={{ color: 'var(--color-secondary)' }}
+                          />
+                        )}
+                      </div>
+
+                      {/* Info Column */}
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {aiScore !== null && (
+                              <span className="pill-nutri-active px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center gap-1">
+                                <span>✦ {aiScore}% AI</span>
+                              </span>
+                            )}
+                            <span
+                              className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 tabular-nums"
+                              style={{
+                                background: 'var(--lg-badge-soft-bg)',
+                                color: 'var(--lg-badge-soft-ink)',
+                              }}
+                            >
+                              {isFull ? (
+                                <>
+                                  <Check className="w-3 h-3 stroke-[2.6]" />
+                                  <span>{copy.fullBadge}</span>
+                                </>
+                              ) : totalReq > 0 ? (
+                                <span>
+                                  {matchedCount}/{totalReq}
+                                </span>
+                              ) : (
+                                <span>{copy.mfPartial}</span>
+                              )}
+                            </span>
+                          </div>
+
+                          {onToggleFavorite && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleFavorite(recipe.id);
+                              }}
+                              className="w-8 h-8 rounded-full liquid-glass-subtle flex items-center justify-center transition active:scale-90 shrink-0"
+                              aria-label="Toggle favorite"
+                            >
+                              <Heart
+                                className={`w-4 h-4 transition ${
+                                  recipe.isFavorited
+                                    ? 'fill-red-500 text-red-500'
+                                    : 'text-stone-400 hover:text-red-400'
+                                }`}
+                              />
+                            </button>
+                          )}
+                        </div>
+
+                        <div>
+                          <h3
+                            className="text-base font-bold tracking-tight truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+                            style={{ color: 'var(--lg-ink-primary)' }}
+                          >
+                            {title}
+                          </h3>
+                          <div
+                            className="text-xs flex items-center gap-2 mt-0.5 flex-wrap"
+                            style={{ color: 'var(--lg-ink-muted)' }}
+                          >
+                            <span>{getCuisineLabel(recipe.cuisine, locale)}</span>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                              <Clock className="w-3 h-3" />
+                              {recipe.totalTimeMinutes} {copy.timeUnit}
+                            </span>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-0.5 tabular-nums font-semibold text-amber-500">
+                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              {ratingText}
+                            </span>
+                          </div>
+                        </div>
+
+                        {!isFull && (missingNames.length > 0 || firstSub) && (
+                          <div className="space-y-1 pt-0.5 text-[11px]">
+                            {missingNames.length > 0 && (
+                              <div
+                                className="truncate"
+                                style={{ color: 'var(--lg-ink-secondary)' }}
+                              >
+                                <span className="font-semibold">{copy.missingLabel}</span>{' '}
+                                {missingNames.slice(0, 3).join(', ')}
+                                {missingNames.length > 3 ? ` +${missingNames.length - 3}` : ''}
+                              </div>
+                            )}
+
+                            {firstSub && (
+                              <div
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-medium max-w-full truncate"
+                                style={{
+                                  background: 'var(--lg-badge-soft-bg)',
+                                  color: 'var(--lg-badge-soft-ink)',
+                                }}
+                              >
+                                <ArrowLeftRight className="w-3 h-3 shrink-0" />
+                                <span className="truncate">
+                                  {copy.subLabel} {firstSub.missing} → {firstSub.substitute}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Empty Results State */}
+            {!isLoading && displayedRecipes.length === 0 && (
+              <div className="liquid-glass rounded-[28px] py-12 px-6 text-center space-y-3">
+                <AlertCircle
+                  className="w-9 h-9 mx-auto opacity-60"
+                  style={{ color: 'var(--color-secondary)' }}
+                />
+                <p
+                  className="text-sm font-medium max-w-md mx-auto"
+                  style={{ color: 'var(--lg-ink-secondary)' }}
+                >
+                  {copy.emptyFilter}
                 </p>
                 <button
                   type="button"
-                  onClick={onOpenAuth}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold shrink-0 self-start sm:self-auto transition"
+                  onClick={onOpenSuggestionModal}
+                  className="text-xs font-bold hover:underline"
+                  style={{ color: 'var(--color-secondary)' }}
                 >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>{locale === Locale.UZ ? 'Kirish' : locale === Locale.RU ? 'Войти' : 'Sign In'}</span>
+                  {t('suggestIngredient')}
                 </button>
               </div>
-            ) : (
-              <>
-                {!historyEnabled && (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs">
-                    <span className="text-amber-800 dark:text-amber-200">
-                      {locale === Locale.UZ
-                        ? "Qidiruv tarixini yozib borish o'chirilgan."
-                        : locale === Locale.RU
-                        ? 'Запись истории поиска отключена.'
-                        : 'Search history recording is currently paused.'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onEnableHistory}
-                      className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] self-start sm:self-auto transition"
-                    >
-                      {locale === Locale.UZ ? 'Yoqish' : locale === Locale.RU ? 'Включить' : 'Enable'}
-                    </button>
-                  </div>
-                )}
-
-                {searchHistory.length === 0 ? (
-                  <p className="text-xs text-stone-500 dark:text-stone-400 text-center py-2">
-                    {locale === Locale.UZ
-                      ? "Hozircha qidiruv tarixi bo'sh. Masalliqlarni tanlab retsept qidiring — ular shu yerda saqlanadi."
-                      : locale === Locale.RU
-                      ? 'История поиска пуста. Выберите ингредиенты и найдите рецепты — запросы появятся здесь.'
-                      : 'Your search history is empty. Select ingredients and find recipes to save them here.'}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {visibleHistory.map((item) => {
-                      const resolvedNames = item.ingredientIds
-                        .map((id) => getIngredientName(id))
-                        .filter((n): n is string => Boolean(n));
-
-                      const filterBadges: string[] = [];
-                      if (item.filters?.cuisine && item.filters.cuisine !== 'ALL') {
-                        filterBadges.push(
-                          item.filters.cuisine === CuisineType.UZBEK
-                            ? locale === Locale.UZ
-                              ? "O'zbek"
-                              : locale === Locale.RU
-                              ? 'Узбекская'
-                              : 'Uzbek'
-                            : locale === Locale.UZ
-                            ? 'Xalqaro'
-                            : locale === Locale.RU
-                            ? 'Мировая'
-                            : 'International',
-                        );
-                      }
-                      if (item.filters?.maxTimeMinutes) {
-                        filterBadges.push(`≤${item.filters.maxTimeMinutes} ${t('min')}`);
-                      }
-                      if (item.filters?.difficulty) {
-                        filterBadges.push(t(item.filters.difficulty.toLowerCase() as any));
-                      }
-
-                      return (
-                        <div
-                          key={item.id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => onRerunHistory(item)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onRerunHistory(item);
-                            }
-                          }}
-                          className="group flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-800/40 hover:border-sage-400 dark:hover:border-sage-600 hover:bg-sage-50/50 dark:hover:bg-sage-950/30 transition cursor-pointer"
-                        >
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {item.queryText && item.ingredientIds.length === 0 ? (
-                                <>
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs font-semibold text-stone-800 dark:text-stone-100">
-                                    <Search className="w-3 h-3 text-sage-600 dark:text-sage-400" />
-                                    <span>{item.queryText}</span>
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                                    {locale === Locale.UZ
-                                      ? 'Taom nomi'
-                                      : locale === Locale.RU
-                                      ? 'Блюдо'
-                                      : 'Dish'}
-                                  </span>
-                                </>
-                              ) : resolvedNames.length > 0 ? (
-                                resolvedNames.map((name, idx) => (
-                                  <span
-                                    key={`${item.id}-${idx}`}
-                                    className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[11px] font-medium text-stone-700 dark:text-stone-200"
-                                  >
-                                    {name}
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="text-xs text-stone-500">
-                                  {item.ingredientIds.length}{' '}
-                                  {locale === Locale.UZ
-                                    ? 'ta masalliq'
-                                    : locale === Locale.RU
-                                    ? 'ингредиентов'
-                                    : 'ingredients'}
-                                </span>
-                              )}
-
-                              {filterBadges.map((badge, idx) => (
-                                <span
-                                  key={`flt-${idx}`}
-                                  className="px-2 py-0.5 rounded-md bg-sage-100 dark:bg-sage-900/40 text-[10px] font-semibold text-sage-800 dark:text-sage-300"
-                                >
-                                  {badge}
-                                </span>
-                              ))}
-                            </div>
-
-                            <div className="flex items-center gap-2 text-[11px] text-stone-400">
-                              <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                <span>{formatRelativeTime(item.createdAt, locale)}</span>
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onRerunHistory(item);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[11px] font-semibold text-sage-700 dark:text-sage-400 hover:bg-sage-700 hover:text-white dark:hover:bg-sage-600 dark:hover:text-white transition"
-                              title={
-                                locale === Locale.UZ
-                                  ? 'Qayta qidirish'
-                                  : locale === Locale.RU
-                                  ? 'Повторить поиск'
-                                  : 'Re-run search'
-                              }
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              <span className="hidden sm:inline">
-                                {locale === Locale.UZ
-                                  ? 'Qayta qidirish'
-                                  : locale === Locale.RU
-                                  ? 'Повторить'
-                                  : 'Re-run'}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onDeleteHistoryItem(item.id);
-                              }}
-                              className="p-1.5 rounded-lg text-stone-400 hover:text-culinary-terracotta hover:bg-red-50 dark:hover:bg-red-950/30 transition"
-                              aria-label="Delete history item"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {searchHistory.length > 5 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllHistory(!showAllHistory)}
-                        className="w-full py-2 text-xs font-semibold text-sage-700 dark:text-sage-400 hover:underline text-center"
-                      >
-                        {showAllHistory
-                          ? locale === Locale.UZ
-                            ? 'Qisqartirish'
-                            : locale === Locale.RU
-                            ? 'Свернуть'
-                            : 'Show less'
-                          : locale === Locale.UZ
-                          ? `Yana ${searchHistory.length - 5} ta yozuvni ko'rsatish`
-                          : locale === Locale.RU
-                          ? `Показать ещё ${searchHistory.length - 5}`
-                          : `Show ${searchHistory.length - 5} more`}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </>
             )}
-          </div>
+
+            {/* Load More Button */}
+            {!isLoading && hasMore && (
+              <div className="text-center pt-2">
+                <button
+                  type="button"
+                  onClick={onLoadMore}
+                  className="btn-liquid-frosted rounded-full px-6 py-2.5 text-xs font-bold"
+                >
+                  {t('loadMoreResults')}
+                </button>
+              </div>
+            )}
+          </section>
         )}
-      </section>
-
-      {/* Filter and Sort Toolbar */}
-      {hasSearched && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition text-stone-700 dark:text-stone-300"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{t('filtersBtn')}</span>
-            </button>
-
-            {/* Quick Match Filter */}
-            <div className="flex items-center bg-stone-100 dark:bg-stone-800 p-0.5 rounded-xl text-xs font-medium">
-              <button
-                onClick={() => setMatchTypeFilter('ALL')}
-                className={`px-3 py-1 rounded-lg transition ${
-                  matchTypeFilter === 'ALL'
-                    ? 'bg-white dark:bg-stone-700 font-bold shadow-xs text-stone-900 dark:text-white'
-                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-                }`}
-              >
-                {t('filterAll')}
-              </button>
-              <button
-                onClick={() => setMatchTypeFilter('FULL')}
-                className={`px-3 py-1 rounded-lg transition ${
-                  matchTypeFilter === 'FULL'
-                    ? 'bg-white dark:bg-stone-700 font-bold shadow-xs text-emerald-600 dark:text-emerald-400'
-                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-                }`}
-              >
-                {t('filterFull')}
-              </button>
-              <button
-                onClick={() => setMatchTypeFilter('PARTIAL')}
-                className={`px-3 py-1 rounded-lg transition ${
-                  matchTypeFilter === 'PARTIAL'
-                    ? 'bg-white dark:bg-stone-700 font-bold shadow-xs text-culinary-amber'
-                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-                }`}
-              >
-                {t('filterPartial')}
-              </button>
-            </div>
-          </div>
-
-          {/* Sort By Dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-stone-500 font-medium">{t('sortBy')}:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-semibold text-stone-800 dark:text-stone-200 outline-none"
-            >
-              <option value={SortOption.SMART}>{t('sortSmart')}</option>
-              <option value={SortOption.RELEVANCE}>{t('sortRelevance')}</option>
-              <option value={SortOption.RATING}>{t('sortRating')}</option>
-              <option value={SortOption.TIME}>{t('sortTime')}</option>
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* Expanded 4 MVP Filters Drawer */}
-      {showFilters && hasSearched && (
-        <div className="p-4 bg-cream-50 dark:bg-stone-800/80 rounded-2xl border border-stone-200 dark:border-stone-700 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          {/* 1. Cuisine */}
-          <div>
-            <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-              {t('filterCuisineLabel')}
-            </label>
-            <select
-              value={cuisineFilter}
-              onChange={(e) => setCuisineFilter(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
-            >
-              <option value="ALL">{t('filterAllCuisines')}</option>
-              <option value={CuisineType.UZBEK}>{t('filterUzbek')}</option>
-              <option value={CuisineType.INTERNATIONAL}>{t('filterInternational')}</option>
-            </select>
-          </div>
-
-          {/* 2. Preparation/Total Time */}
-          <div>
-            <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-              {t('filterMaxTimeLabel')}
-            </label>
-            <select
-              value={maxTimeFilter || ''}
-              onChange={(e) => setMaxTimeFilter(e.target.value ? Number(e.target.value) : undefined)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
-            >
-              <option value="">{t('filterAnyTime')}</option>
-              <option value="30">{t('filterUpTo30m')}</option>
-              <option value="60">{t('filterUpTo60m')}</option>
-              <option value="90">{t('filterUpTo90m')}</option>
-            </select>
-          </div>
-
-          {/* 3. Difficulty */}
-          <div>
-            <label className="block font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-              {t('filterDifficultyLabel')}
-            </label>
-            <select
-              value={difficultyFilter || ''}
-              onChange={(e) => setDifficultyFilter(e.target.value ? (e.target.value as Difficulty) : undefined)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100"
-            >
-              <option value="">{t('filterAllDifficulties')}</option>
-              <option value={Difficulty.EASY}>{t('easy')}</option>
-              <option value={Difficulty.MEDIUM}>{t('medium')}</option>
-              <option value={Difficulty.HARD}>{t('hard')}</option>
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* Scroll target for Find Recipes */}
-      <div ref={resultsAnchorRef} className="scroll-mt-20" />
-
-      {/* Loading state */}
-      {isLoading && (
-        <div className="py-16 text-center text-stone-500">
-          <RefreshCw className="w-8 h-8 animate-spin mx-auto text-sage-700 mb-2" />
-          <p className="text-xs font-medium">{t('matchingRecipesLoading')}</p>
-        </div>
-      )}
-
-      {/* Results Section */}
-      {!isLoading && hasSearched && (
-        <div className="space-y-8">
-          {/* SECTION 1: FULL MATCHES */}
-          {(matchTypeFilter === 'ALL' || matchTypeFilter === 'FULL') && (
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm" />
-                <h2 className="text-base md:text-lg font-bold text-stone-900 dark:text-white">
-                  {t('fullMatchesTitle')} ({totalFullMatches})
-                </h2>
-              </div>
-
-              {fullMatches.length === 0 ? (
-                <div className="p-6 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 text-center">
-                  <p className="text-xs text-stone-500 leading-relaxed max-w-md mx-auto">
-                    {t('noFullMatches')}
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {fullMatches.map((recipe) => (
-                    <RecipeCard
-                      key={recipe.id}
-                      recipe={recipe}
-                      onSelect={onSelectRecipe}
-                      onToggleFavorite={onToggleFavorite}
-                      locale={locale}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* SECTION 2: PARTIAL MATCHES */}
-          {(matchTypeFilter === 'ALL' || matchTypeFilter === 'PARTIAL') && (
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <span className="w-3 h-3 rounded-full bg-culinary-amber shadow-sm" />
-                <h2 className="text-base md:text-lg font-bold text-stone-900 dark:text-white">
-                  {t('partialMatchesTitle')} ({totalPartialMatches})
-                </h2>
-              </div>
-
-              {partialMatches.length === 0 ? (
-                <div className="p-6 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 text-center">
-                  <p className="text-xs text-stone-500">
-                    {t('noPartialMatches')}
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {partialMatches.map((recipe) => (
-                    <RecipeCard
-                      key={recipe.id}
-                      recipe={recipe}
-                      onSelect={onSelectRecipe}
-                      onToggleFavorite={onToggleFavorite}
-                      locale={locale}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Load More Button */}
-          {hasMore && (
-            <div className="text-center pt-4">
-              <button
-                onClick={onLoadMore}
-                className="px-6 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 font-bold text-xs text-stone-800 dark:text-stone-200 shadow-sm transition"
-              >
-                {t('loadMoreResults')}
-              </button>
-            </div>
-          )}
-
-          {/* No matches at all */}
-          {totalResults === 0 && (
-            <div className="py-12 text-center max-w-md mx-auto">
-              <AlertCircle className="w-10 h-10 text-stone-400 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-stone-800 dark:text-stone-200 mb-1">
-                {t('noMatchesHeading')}
-              </h3>
-              <p className="text-xs text-stone-500 leading-relaxed mb-4">
-                {t('noMatches')}
-              </p>
-              <button
-                onClick={onOpenSuggestionModal}
-                className="text-xs font-bold text-sage-700 hover:underline"
-              >
-                {t('suggestIngredient')}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      </div>
     </div>
   );
 };

@@ -530,6 +530,12 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleApplyIngredientPreset = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    setSelectedIngredientIds(ids);
+    await handleFindRecipes(1, { ingredientIds: ids });
+  };
+
   // Search History Handlers
   const handleRerunSearchHistory = async (item: SearchHistoryItem) => {
     // Dish-name search history entry -> jump to Home with prefilled search query
@@ -955,6 +961,7 @@ export const App: React.FC = () => {
                   onClearHistory={handleClearSearchHistory}
                   onEnableHistory={() => handleUpdateUserPreferences({ historyEnabled: true })}
                   onOpenAuth={() => setShowAuthModal(true)}
+                  onApplyPresetIds={handleApplyIngredientPreset}
                 />
               )}
 

@@ -9,29 +9,36 @@
   --color-background: #FFFFFF;
   --gradient-primary: linear-gradient(110deg, #064B38 0%, #0C9560 52%, #72C94C 100%);
 
-  /* Apple Liquid Glass Design Tokens (Light) */
-  --lg-page-bg: #f3f5f1;
-  --lg-ink-primary: #141915;
-  --lg-ink-secondary: #4a554d;
-  --lg-ink-muted: #647067;
+  /* Apple Liquid Glass Design Tokens (Light — Nutri AI Palette) */
+  --lg-page-bg: #f3faf6;
+  --lg-ink-primary: #07261d;
+  --lg-ink-secondary: #2d5044;
+  --lg-ink-muted: #527367;
 
-  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.30) 52%, rgba(255, 255, 255, 0.50) 100%);
-  --glass-bg-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.52) 100%);
-  --glass-bg-subtle: linear-gradient(145deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.22) 100%);
-  --glass-border: rgba(255, 255, 255, 0.80);
-  --glass-border-outer: rgba(20, 35, 24, 0.08);
-  --glass-highlight: inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 2px rgba(15, 25, 18, 0.05);
-  --glass-shadow: 0 18px 42px -14px rgba(24, 36, 26, 0.14), 0 4px 14px -4px rgba(24, 36, 26, 0.06);
-  --glass-shadow-hover: 0 26px 56px -14px rgba(24, 36, 26, 0.20), 0 8px 20px -6px rgba(24, 36, 26, 0.09);
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.76) 0%, rgba(244, 252, 247, 0.34) 52%, rgba(255, 255, 255, 0.56) 100%);
+  --glass-bg-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(242, 251, 246, 0.58) 100%);
+  --glass-bg-subtle: linear-gradient(145deg, rgba(255, 255, 255, 0.58) 0%, rgba(238, 249, 242, 0.26) 100%);
+  --glass-border: rgba(255, 255, 255, 0.82);
+  --glass-border-outer: rgba(6, 75, 56, 0.10);
+  --glass-highlight: inset 0 1.5px 1px rgba(255, 255, 255, 0.94), inset 0 -1px 2px rgba(6, 75, 56, 0.05);
+  --glass-shadow: 0 18px 42px -14px rgba(6, 75, 56, 0.14), 0 4px 14px -4px rgba(6, 75, 56, 0.06);
+  --glass-shadow-hover: 0 26px 56px -14px rgba(6, 75, 56, 0.20), 0 8px 20px -6px rgba(6, 75, 56, 0.09);
 
-  --accent-coral: #ea5b2a;
-  --accent-coral-soft: rgba(234, 91, 42, 0.14);
-  --accent-sage: #0C9560;
-  --accent-sage-soft: rgba(12, 149, 96, 0.14);
+  --accent-nutri: #0C9560;
+  --accent-nutri-deep: #064B38;
+  --accent-nutri-leaf: #4BA832;
+  --accent-nutri-soft: rgba(12, 149, 96, 0.13);
+  --accent-leaf-soft: rgba(114, 201, 76, 0.18);
 
-  --lg-footer-bg: linear-gradient(180deg, rgba(84, 96, 87, 0.72) 0%, rgba(44, 56, 48, 0.86) 100%);
-  --lg-plate-shadow: 0 28px 54px -12px rgba(22, 32, 22, 0.30), 0 10px 22px -6px rgba(22, 32, 22, 0.16);
+  --lg-footer-bg: linear-gradient(155deg, rgba(6, 75, 56, 0.90) 0%, rgba(9, 107, 73, 0.88) 100%);
+  --lg-plate-shadow: 0 28px 54px -12px rgba(6, 48, 36, 0.28), 0 10px 22px -6px rgba(6, 48, 36, 0.14);
   --lg-blob-opacity: 0.92;
+  --lg-divider: rgba(6, 75, 56, 0.09);
+  --lg-selected-bg: linear-gradient(145deg, rgba(215, 246, 231, 0.84) 0%, rgba(233, 250, 238, 0.58) 100%);
+  --lg-selected-border: rgba(12, 149, 96, 0.62);
+  --lg-selected-glow: 0 12px 28px -10px rgba(12, 149, 96, 0.24);
+  --lg-badge-soft-bg: rgba(12, 149, 96, 0.11);
+  --lg-badge-soft-ink: #064B38;
 }
 
 .dark {
@@ -41,29 +48,36 @@
   --color-background: #0B1712;
   --gradient-primary: linear-gradient(110deg, #75E3A2 0%, #35C978 52%, #C5F36A 100%);
 
-  /* Apple Liquid Glass Design Tokens (Dark) */
+  /* Apple Liquid Glass Design Tokens (Dark — Nutri AI Palette) */
   --lg-page-bg: #0B1712;
-  --lg-ink-primary: #f5f7f5;
-  --lg-ink-secondary: #b9c8be;
-  --lg-ink-muted: #8ea396;
+  --lg-ink-primary: #f2fbf6;
+  --lg-ink-secondary: #b7d3c5;
+  --lg-ink-muted: #84a896;
 
-  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.045) 55%, rgba(255, 255, 255, 0.085) 100%);
-  --glass-bg-strong: linear-gradient(145deg, rgba(24, 42, 34, 0.84) 0%, rgba(13, 27, 21, 0.76) 100%);
-  --glass-bg-subtle: linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
-  --glass-border: rgba(255, 255, 255, 0.20);
-  --glass-border-outer: rgba(255, 255, 255, 0.06);
-  --glass-highlight: inset 0 1.5px 1px rgba(255, 255, 255, 0.24), inset 0 -1px 2px rgba(0, 0, 0, 0.38);
-  --glass-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.58), 0 6px 16px -4px rgba(0, 0, 0, 0.38);
-  --glass-shadow-hover: 0 30px 64px -14px rgba(0, 0, 0, 0.70), 0 10px 24px -6px rgba(0, 0, 0, 0.48);
+  --glass-bg: linear-gradient(145deg, rgba(117, 227, 162, 0.11) 0%, rgba(16, 36, 28, 0.44) 55%, rgba(53, 201, 120, 0.08) 100%);
+  --glass-bg-strong: linear-gradient(145deg, rgba(20, 44, 34, 0.86) 0%, rgba(11, 25, 19, 0.80) 100%);
+  --glass-bg-subtle: linear-gradient(145deg, rgba(117, 227, 162, 0.09) 0%, rgba(16, 36, 28, 0.30) 100%);
+  --glass-border: rgba(117, 227, 162, 0.20);
+  --glass-border-outer: rgba(117, 227, 162, 0.08);
+  --glass-highlight: inset 0 1.5px 1px rgba(197, 243, 106, 0.18), inset 0 -1px 2px rgba(0, 0, 0, 0.42);
+  --glass-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.62), 0 6px 16px -4px rgba(0, 0, 0, 0.40);
+  --glass-shadow-hover: 0 30px 64px -14px rgba(0, 0, 0, 0.72), 0 10px 24px -6px rgba(53, 201, 120, 0.14);
 
-  --accent-coral: #f46b3b;
-  --accent-coral-soft: rgba(244, 107, 59, 0.20);
-  --accent-sage: #75E3A2;
-  --accent-sage-soft: rgba(117, 227, 162, 0.16);
+  --accent-nutri: #75E3A2;
+  --accent-nutri-deep: #35C978;
+  --accent-nutri-leaf: #C5F36A;
+  --accent-nutri-soft: rgba(117, 227, 162, 0.16);
+  --accent-leaf-soft: rgba(197, 243, 106, 0.16);
 
-  --lg-footer-bg: linear-gradient(180deg, rgba(18, 32, 26, 0.78) 0%, rgba(10, 19, 15, 0.92) 100%);
+  --lg-footer-bg: linear-gradient(155deg, rgba(14, 36, 27, 0.86) 0%, rgba(7, 20, 15, 0.94) 100%);
   --lg-plate-shadow: 0 30px 64px -10px rgba(0, 0, 0, 0.72), 0 12px 26px -6px rgba(0, 0, 0, 0.52);
-  --lg-blob-opacity: 0.48;
+  --lg-blob-opacity: 0.52;
+  --lg-divider: rgba(117, 227, 162, 0.12);
+  --lg-selected-bg: linear-gradient(145deg, rgba(53, 201, 120, 0.22) 0%, rgba(117, 227, 162, 0.09) 100%);
+  --lg-selected-border: rgba(117, 227, 162, 0.64);
+  --lg-selected-glow: 0 14px 32px -10px rgba(53, 201, 120, 0.28);
+  --lg-badge-soft-bg: rgba(117, 227, 162, 0.14);
+  --lg-badge-soft-ink: #75E3A2;
 }
 
 @layer base {
@@ -189,60 +203,60 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   height: 560px;
   top: -120px;
   left: -120px;
-  background: radial-gradient(circle, #c4e3b2 0%, rgba(196, 227, 178, 0) 70%);
+  background: radial-gradient(circle, #b4ebc8 0%, rgba(180, 235, 200, 0) 70%);
 }
 html.dark .blob-sage-tl {
-  background: radial-gradient(circle, #146945 0%, rgba(20, 105, 69, 0) 70%);
+  background: radial-gradient(circle, #0e6b4a 0%, rgba(14, 107, 74, 0) 70%);
 }
 .blob-mint-tr {
   width: 540px;
   height: 540px;
   top: -60px;
   right: -100px;
-  background: radial-gradient(circle, #cce4df 0%, rgba(204, 228, 223, 0) 70%);
+  background: radial-gradient(circle, #c8f0bd 0%, rgba(200, 240, 189, 0) 70%);
 }
 html.dark .blob-mint-tr {
-  background: radial-gradient(circle, #185761 0%, rgba(24, 87, 97, 0) 70%);
+  background: radial-gradient(circle, #1c6b42 0%, rgba(28, 107, 66, 0) 70%);
 }
 .blob-amber-mid {
   width: 620px;
   height: 620px;
   top: 34%;
   left: -140px;
-  background: radial-gradient(circle, #f6d5a8 0%, rgba(246, 213, 168, 0) 70%);
+  background: radial-gradient(circle, #d6f4b8 0%, rgba(214, 244, 184, 0) 70%);
 }
 html.dark .blob-amber-mid {
-  background: radial-gradient(circle, #8f4e16 0%, rgba(143, 78, 22, 0) 70%);
+  background: radial-gradient(circle, #2a6e34 0%, rgba(42, 110, 52, 0) 70%);
 }
 .blob-silver-mid {
   width: 580px;
   height: 580px;
   top: 44%;
   right: -120px;
-  background: radial-gradient(circle, #d6dce8 0%, rgba(214, 220, 232, 0) 70%);
+  background: radial-gradient(circle, #bdebe0 0%, rgba(189, 235, 224, 0) 70%);
 }
 html.dark .blob-silver-mid {
-  background: radial-gradient(circle, #2a3c58 0%, rgba(42, 60, 88, 0) 70%);
+  background: radial-gradient(circle, #0c5848 0%, rgba(12, 88, 72, 0) 70%);
 }
 .blob-peach-bl {
   width: 640px;
   height: 640px;
   bottom: 8%;
   left: 6%;
-  background: radial-gradient(circle, #eec6c2 0%, rgba(238, 198, 194, 0) 70%);
+  background: radial-gradient(circle, #cdeec7 0%, rgba(205, 238, 199, 0) 70%);
 }
 html.dark .blob-peach-bl {
-  background: radial-gradient(circle, #6f2d34 0%, rgba(111, 45, 52, 0) 70%);
+  background: radial-gradient(circle, #12583c 0%, rgba(18, 88, 60, 0) 70%);
 }
 .blob-sage-br {
   width: 520px;
   height: 520px;
   bottom: 12%;
   right: 2%;
-  background: radial-gradient(circle, #c8e0c0 0%, rgba(200, 224, 192, 0) 70%);
+  background: radial-gradient(circle, #dcf5be 0%, rgba(220, 245, 190, 0) 70%);
 }
 html.dark .blob-sage-br {
-  background: radial-gradient(circle, #1e5736 0%, rgba(30, 87, 54, 0) 70%);
+  background: radial-gradient(circle, #286a34 0%, rgba(40, 106, 52, 0) 70%);
 }
 
 /* True Apple Liquid Glass Surfaces (placed in @layer components so Tailwind utilities like .absolute always win) */
@@ -277,6 +291,31 @@ html.dark .blob-sage-br {
     position: relative;
     overflow: visible;
   }
+
+  /* Apple Liquid Glass Ingredient Card */
+  .ing-card {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    overflow: hidden;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 220ms ease,
+                background 260ms ease;
+  }
+  .ing-card.is-selected {
+    background: var(--lg-selected-bg);
+    border-color: var(--lg-selected-border);
+    box-shadow: var(--glass-highlight), var(--lg-selected-glow), 0 0 0 1px var(--lg-selected-border);
+  }
+
+  /* Circular White Studio Photo Medallion */
+  .ing-photo-ring {
+    background: #FFFFFF;
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 18px -6px rgba(6, 75, 56, 0.14), inset 0 0 0 1px rgba(6, 75, 56, 0.04);
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 .specular-card::after {
   content: "";
@@ -307,28 +346,55 @@ html.dark .specular-card::after {
   box-shadow: var(--glass-highlight), var(--glass-shadow-hover);
 }
 
-/* Glossy Culinary Coral-Amber Primary Liquid Pill */
-.btn-liquid-coral {
+/* Glossy Nutri Emerald Liquid Pill (Primary CTA) */
+.btn-liquid-nutri {
   position: relative;
-  background: linear-gradient(180deg, #f37444 0%, #e45726 100%);
+  background: linear-gradient(120deg, #064B38 0%, #0C9560 58%, #3EB356 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
-    inset 0 -2px 4px rgba(135, 32, 4, 0.25),
-    0 12px 26px -6px rgba(234, 91, 42, 0.48);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
+    inset 0 -2px 4px rgba(4, 48, 36, 0.28),
+    0 12px 26px -6px rgba(6, 75, 56, 0.44);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 200ms ease;
 }
-.btn-liquid-coral:hover {
+.btn-liquid-nutri:hover {
   transform: translateY(-1.5px);
-  filter: brightness(1.05);
+  filter: brightness(1.06);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
-    0 16px 32px -6px rgba(234, 91, 42, 0.56);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
+    0 16px 32px -6px rgba(12, 149, 96, 0.52);
 }
-.btn-liquid-coral:active {
+.btn-liquid-nutri:active {
   transform: scale(0.965);
   transition-duration: 90ms;
+}
+html.dark .btn-liquid-nutri {
+  background: var(--gradient-primary);
+  color: #062419;
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
+    inset 0 -2px 4px rgba(6, 75, 56, 0.22),
+    0 12px 28px -6px rgba(53, 201, 120, 0.38);
+}
+html.dark .btn-liquid-nutri:hover {
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+    0 16px 34px -6px rgba(117, 227, 162, 0.46);
+}
+
+/* Active Segmented Pill (Locale / Filters) */
+.pill-nutri-active {
+  background: linear-gradient(120deg, #064B38 0%, #0C9560 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(6, 75, 56, 0.42);
+}
+html.dark .pill-nutri-active {
+  background: var(--gradient-primary);
+  color: #062419;
+  box-shadow: 0 4px 14px -4px rgba(53, 201, 120, 0.4);
 }
 
 /* Neutral Frosted Liquid Pill */
@@ -464,8 +530,115 @@ html.dark .phone-shell {
 
 @media (prefers-reduced-motion: reduce) {
   .specular-card:hover,
-  .btn-liquid-coral:hover,
-  .btn-liquid-frosted:hover {
+  .btn-liquid-nutri:hover,
+  .btn-liquid-frosted:hover,
+  .ing-card:hover,
+  .ing-card:hover .ing-photo-ring {
     transform: none !important;
   }
+  .scan-line {
+    animation: none !important;
+  }
+}
+
+/* Search Workspace Ingredient Card Refraction + Vision Scan Sweep */
+.ing-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 20%),
+    rgba(255, 255, 255, 0.44),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+html.dark .ing-card::after {
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 20%),
+    rgba(117, 227, 162, 0.16),
+    transparent 65%
+  );
+}
+.ing-card:hover::after {
+  opacity: 1;
+}
+.ing-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--glass-highlight), var(--glass-shadow-hover), 0 0 0 1px var(--glass-border-outer);
+}
+.ing-card:active {
+  transform: scale(0.97);
+}
+.ing-card:hover .ing-photo-ring {
+  transform: scale(1.05);
+}
+
+@keyframes scanSweep {
+  0% {
+    top: 4%;
+    opacity: 0.22;
+  }
+  50% {
+    opacity: 0.96;
+  }
+  100% {
+    top: 92%;
+    opacity: 0.22;
+  }
+}
+.scan-line {
+  animation: scanSweep 1.3s ease-in-out infinite alternate;
+}
+
+/* Soft Botanical Mesh Backdrop for Search Workspace */
+.search-ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.search-ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(92px);
+  opacity: 0.65;
+  transition: opacity 400ms ease;
+}
+html.dark .search-ambient-orb {
+  opacity: 0.38;
+}
+.search-orb-1 {
+  width: 520px;
+  height: 520px;
+  top: -150px;
+  left: -80px;
+  background: radial-gradient(circle, rgba(114, 201, 76, 0.34) 0%, rgba(114, 201, 76, 0) 70%);
+}
+.search-orb-2 {
+  width: 560px;
+  height: 560px;
+  top: -60px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(12, 149, 96, 0.25) 0%, rgba(12, 149, 96, 0) 70%);
+}
+.search-orb-3 {
+  width: 520px;
+  height: 520px;
+  bottom: -140px;
+  left: 28%;
+  background: radial-gradient(circle, rgba(117, 227, 162, 0.28) 0%, rgba(117, 227, 162, 0) 70%);
+}
+html.dark .search-orb-1 {
+  background: radial-gradient(circle, rgba(12, 149, 96, 0.42) 0%, transparent 70%);
+}
+html.dark .search-orb-2 {
+  background: radial-gradient(circle, rgba(197, 243, 106, 0.16) 0%, transparent 70%);
+}
+html.dark .search-orb-3 {
+  background: radial-gradient(circle, rgba(53, 201, 120, 0.24) 0%, transparent 70%);
 }

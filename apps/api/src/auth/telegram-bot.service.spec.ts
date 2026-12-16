@@ -50,6 +50,7 @@ describe('TelegramBotService', () => {
     expect(await service.getLoginSessionStatus(session.code)).toEqual({
       status: 'PENDING',
       phoneNumberMasked: undefined,
+      quickLoginApproved: false,
     });
 
     // 2. Real user presses Start -> bot requests phone number via request_contact button
@@ -72,6 +73,7 @@ describe('TelegramBotService', () => {
     expect(await service.getLoginSessionStatus(session.code)).toEqual({
       status: 'AWAITING_PHONE',
       phoneNumberMasked: undefined,
+      quickLoginApproved: false,
     });
     expect(apiSpy).toHaveBeenCalledWith(
       'sendMessage',
@@ -120,16 +122,17 @@ describe('TelegramBotService', () => {
     expect(await service.getLoginSessionStatus(session.code)).toEqual({
       status: 'APPROVED',
       phoneNumberMasked: '+998 ••• •• 67',
+      quickLoginApproved: false,
     });
 
     // Extract 6-digit OTP and one-time magic token from the sent Telegram message
     const credentialsMsg = sentMessages[sentMessages.length - 1];
     expect(credentialsMsg.parse_mode).toBe('HTML');
-    expect(credentialsMsg.reply_markup?.inline_keyboard?.[0]?.[0]?.url).toContain(
-      'https://nutri.uz/auth/telegram/magic?token=',
-    );
+    const buttonUrl = credentialsMsg.reply_markup?.inline_keyboard?.[0]?.[0]?.url as string;
+    expect(buttonUrl).toContain('https://nutri.uz/auth/telegram/magic?token=');
+    expect(credentialsMsg.text).toContain('<blockquote><code>');
     const otpMatch = credentialsMsg.text.match(/<code>(\d{6})<\/code>/);
-    const tokenMatch = credentialsMsg.text.match(/\/auth\/telegram\/magic\?token=([a-f0-9]{64})/);
+    const tokenMatch = buttonUrl.match(/\/auth\/telegram\/magic\?token=([a-f0-9]{64})/);
     expect(otpMatch).toBeTruthy();
     expect(tokenMatch).toBeTruthy();
 
@@ -193,10 +196,14 @@ describe('TelegramBotService', () => {
     });
 
     const credentialsMsg = sentMessages[sentMessages.length - 1];
-    // On http://localhost, inline URL button should be omitted so Telegram API does not reject it
-    expect(credentialsMsg.reply_markup).toBeUndefined();
+    // On http://localhost:3000, inline URL button routes via localtest.me:4000 redirector so Telegram opens browser automatically!
+    const quickBtn = credentialsMsg.reply_markup?.inline_keyboard?.[0]?.[0];
+    expect(quickBtn?.text).toContain('1 bosishda kirish');
+    expect(quickBtn?.url).toMatch(
+      /^http:\/\/localtest\.me:4000\/api\/v1\/auth\/telegram\/magic\?token=[a-f0-9]{64}$/,
+    );
     const otpCode = credentialsMsg.text.match(/<code>(\d{6})<\/code>/)![1];
-    const magicToken = credentialsMsg.text.match(/\/auth\/telegram\/magic\?token=([a-f0-9]{64})/)![1];
+    const magicToken = quickBtn.url.match(/token=([a-f0-9]{64})/)![1];
 
     // Login using 6-digit OTP code
     const otpResult = await service.consumeByOtpCode(otpCode);
@@ -211,7 +218,7 @@ describe('TelegramBotService', () => {
       },
     });
 
-    // After OTP is used, the magic link is also invalidated
+    // After OTP is used, the magic link token is also strictly invalidated
     expect(await service.consumeByMagicToken(magicToken)).toEqual({ status: 'EXPIRED' });
   });
 

@@ -1,15 +1,20 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
 import {
   Search,
   X,
   Plus,
-  Sparkles,
   Check,
   Camera,
   Loader2,
-  AlertCircle,
-  ArrowRight,
-  ImagePlus,
+  ChevronDown,
+  ChevronUp,
+  Trash2,
+  Clock,
+  Sparkles,
+  LogIn,
 } from 'lucide-react';
 import {
   DetectedIngredientItemDto,
@@ -18,19 +23,15 @@ import {
   Locale,
 } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
-import { api } from '../lib/api.js';
+import { api, SearchHistoryItem } from '../lib/api.js';
+import { getIngredientVisual, sortIngredientsForGrid } from '../lib/ingredientVisuals.js';
+import {
+  MAX_SCAN_PHOTOS,
+  ScannedPhotoItem,
+  VisionScanModal,
+} from './VisionScanModal.js';
 
-const MAX_SCAN_PHOTOS = 5;
-
-interface ScannedPhotoItem {
-  id: string;
-  previewUrl: string;
-  status: 'scanning' | 'done' | 'error';
-  detections: DetectedIngredientItemDto[];
-  inferenceMs?: number;
-  modelName?: string;
-  error?: string;
-}
+gsap.registerPlugin(ScrollTrigger);
 
 interface SmartIngredientSelectorProps {
   categories: IngredientCategoryDto[];
@@ -42,6 +43,82 @@ interface SmartIngredientSelectorProps {
   onFindRecipes: () => void;
   onOpenSuggestionModal: () => void;
   locale: Locale;
+  isLoadingMatches?: boolean;
+  matchedRecipesCount?: number;
+  hasSearched?: boolean;
+
+  // Search History & Quick Presets
+  isAuthenticated?: boolean;
+  historyEnabled?: boolean;
+  searchHistory?: SearchHistoryItem[];
+  onRerunHistory?: (item: SearchHistoryItem) => void;
+  onDeleteHistoryItem?: (id: string) => void;
+  onClearHistory?: () => void;
+  onEnableHistory?: () => void;
+  onOpenAuth?: () => void;
+  onApplyPresetIds?: (ids: string[]) => void;
+}
+
+const QUICK_PRESETS = [
+  {
+    key: 'plov',
+    emoji: '🍚',
+    slugs: ['beef', 'carrot', 'rice', 'onion', 'garlic'],
+    label: {
+      UZ: "Mol go'shti, Sabzi, Guruch",
+      RU: 'Говядина, Морковь, Рис',
+      EN: 'Beef, Carrot, Rice',
+    },
+  },
+  {
+    key: 'soup',
+    emoji: '🎃',
+    slugs: ['pumpkin', 'cheese', 'garlic', 'onion', 'carrot'],
+    label: {
+      UZ: 'Qovoq, Pishloq, Sarimsoq',
+      RU: 'Тыква, Сыр, Чеснок',
+      EN: 'Pumpkin, Cheese, Garlic',
+    },
+  },
+  {
+    key: 'salad',
+    emoji: '🥗',
+    slugs: ['chicken', 'tomato', 'cucumber', 'egg'],
+    label: {
+      UZ: 'Tovuq, Pomidor, Bodring',
+      RU: 'Курица, Помидор, Огурец',
+      EN: 'Chicken, Tomato, Cucumber',
+    },
+  },
+] as const;
+
+function formatRelativeTime(isoDate: string, locale: Locale): string {
+  const diffMs = Date.now() - new Date(isoDate).getTime();
+  const diffMin = Math.max(0, Math.floor(diffMs / 60000));
+  if (diffMin < 1) {
+    return locale === Locale.UZ ? 'Hozirgina' : locale === Locale.RU ? 'Только что' : 'Just now';
+  }
+  if (diffMin < 60) {
+    return locale === Locale.UZ
+      ? `${diffMin} daq`
+      : locale === Locale.RU
+      ? `${diffMin} мин`
+      : `${diffMin}m`;
+  }
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) {
+    return locale === Locale.UZ
+      ? `${diffHours} soat`
+      : locale === Locale.RU
+      ? `${diffHours} ч`
+      : `${diffHours}h`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  return locale === Locale.UZ
+    ? `${diffDays} kun`
+    : locale === Locale.RU
+    ? `${diffDays} дн`
+    : `${diffDays}d`;
 }
 
 export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = ({
@@ -54,17 +131,36 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
   onFindRecipes,
   onOpenSuggestionModal,
   locale,
+  isLoadingMatches = false,
+  matchedRecipesCount = 0,
+  hasSearched = false,
+  isAuthenticated = false,
+  historyEnabled = true,
+  searchHistory = [],
+  onRerunHistory,
+  onDeleteHistoryItem,
+  onClearHistory,
+  onEnableHistory,
+  onOpenAuth,
+  onApplyPresetIds,
 }) => {
   const t = getT(locale);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const stickyBarRef = useRef<HTMLDivElement | null>(null);
+  const basketCountRef = useRef<HTMLSpanElement | null>(null);
+  const mobileDockRef = useRef<HTMLDivElement | null>(null);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [showAllIngredients, setShowAllIngredients] = useState(false);
+  const [confirmClearHistory, setConfirmClearHistory] = useState(false);
+  const [isBarStuck, setIsBarStuck] = useState(false);
 
-  // YOLO Multi-Photo Scan state (up to 5 photos)
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Vision AI Modal & YOLO Multi-Photo Scan state (up to 5 photos)
+  const [visionModalOpen, setVisionModalOpen] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [scanPhotos, setScanPhotos] = useState<ScannedPhotoItem[]>([]);
   const [scanLimitWarning, setScanLimitWarning] = useState(false);
-  const [hoveredDetectionId, setHoveredDetectionId] = useState<string | null>(null);
   const scanPhotosRef = useRef<ScannedPhotoItem[]>([]);
   scanPhotosRef.current = scanPhotos;
 
@@ -76,7 +172,84 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     };
   }, []);
 
-  // Deduplicated detections across all scanned photos (keeping highest confidence per ingredient)
+  // GSAP Entrance Choreography + ScrollTrigger sticky command bar elevation
+  const { contextSafe } = useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.search-reveal', {
+          y: 12,
+          opacity: 0,
+          duration: 0.42,
+          stagger: 0.045,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+      });
+
+      if (stickyBarRef.current) {
+        ScrollTrigger.create({
+          trigger: stickyBarRef.current,
+          start: 'top top+=66',
+          onEnter: () => setIsBarStuck(true),
+          onLeaveBack: () => setIsBarStuck(false),
+        });
+      }
+    },
+    { scope: rootRef },
+  );
+
+  // Interruptible Apple micro-spring pulse on basket count when selection changes
+  useEffect(() => {
+    if (!basketCountRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.fromTo(
+      basketCountRef.current,
+      { scale: 1.24 },
+      {
+        scale: 1,
+        duration: 0.34,
+        ease: 'elastic.out(1, 0.55)',
+        overwrite: 'auto',
+        clearProps: 'transform',
+      },
+    );
+  }, [selectedIngredientIds.length]);
+
+  // Smooth Apple entrance for mobile floating Find Recipes dock
+  useEffect(() => {
+    if (!mobileDockRef.current || selectedIngredientIds.length === 0) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.fromTo(
+      mobileDockRef.current,
+      { y: 18, opacity: 0 },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.32,
+        ease: 'power3.out',
+        overwrite: 'auto',
+        clearProps: 'transform,opacity',
+      },
+    );
+  }, [selectedIngredientIds.length > 0]);
+
+  const pulseCard = contextSafe((cardEl: HTMLElement | null) => {
+    if (!cardEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.fromTo(
+      cardEl,
+      { scale: 0.96 },
+      {
+        scale: 1,
+        duration: 0.32,
+        ease: 'back.out(2.2)',
+        overwrite: 'auto',
+        clearProps: 'transform',
+      },
+    );
+  });
+
+  // Deduplicated YOLO detections across all scanned photos
   const combinedDetections = useMemo(() => {
     const byId = new Map<string, DetectedIngredientItemDto>();
     for (const photo of scanPhotos) {
@@ -96,9 +269,6 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     }
     setScanPhotos([]);
     setScanLimitWarning(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
   };
 
   const handleRemoveScanPhoto = (photoId: string) => {
@@ -111,11 +281,9 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     });
   };
 
-  const handlePhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = e.target.files ? Array.from(e.target.files) : [];
+  const handleFilesPicked = async (fileList: File[]) => {
     if (fileList.length === 0) return;
 
-    // Clean up previous preview URLs if starting a fresh batch or append if room remains
     const existingCount = scanPhotos.length;
     const remainingSlots = MAX_SCAN_PHOTOS - existingCount;
     const shouldReplace = remainingSlots <= 0;
@@ -141,7 +309,6 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     setScanPhotos((prev) => (shouldReplace ? newItems : [...prev, ...newItems]));
     setIsScanning(true);
 
-    // Track already-selected IDs across the async loop so duplicate detections never toggle off
     const currentlySelected = new Set(selectedIngredientIds);
 
     try {
@@ -186,13 +353,23 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
       }
     } finally {
       setIsScanning(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
     }
   };
 
   const selectedSet = useMemo(() => new Set(selectedIngredientIds), [selectedIngredientIds]);
+  const popularIdSet = useMemo(() => new Set(popularIngredients.map((p) => p.id)), [popularIngredients]);
+
+  const ingredientById = useMemo(() => {
+    const map = new Map<string, IngredientDto>();
+    for (const ing of allIngredients) map.set(ing.id, ing);
+    return map;
+  }, [allIngredients]);
+
+  const ingredientBySlug = useMemo(() => {
+    const map = new Map<string, IngredientDto>();
+    for (const ing of allIngredients) map.set(ing.slug.toLowerCase(), ing);
+    return map;
+  }, [allIngredients]);
 
   const getName = (ing: IngredientDto) => {
     if (locale === Locale.UZ) return ing.nameUz;
@@ -206,499 +383,864 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     return cat.nameEn;
   };
 
-  // Filtered ingredients
+  // Curated & filtered ingredients list
   const filteredIngredients = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-
-    return allIngredients.filter((ing) => {
-      // Category match
-      if (selectedCategory && ing.categoryId !== selectedCategory) {
-        return false;
-      }
-      // Query match across localized names and aliases
+    const matched = allIngredients.filter((ing) => {
+      if (selectedCategory && ing.categoryId !== selectedCategory) return false;
       if (query) {
         const matchesName =
           ing.nameUz.toLowerCase().includes(query) ||
           ing.nameRu.toLowerCase().includes(query) ||
           ing.nameEn.toLowerCase().includes(query);
-
-        const matchesAlias = ing.aliases?.some((a) =>
-          a.alias.toLowerCase().includes(query),
-        );
-
+        const matchesAlias = ing.aliases?.some((a) => a.alias.toLowerCase().includes(query));
         return matchesName || matchesAlias;
       }
       return true;
     });
-  }, [allIngredients, searchQuery, selectedCategory]);
+    return sortIngredientsForGrid(matched, popularIdSet);
+  }, [allIngredients, searchQuery, selectedCategory, popularIdSet]);
 
-  // Selected ingredient objects
+  const isDefaultAllView = !selectedCategory && !searchQuery.trim();
+  const visibleIngredients =
+    isDefaultAllView && !showAllIngredients
+      ? filteredIngredients.slice(0, 12)
+      : filteredIngredients;
+  const hiddenCount = Math.max(0, filteredIngredients.length - visibleIngredients.length);
+
+  // Selected ingredient objects (newest first)
   const selectedIngredients = useMemo(() => {
-    return allIngredients.filter((i) => selectedSet.has(i.id));
-  }, [allIngredients, selectedSet]);
+    const items: IngredientDto[] = [];
+    for (let i = selectedIngredientIds.length - 1; i >= 0; i--) {
+      const ing = ingredientById.get(selectedIngredientIds[i]);
+      if (ing) items.push(ing);
+    }
+    return items;
+  }, [selectedIngredientIds, ingredientById]);
+
+  // Switch basket list to ultra-compact chips automatically when > 6 items are selected
+  const useCompactBasketChips = selectedIngredients.length > 6;
+
+  const ingredientHistoryItems = useMemo(
+    () => searchHistory.filter((item) => item.ingredientIds.length > 0).slice(0, 3),
+    [searchHistory],
+  );
+
+  const handlePresetClick = (slugs: readonly string[]) => {
+    const ids = slugs
+      .map((s) => ingredientBySlug.get(s)?.id)
+      .filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return;
+
+    if (onApplyPresetIds) {
+      onApplyPresetIds(ids);
+      return;
+    }
+    onClearAll();
+    ids.forEach((id) => onToggleIngredient(id));
+  };
+
+  const handleCardPointerMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
+  const copy = {
+    pageTitle:
+      locale === Locale.UZ
+        ? 'Uyingizda nimalar bor?'
+        : locale === Locale.RU
+        ? 'Что у вас есть дома?'
+        : "What's in your kitchen?",
+    pageSub:
+      locale === Locale.UZ
+        ? 'Masalliqlarni tanlang yoki 1–5 ta rasm yuklang.'
+        : locale === Locale.RU
+        ? 'Выберите ингредиенты или загрузите 1–5 фото.'
+        : 'Pick ingredients or upload 1–5 photos.',
+    searchPlaceholder:
+      locale === Locale.UZ
+        ? 'Masalliq qidirish...'
+        : locale === Locale.RU
+        ? 'Поиск ингредиента...'
+        : 'Search ingredients...',
+    visionBtn:
+      locale === Locale.UZ
+        ? 'Rasmdan aniqlash'
+        : locale === Locale.RU
+        ? 'По фото'
+        : 'Scan Photo',
+    allCategory:
+      locale === Locale.UZ ? 'Barchasi' : locale === Locale.RU ? 'Все' : 'All',
+    suggestPrompt:
+      locale === Locale.UZ
+        ? "Kerakli masalliq ro'yxatda yo'qmi?"
+        : locale === Locale.RU
+        ? 'Не нашли нужный ингредиент?'
+        : "Can't find an ingredient?",
+    suggestCta:
+      locale === Locale.UZ
+        ? '+ Yangi masalliq taklif qilish'
+        : locale === Locale.RU
+        ? '+ Предложить ингредиент'
+        : '+ Suggest ingredient',
+    selectedTitle:
+      locale === Locale.UZ
+        ? 'Tanlanganlar'
+        : locale === Locale.RU
+        ? 'Выбранные'
+        : 'Selected',
+    emptyBasket:
+      locale === Locale.UZ
+        ? 'Masalliqlarni tanlang yoki rasm yuklang'
+        : locale === Locale.RU
+        ? 'Выберите ингредиенты или загрузите фото'
+        : 'Select ingredients or upload a photo',
+    clearAll:
+      locale === Locale.UZ
+        ? 'Tozalash'
+        : locale === Locale.RU
+        ? 'Очистить'
+        : 'Clear all',
+    findCta:
+      locale === Locale.UZ
+        ? 'Taomlarni topish'
+        : locale === Locale.RU
+        ? 'Найти рецепты'
+        : 'Find recipes',
+    historyTitle:
+      locale === Locale.UZ
+        ? "So'nggi qidiruvlar"
+        : locale === Locale.RU
+        ? 'Недавние поиски'
+        : 'Recent searches',
+    oneClick:
+      locale === Locale.UZ ? '1-bosish' : locale === Locale.RU ? '1-клик' : '1-click',
+    dishSuffix:
+      locale === Locale.UZ ? 'ta taom' : locale === Locale.RU ? 'блюд' : 'dishes',
+    readyBadge:
+      locale === Locale.UZ ? 'AI tayyor' : locale === Locale.RU ? 'AI готов' : 'AI ready',
+    showMore:
+      locale === Locale.UZ
+        ? `Yana ${hiddenCount} ta masalliqni ko'rsatish`
+        : locale === Locale.RU
+        ? `Показать ещё ${hiddenCount}`
+        : `Show ${hiddenCount} more`,
+    showLess:
+      locale === Locale.UZ
+        ? 'Asosiy 12 taga qaytish'
+        : locale === Locale.RU
+        ? 'Свернуть до 12'
+        : 'Show top 12',
+    notFound:
+      locale === Locale.UZ
+        ? `"${searchQuery}" bo'yicha masalliq topilmadi`
+        : locale === Locale.RU
+        ? `По запросу "${searchQuery}" ничего не найдено`
+        : `No ingredients found for "${searchQuery}"`,
+  };
 
   return (
-    <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-800 p-4 md:p-6 mb-6">
-      {/* Search Input + YOLO Photo Scan Button */}
-      <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
-        <div className="relative flex-1">
-          <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="w-full pl-11 pr-9 py-3 bg-stone-50 dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-600 dark:text-white"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+    <div ref={rootRef} className="space-y-3.5">
+      {/* COMPACT HEADING ROW */}
+      <div className="search-reveal flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+          <h1
+            className="text-xl sm:text-2xl font-bold tracking-[-0.025em] leading-tight"
+            style={{ color: 'var(--lg-ink-primary)' }}
+          >
+            {copy.pageTitle}
+          </h1>
+          <p
+            className="text-xs sm:text-[13px] truncate"
+            style={{ color: 'var(--lg-ink-secondary)' }}
+          >
+            {copy.pageSub}
+          </p>
         </div>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={handlePhotoSelected}
-          className="hidden"
-        />
-        <button
-          type="button"
-          disabled={isScanning}
-          onClick={() => fileInputRef.current?.click()}
-          className="px-4 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold shadow-sm hover:shadow transition flex items-center justify-center gap-2 shrink-0"
-        >
-          {isScanning ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Camera className="w-4 h-4" />
-          )}
-          <span>
-            {isScanning
-              ? t('scanningPhoto')
-              : `${t('scanPhotoBtn')} (${scanPhotos.length}/${MAX_SCAN_PHOTOS})`}
+        {/* Compact Live Offline AI Pill */}
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full liquid-glass-subtle text-[11px] font-medium shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_7px_rgba(16,185,129,0.9)]" />
+          <span style={{ color: 'var(--lg-ink-secondary)' }}>
+            100% Offline AI • YOLO11 + LightGBM
           </span>
-        </button>
+        </div>
       </div>
 
-      {/* YOLO Multi-Photo Detection Preview & Results (up to 5 photos) */}
-      {scanPhotos.length > 0 && (
-        <div className="mb-5 p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/50">
-          <div className="flex items-center justify-between mb-3 gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex-wrap">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{t('scanResultTitle')}</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 font-semibold text-[11px] text-emerald-700 dark:text-emerald-300">
-                {scanPhotos.length}/{MAX_SCAN_PHOTOS} {t('scanPhotosCount')}
-              </span>
-            </div>
+      {/* ALWAYS-VISIBLE STICKY LIQUID GLASS COMMAND BAR (SEARCH + VISION + QUICK FIND) */}
+      <div
+        ref={stickyBarRef}
+        className={`search-reveal sticky top-[57px] md:top-[61px] z-20 -mx-1 px-1 py-1.5 rounded-2xl transition-all duration-300 ${
+          isBarStuck ? 'backdrop-blur-md' : ''
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {/* Compact Frosted Glass Search Input */}
+          <div
+            className={`flex-1 liquid-glass-strong rounded-2xl px-3.5 py-2 flex items-center gap-2.5 focus-within:ring-2 focus-within:ring-emerald-500/40 transition-shadow ${
+              isBarStuck ? 'shadow-[0_14px_30px_-10px_rgba(6,75,56,0.22)]' : ''
+            }`}
+          >
+            <Search
+              className="w-4 h-4 shrink-0 opacity-60"
+              style={{ color: 'var(--lg-ink-secondary)' }}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={copy.searchPlaceholder}
+              className="w-full bg-transparent text-sm focus:outline-none placeholder:opacity-55"
+              style={{ color: 'var(--lg-ink-primary)' }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="w-5 h-5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-xs transition shrink-0"
+                style={{ color: 'var(--lg-ink-secondary)' }}
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Compact Vision AI Camera Pill */}
+          <button
+            type="button"
+            onClick={() => setVisionModalOpen(true)}
+            className={`liquid-glass-strong rounded-2xl px-3.5 py-2 flex items-center justify-center gap-2 text-xs sm:text-[13px] font-semibold hover:-translate-y-0.5 active:scale-[0.98] transition shrink-0 group ${
+              isBarStuck ? 'shadow-[0_14px_30px_-10px_rgba(6,75,56,0.22)]' : ''
+            }`}
+            style={{ color: 'var(--lg-ink-primary)' }}
+          >
+            <span
+              className="w-6 h-6 rounded-lg flex items-center justify-center transition group-hover:scale-105"
+              style={{
+                background: 'var(--lg-badge-soft-bg)',
+                color: 'var(--color-secondary)',
+              }}
+            >
+              {isScanning ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Camera className="w-3.5 h-3.5" />
+              )}
+            </span>
+            <span className="hidden sm:inline">
+              {isScanning ? t('scanningPhoto') : copy.visionBtn}
+            </span>
+            <span
+              className="text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"
+              style={{
+                background: 'var(--lg-badge-soft-bg)',
+                color: 'var(--lg-badge-soft-ink)',
+              }}
+            >
+              {scanPhotos.length > 0 ? `${scanPhotos.length}/${MAX_SCAN_PHOTOS}` : '1–5'}
+            </span>
+          </button>
+
+          {/* Compact Inline Quick-Find Button appears when sticky bar is stuck & ingredients are selected */}
+          {isBarStuck && selectedIngredients.length > 0 && (
             <button
               type="button"
-              onClick={handleClearScan}
-              className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg hover:bg-stone-200/50 dark:hover:bg-stone-800 transition"
+              disabled={isLoadingMatches}
+              onClick={onFindRecipes}
+              className="hidden sm:inline-flex btn-liquid-nutri rounded-2xl px-3.5 py-2 text-xs font-bold items-center gap-1.5 shrink-0"
             >
-              <X className="w-3.5 h-3.5" />
-              <span>{t('scanClosePreview')}</span>
+              {isLoadingMatches ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Search className="w-3.5 h-3.5 stroke-[2.5]" />
+              )}
+              <span>{copy.findCta}</span>
+              <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] tabular-nums">
+                {selectedIngredients.length}
+              </span>
             </button>
-          </div>
-
-          {scanLimitWarning && (
-            <div className="mb-3 flex items-center gap-1.5 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-900">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('scanMaxLimitWarning')}</span>
-            </div>
           )}
-
-          {/* Responsive layout: side-by-side when 1 photo (eliminates dead space), grid when 2+ photos */}
-          <div
-            className={
-              scanPhotos.length === 1
-                ? 'flex flex-col md:flex-row gap-4 items-start'
-                : 'space-y-3'
-            }
-          >
-            {/* Photo Grid with Interactive Normalized YOLO Bounding Boxes */}
-            <div
-              className={
-                scanPhotos.length === 1
-                  ? 'w-full md:w-72 shrink-0'
-                  : `grid items-start gap-2.5 ${
-                      scanPhotos.length === 2
-                        ? 'grid-cols-2 sm:grid-cols-3 max-w-2xl'
-                        : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5'
-                    }`
-              }
-            >
-              {scanPhotos.map((photo) => (
-                <div
-                  key={photo.id}
-                  className="relative rounded-xl overflow-hidden bg-stone-900/10 border border-emerald-200/80 dark:border-emerald-800/70 shadow-xs"
-                >
-                  <img
-                    src={photo.previewUrl}
-                    alt="Scanned ingredients"
-                    className={`w-full h-auto block ${
-                      photo.status === 'scanning' ? 'opacity-60' : ''
-                    }`}
-                  />
-                  {!isScanning && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveScanPhoto(photo.id)}
-                      aria-label="Remove photo"
-                      className="absolute top-1.5 right-1.5 p-1 rounded-full bg-stone-900/75 hover:bg-stone-900 text-white transition z-30"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                  {photo.status === 'scanning' && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-stone-950/45 text-white gap-1.5 z-20">
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      <span className="text-[10px] font-semibold">{t('scanningPhoto')}</span>
-                    </div>
-                  )}
-                  {photo.status === 'error' && (
-                    <div className="absolute inset-x-0 bottom-0 bg-rose-600/90 text-white text-[10px] px-2 py-1 truncate z-20">
-                      {photo.error}
-                    </div>
-                  )}
-                  {photo.status === 'done' &&
-                    photo.detections.map((det, i) => {
-                      const [x1, y1, x2, y2] = det.bbox;
-                      if (det.bbox.length !== 4) return null;
-                      const isHovered = hoveredDetectionId === det.ingredient.id;
-                      const isDimmed = hoveredDetectionId !== null && !isHovered;
-                      const showLabel = isHovered || photo.detections.length <= 2;
-
-                      return (
-                        <div
-                          key={`${photo.id}-${det.ingredient.id}-${i}`}
-                          role="button"
-                          tabIndex={0}
-                          onMouseEnter={() => setHoveredDetectionId(det.ingredient.id)}
-                          onMouseLeave={() => setHoveredDetectionId(null)}
-                          onClick={() => onToggleIngredient(det.ingredient.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onToggleIngredient(det.ingredient.id);
-                            }
-                          }}
-                          style={{
-                            left: `${x1 * 100}%`,
-                            top: `${y1 * 100}%`,
-                            width: `${Math.max(0, x2 - x1) * 100}%`,
-                            height: `${Math.max(0, y2 - y1) * 100}%`,
-                          }}
-                          title={`${getName(det.ingredient)} (${Math.round(det.confidence)}%)`}
-                          className={`absolute rounded-md cursor-pointer transition-all duration-150 ${
-                            isHovered
-                              ? 'border-2 border-amber-400 bg-amber-400/15 ring-2 ring-amber-400/40 z-20'
-                              : isDimmed
-                              ? 'border border-emerald-400/35 opacity-35 z-10'
-                              : 'border-2 border-emerald-400/90 hover:border-amber-400 bg-emerald-400/5 z-10'
-                          }`}
-                        >
-                          {showLabel && (
-                            <span
-                              className={`absolute ${
-                                y1 < 0.14 ? 'top-0.5' : '-top-5'
-                              } left-0 text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap leading-none shadow-md ${
-                                isHovered
-                                  ? 'bg-amber-400 text-stone-950'
-                                  : 'bg-emerald-600 text-white'
-                              }`}
-                            >
-                              {getName(det.ingredient)} {Math.round(det.confidence)}%
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                </div>
-              ))}
-
-              {/* Compact "+ Add more photos" card inside grid when 2..4 photos */}
-              {scanPhotos.length >= 2 && scanPhotos.length < MAX_SCAN_PHOTOS && !isScanning && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="aspect-square rounded-xl border-2 border-dashed border-emerald-300 dark:border-emerald-800 hover:border-emerald-500 bg-white/60 dark:bg-stone-900/40 flex flex-col items-center justify-center gap-1 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold transition"
-                >
-                  <ImagePlus className="w-5 h-5" />
-                  <span>+ {MAX_SCAN_PHOTOS - scanPhotos.length}</span>
-                </button>
-              )}
-            </div>
-
-            {/* Detected Ingredients Side Panel (1 photo) or Bottom Panel (2+ photos) */}
-            <div className="flex-1 min-w-0 space-y-3">
-              {!isScanning && combinedDetections.length === 0 && scanPhotos.every((p) => p.status === 'done') && (
-                <p className="text-xs text-stone-600 dark:text-stone-400">
-                  {t('scanNoIngredients')}
-                </p>
-              )}
-
-              {combinedDetections.length > 0 && (
-                <>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                    {locale === Locale.UZ
-                      ? "Masalliq ustiga olib borsangiz, rasmdagi o'rni ajralib ko'rinadi. Bosib qo'shish yoki olib tashlash mumkin:"
-                      : locale === Locale.RU
-                      ? 'Наведите на продукт, чтобы подсветить его на фото. Нажмите, чтобы выбрать или убрать:'
-                      : 'Hover an item to highlight it on the photo. Click to select or deselect:'}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {combinedDetections.map((det) => {
-                      const isSelected = selectedSet.has(det.ingredient.id);
-                      const isHovered = hoveredDetectionId === det.ingredient.id;
-                      return (
-                        <button
-                          key={det.ingredient.id}
-                          type="button"
-                          onMouseEnter={() => setHoveredDetectionId(det.ingredient.id)}
-                          onMouseLeave={() => setHoveredDetectionId(null)}
-                          onClick={() => onToggleIngredient(det.ingredient.id)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
-                            isSelected
-                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
-                              : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 hover:border-emerald-500'
-                          } ${isHovered ? 'ring-2 ring-amber-400 scale-[1.02]' : ''}`}
-                        >
-                          {isSelected ? (
-                            <Check className="w-3.5 h-3.5" />
-                          ) : (
-                            <Plus className="w-3.5 h-3.5" />
-                          )}
-                          <span>{getName(det.ingredient)}</span>
-                          <span
-                            className={`text-[10px] px-1.5 py-0.5 rounded-md ${
-                              isSelected
-                                ? 'bg-emerald-700/80 text-emerald-50'
-                                : 'bg-stone-100 dark:bg-stone-700 text-stone-500 dark:text-stone-300'
-                            }`}
-                          >
-                            {Math.round(det.confidence)}%
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-
-              {/* Quick "Add another photo" button in side panel when 1 photo */}
-              {scanPhotos.length === 1 && !isScanning && (
-                <div className="pt-1 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-emerald-400 dark:border-emerald-700 bg-white/80 dark:bg-stone-900/50 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition"
-                  >
-                    <ImagePlus className="w-3.5 h-3.5" />
-                    <span>
-                      {locale === Locale.UZ
-                        ? `Yana rasm qo'shish (${scanPhotos.length}/${MAX_SCAN_PHOTOS})`
-                        : locale === Locale.RU
-                        ? `Добавить ещё фото (${scanPhotos.length}/${MAX_SCAN_PHOTOS})`
-                        : `Add another photo (${scanPhotos.length}/${MAX_SCAN_PHOTOS})`}
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
-      )}
+      </div>
 
-      {/* Commonly Used Staples (One-click quick select) */}
-      {!searchQuery && !selectedCategory && popularIngredients.length > 0 && (
-        <div className="mb-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-culinary-amber" />
-            <span>{t('popularStaples')}</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {popularIngredients.map((ing) => {
-              const isSelected = selectedSet.has(ing.id);
+      {/* 2-COLUMN WORKSPACE: LEFT INGREDIENT GRID + RIGHT VIEWPORT-LOCKED STICKY BASKET */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT COLUMN (8 cols): Single-Row Category Strip + Visual Ingredient Cards */}
+        <section className="search-reveal lg:col-span-8 space-y-3.5 min-w-0">
+          {/* Compact Single-Row Horizontal Category Filter Strip (No 3-Row Vertical Bloat!) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-0.5 px-0.5">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory(null)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 shrink-0 whitespace-nowrap ${
+                selectedCategory === null
+                  ? 'pill-nutri-active'
+                  : 'liquid-glass-subtle hover:opacity-85'
+              }`}
+              style={selectedCategory !== null ? { color: 'var(--lg-ink-secondary)' } : undefined}
+            >
+              {copy.allCategory}
+            </button>
+
+            {categories.map((cat) => {
+              const active = selectedCategory === cat.id;
               return (
                 <button
-                  key={ing.id}
-                  onClick={() => onToggleIngredient(ing.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
-                    isSelected
-                      ? 'bg-sage-700 text-white shadow-sm'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(active ? null : cat.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 shrink-0 whitespace-nowrap ${
+                    active ? 'pill-nutri-active' : 'liquid-glass-subtle hover:opacity-85'
                   }`}
+                  style={!active ? { color: 'var(--lg-ink-secondary)' } : undefined}
                 >
-                  {isSelected ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                  <span>{getName(ing)}</span>
+                  {getCategoryName(cat)}
                 </button>
               );
             })}
           </div>
-        </div>
-      )}
 
-      {/* Category Pills (cleanly wrapped, zero awkward scrollbar or clipped labels) */}
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <button
-          onClick={() => setSelectedCategory(null)}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-            selectedCategory === null
-              ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900 shadow-xs'
-              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-          }`}
-        >
-          {t('allCategories')}
-        </button>
-        {categories.map((cat) => {
-          const isSelected = selectedCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(isSelected ? null : cat.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-                isSelected
-                  ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900 shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
-              }`}
+          {/* Visual Ingredient Cards Grid */}
+          {visibleIngredients.length === 0 ? (
+            <div
+              className="liquid-glass rounded-3xl py-10 px-6 text-center space-y-2.5"
+              style={{ color: 'var(--lg-ink-muted)' }}
             >
-              {getCategoryName(cat)}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Ingredients Grid / Chips */}
-      <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto p-1 mb-5">
-        {filteredIngredients.length === 0 ? (
-          <div className="py-6 text-center w-full">
-            <p className="text-xs text-stone-500 mb-2">
-              {locale === Locale.UZ
-                ? `"${searchQuery}" bo'yicha masalliq topilmadi.`
-                : locale === Locale.RU
-                ? `Ингредиент "${searchQuery}" не найден.`
-                : `No ingredient found for "${searchQuery}".`}
-            </p>
-            <button
-              onClick={onOpenSuggestionModal}
-              className="text-xs text-sage-700 dark:text-sage-400 font-semibold hover:underline"
-            >
-              {t('suggestIngredient')}
-            </button>
-          </div>
-        ) : (
-          filteredIngredients.map((ing) => {
-            const isSelected = selectedSet.has(ing.id);
-            return (
+              <p className="text-sm font-medium">{copy.notFound}</p>
               <button
-                key={ing.id}
-                onClick={() => onToggleIngredient(ing.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-sage-700 text-white shadow-sm'
-                    : 'bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:border-sage-500'
-                }`}
+                type="button"
+                onClick={onOpenSuggestionModal}
+                className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full transition hover:opacity-85"
+                style={{
+                  background: 'var(--lg-badge-soft-bg)',
+                  color: 'var(--lg-badge-soft-ink)',
+                }}
               >
-                {isSelected ? <Check className="w-3.5 h-3.5 text-white" /> : <Plus className="w-3.5 h-3.5 text-stone-400" />}
-                <span>{getName(ing)}</span>
+                {copy.suggestCta}
               </button>
-            );
-          })
-        )}
-      </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {visibleIngredients.map((ing) => {
+                const isSelected = selectedSet.has(ing.id);
+                const visual = getIngredientVisual(ing);
+                const label = getName(ing);
 
-      {/* Active Selection Tray */}
-      {selectedIngredients.length > 0 && (
-        <div className="pt-4 border-t border-stone-200 dark:border-stone-800">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold text-stone-800 dark:text-stone-200">
-              {t('selectedIngredients')} ({selectedIngredients.length})
-            </span>
+                return (
+                  <button
+                    key={ing.id}
+                    type="button"
+                    onMouseMove={handleCardPointerMove}
+                    onClick={(e) => {
+                      pulseCard(e.currentTarget);
+                      onToggleIngredient(ing.id);
+                    }}
+                    aria-pressed={isSelected}
+                    className={`ing-card liquid-glass ${
+                      isSelected ? 'is-selected' : ''
+                    } rounded-[22px] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-2.5 text-center`}
+                  >
+                    {/* Top-right Check / Plus Glass Badge */}
+                    <span
+                      className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition ${
+                        isSelected ? 'pill-nutri-active' : ''
+                      }`}
+                      style={
+                        !isSelected
+                          ? {
+                              background: 'var(--lg-badge-soft-bg)',
+                              color: 'var(--color-secondary)',
+                            }
+                          : undefined
+                      }
+                    >
+                      {isSelected ? (
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      ) : (
+                        <Plus className="w-3 h-3 stroke-[2.6]" />
+                      )}
+                    </span>
+
+                    {/* Studio Ingredient Circular Medallion */}
+                    <div className="ing-photo-ring w-16 h-16 sm:w-20 sm:h-20 rounded-full p-2 flex items-center justify-center overflow-hidden">
+                      {visual.imageUrl ? (
+                        <img
+                          src={visual.imageUrl}
+                          alt={label}
+                          loading="lazy"
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <span
+                          className="text-3xl sm:text-4xl leading-none select-none"
+                          aria-hidden="true"
+                        >
+                          {visual.emoji}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Localized Name */}
+                    <span
+                      className="text-[13px] sm:text-sm font-semibold tracking-tight leading-snug line-clamp-2"
+                      style={{
+                        color: isSelected ? 'var(--color-primary)' : 'var(--lg-ink-primary)',
+                      }}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Expand / Collapse All 120 DB Ingredients Toggle */}
+          {isDefaultAllView && filteredIngredients.length > 12 && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAllIngredients((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full liquid-glass-subtle text-xs font-semibold hover:opacity-85 transition active:scale-95"
+                style={{ color: 'var(--lg-ink-secondary)' }}
+              >
+                {showAllIngredients ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>{copy.showLess}</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>{copy.showMore}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Compact Suggest Ingredient Frosted Strip */}
+          <div className="liquid-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span style={{ color: 'var(--lg-ink-secondary)' }}>{copy.suggestPrompt}</span>
             <button
-              onClick={onClearAll}
-              className="text-xs text-stone-500 hover:text-culinary-terracotta transition font-medium"
+              type="button"
+              onClick={onOpenSuggestionModal}
+              className="font-semibold px-3 py-1 rounded-full transition hover:opacity-80"
+              style={{
+                background: 'var(--lg-badge-soft-bg)',
+                color: 'var(--lg-badge-soft-ink)',
+              }}
             >
-              {t('clearAll')}
+              {copy.suggestCta}
             </button>
           </div>
+        </section>
 
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {selectedIngredients.map((ing) => (
-              <span
-                key={ing.id}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sage-50 dark:bg-sage-950/40 text-sage-800 dark:text-sage-300 text-xs font-medium border border-sage-200 dark:border-sage-800"
+        {/* RIGHT COLUMN (4 cols): Viewport-Locked Sticky Basket so CTA NEVER Leaves Screen! */}
+        <aside className="search-reveal lg:col-span-4 lg:sticky lg:top-[122px] space-y-3">
+          <div className="liquid-glass-strong rounded-[26px] p-4 sm:p-5 flex flex-col max-h-[calc(100vh-220px)] min-h-[210px] overflow-hidden">
+            {/* Pinned Basket Header */}
+            <div
+              className="shrink-0 flex items-center justify-between gap-2 pb-3 border-b"
+              style={{ borderColor: 'var(--lg-divider)' }}
+            >
+              <h2
+                className="text-base sm:text-lg font-bold tracking-tight flex items-center"
+                style={{ color: 'var(--lg-ink-primary)' }}
               >
-                <span>{getName(ing)}</span>
-                <button
-                  onClick={() => onToggleIngredient(ing.id)}
-                  className="hover:text-culinary-terracotta transition"
-                  aria-label="Remove ingredient"
+                <span>{copy.selectedTitle}</span>
+                <span
+                  ref={basketCountRef}
+                  className="inline-block tabular-nums ml-1.5"
+                  style={{ color: 'var(--color-secondary)' }}
                 >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
+                  ({selectedIngredients.length})
+                </span>
+              </h2>
 
-          {/* Big Action Button */}
-          <button
-            onClick={onFindRecipes}
-            className="w-full py-3.5 bg-sage-700 hover:bg-sage-800 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm"
-          >
-            <Sparkles className="w-4 h-4 text-culinary-amber" />
-            <span>
-              {t('findRecipesBtn')} ({selectedIngredients.length})
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* Floating Sticky Action Bar — keeps primary CTA visible without scrolling */}
-      {selectedIngredients.length > 0 && (
-        <div className="fixed bottom-16 md:bottom-5 left-3 right-3 md:left-72 md:right-8 z-30 pointer-events-none">
-          <div className="max-w-5xl mx-auto pointer-events-auto bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border border-sage-200 dark:border-sage-800/80 shadow-2xl rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-xl bg-sage-700 text-white text-xs font-bold shrink-0">
-                {selectedIngredients.length}
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums inline-flex items-center gap-1 shrink-0"
+                style={{
+                  background: 'var(--lg-badge-soft-bg)',
+                  color: 'var(--lg-badge-soft-ink)',
+                }}
+              >
+                <Sparkles className="w-3 h-3" />
+                {hasSearched && matchedRecipesCount > 0
+                  ? `${matchedRecipesCount} ${copy.dishSuffix}`
+                  : copy.readyBadge}
               </span>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-stone-900 dark:text-white truncate">
-                  {selectedIngredients
-                    .slice(0, 4)
-                    .map((i) => getName(i))
-                    .join(', ')}
-                  {selectedIngredients.length > 4 ? ` +${selectedIngredients.length - 4}` : ''}
-                </p>
+            </div>
+
+            {/* Internally Scrollable Selected Items Area (Auto-compacts to chips when > 6 selected!) */}
+            {selectedIngredients.length === 0 ? (
+              <div className="py-6 text-center space-y-1">
+                <div className="text-xl opacity-70" aria-hidden="true">
+                  🥗
+                </div>
+                <div
+                  className="text-xs font-medium px-2"
+                  style={{ color: 'var(--lg-ink-muted)' }}
+                >
+                  {copy.emptyBasket}
+                </div>
+              </div>
+            ) : useCompactBasketChips ? (
+              <div className="flex-1 min-h-0 overflow-y-auto py-2.5 pr-1">
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedIngredients.map((ing) => {
+                    const visual = getIngredientVisual(ing);
+                    const label = getName(ing);
+
+                    return (
+                      <span
+                        key={ing.id}
+                        className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full liquid-glass-subtle text-xs font-medium max-w-full"
+                        style={{ color: 'var(--lg-ink-primary)' }}
+                      >
+                        <span className="w-5 h-5 rounded-full bg-white p-0.5 border border-black/5 shrink-0 overflow-hidden flex items-center justify-center">
+                          {visual.imageUrl ? (
+                            <img
+                              src={visual.imageUrl}
+                              alt={label}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-xs leading-none" aria-hidden="true">
+                              {visual.emoji}
+                            </span>
+                          )}
+                        </span>
+                        <span className="truncate max-w-[115px]">{label}</span>
+                        <button
+                          type="button"
+                          onClick={() => onToggleIngredient(ing.id)}
+                          className="w-4 h-4 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/15 transition shrink-0"
+                          aria-label={`Remove ${label}`}
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div
+                className="flex-1 min-h-0 overflow-y-auto divide-y my-1 pr-1"
+                style={{ borderColor: 'var(--lg-divider)' }}
+              >
+                {selectedIngredients.map((ing) => {
+                  const visual = getIngredientVisual(ing);
+                  const label = getName(ing);
+
+                  return (
+                    <div
+                      key={ing.id}
+                      className="flex items-center justify-between gap-2.5 py-2 group"
+                      style={{ borderColor: 'var(--lg-divider)' }}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-white p-1 border border-black/5 shadow-sm shrink-0 overflow-hidden flex items-center justify-center">
+                          {visual.imageUrl ? (
+                            <img
+                              src={visual.imageUrl}
+                              alt={label}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-base leading-none" aria-hidden="true">
+                              {visual.emoji}
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className="text-sm font-medium truncate"
+                          style={{ color: 'var(--lg-ink-primary)' }}
+                        >
+                          {label}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleIngredient(ing.id)}
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-xs opacity-60 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition shrink-0"
+                        style={{ color: 'var(--lg-ink-secondary)' }}
+                        aria-label={`Remove ${label}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Pinned Actions Footer: ALWAYS Visible Regardless of Ingredient Count! */}
+            <div
+              className="shrink-0 pt-3 mt-1 border-t flex items-center gap-2"
+              style={{ borderColor: 'var(--lg-divider)' }}
+            >
+              {selectedIngredients.length > 0 && (
                 <button
                   type="button"
                   onClick={onClearAll}
-                  className="text-[11px] font-medium text-stone-500 hover:text-culinary-terracotta transition"
+                  className="px-3 py-2.5 rounded-xl liquid-glass-subtle text-xs font-semibold hover:opacity-85 transition shrink-0"
+                  style={{ color: 'var(--color-secondary)' }}
+                  title={copy.clearAll}
                 >
-                  {t('clearAll')}
+                  {copy.clearAll}
                 </button>
-              </div>
+              )}
+
+              <button
+                type="button"
+                disabled={selectedIngredients.length === 0 || isLoadingMatches}
+                onClick={onFindRecipes}
+                className="flex-1 btn-liquid-nutri disabled:opacity-45 disabled:pointer-events-none rounded-xl py-2.5 px-4 text-sm font-bold flex items-center justify-center gap-2"
+              >
+                {isLoadingMatches ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Search className="w-4 h-4 stroke-[2.4]" />
+                )}
+                <span>{copy.findCta}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* COMPACT SO'NGGI QIDIRUVLAR CARD */}
+          <div className="liquid-glass rounded-2xl p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold" style={{ color: 'var(--lg-ink-secondary)' }}>
+                {copy.historyTitle}
+              </span>
+
+              {isAuthenticated && ingredientHistoryItems.length > 0 && onClearHistory ? (
+                confirmClearHistory ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClearHistory();
+                        setConfirmClearHistory(false);
+                      }}
+                      className="text-[11px] font-bold text-red-600 dark:text-red-400 hover:underline"
+                    >
+                      {locale === Locale.UZ ? 'Ha' : locale === Locale.RU ? 'Да' : 'Yes'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearHistory(false)}
+                      className="text-[11px]"
+                      style={{ color: 'var(--lg-ink-muted)' }}
+                    >
+                      {locale === Locale.UZ ? 'Yo‘q' : locale === Locale.RU ? 'Нет' : 'No'}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearHistory(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium hover:text-red-500 transition"
+                    style={{ color: 'var(--lg-ink-muted)' }}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>
+                      {locale === Locale.UZ ? 'Tozalash' : locale === Locale.RU ? 'Очистить' : 'Clear'}
+                    </span>
+                  </button>
+                )
+              ) : (
+                <span className="text-[11px]" style={{ color: 'var(--lg-ink-muted)' }}>
+                  {copy.oneClick}
+                </span>
+              )}
             </div>
 
-            <button
-              type="button"
-              onClick={onFindRecipes}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sage-700 hover:bg-sage-800 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-md transition shrink-0"
-            >
-              <Sparkles className="w-4 h-4 text-culinary-amber" />
-              <span>{t('findRecipesBtn')}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {isAuthenticated && !historyEnabled && onEnableHistory ? (
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span style={{ color: 'var(--lg-ink-muted)' }}>
+                  {locale === Locale.UZ
+                    ? "Tarix o'chirilgan"
+                    : locale === Locale.RU
+                    ? 'История выключена'
+                    : 'History paused'}
+                </span>
+                <button
+                  type="button"
+                  onClick={onEnableHistory}
+                  className="font-bold hover:underline"
+                  style={{ color: 'var(--color-secondary)' }}
+                >
+                  {locale === Locale.UZ ? 'Yoqish' : locale === Locale.RU ? 'Включить' : 'Enable'}
+                </button>
+              </div>
+            ) : isAuthenticated && ingredientHistoryItems.length > 0 && onRerunHistory ? (
+              <div className="space-y-1">
+                {ingredientHistoryItems.map((item) => {
+                  const names = item.ingredientIds
+                    .map((id) => {
+                      const obj = ingredientById.get(id);
+                      return obj ? getName(obj) : null;
+                    })
+                    .filter((n): n is string => Boolean(n));
+
+                  if (names.length === 0) return null;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-1.5 rounded-xl liquid-glass-subtle px-2.5 py-1 group"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onRerunHistory(item)}
+                        className="flex-1 min-w-0 text-left flex items-center gap-2"
+                      >
+                        <span
+                          className="text-[11px] font-medium truncate"
+                          style={{ color: 'var(--lg-ink-primary)' }}
+                        >
+                          {names.slice(0, 3).join(', ')}
+                          {names.length > 3 ? ` +${names.length - 3}` : ''}
+                        </span>
+                        <span
+                          className="text-[10px] shrink-0 inline-flex items-center gap-0.5 tabular-nums"
+                          style={{ color: 'var(--lg-ink-muted)' }}
+                        >
+                          <Clock className="w-2.5 h-2.5" />
+                          {formatRelativeTime(item.createdAt, locale)}
+                        </span>
+                      </button>
+
+                      {onDeleteHistoryItem && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteHistoryItem(item.id)}
+                          className="w-5 h-5 rounded-full flex items-center justify-center opacity-50 hover:opacity-100 hover:text-red-500 transition shrink-0"
+                          aria-label="Delete history item"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_PRESETS.map((preset) => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    onClick={() => handlePresetClick(preset.slugs)}
+                    className="text-[11px] font-medium px-2.5 py-1 rounded-full liquid-glass-subtle hover:opacity-85 active:scale-95 transition text-left"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
+                    {preset.emoji}{' '}
+                    {locale === Locale.UZ
+                      ? preset.label.UZ
+                      : locale === Locale.RU
+                      ? preset.label.RU
+                      : preset.label.EN}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {!isAuthenticated && onOpenAuth && (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline"
+                style={{ color: 'var(--color-secondary)' }}
+              >
+                <LogIn className="w-3 h-3" />
+                <span>
+                  {locale === Locale.UZ
+                    ? 'Tarixni saqlash uchun kiring'
+                    : locale === Locale.RU
+                    ? 'Войдите для сохранения истории'
+                    : 'Sign in to save history'}
+                </span>
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* MOBILE FLOATING LIQUID GLASS FIND-RECIPES DOCK (Always Visible on < lg Screens!) */}
+      {selectedIngredients.length > 0 && (
+        <div
+          ref={mobileDockRef}
+          className="lg:hidden fixed bottom-[68px] md:bottom-4 inset-x-3 md:left-[268px] z-30 pointer-events-none"
+        >
+          <div className="pointer-events-auto liquid-glass-strong rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-[0_18px_38px_-10px_rgba(6,75,56,0.34)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0"
+                style={{
+                  background: 'var(--lg-badge-soft-bg)',
+                  color: 'var(--lg-badge-soft-ink)',
+                }}
+              >
+                {selectedIngredients.length}
+              </span>
+              <span
+                className="text-xs font-semibold truncate"
+                style={{ color: 'var(--lg-ink-primary)' }}
+              >
+                {copy.selectedTitle}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onClearAll}
+                className="px-2.5 py-1.5 rounded-xl liquid-glass-subtle text-xs font-semibold"
+                style={{ color: 'var(--color-secondary)' }}
+              >
+                {copy.clearAll}
+              </button>
+              <button
+                type="button"
+                disabled={isLoadingMatches}
+                onClick={onFindRecipes}
+                className="btn-liquid-nutri rounded-xl px-4 py-1.5 text-xs font-bold flex items-center gap-1.5"
+              >
+                {isLoadingMatches ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Search className="w-3.5 h-3.5 stroke-[2.5]" />
+                )}
+                <span>{copy.findCta}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      {/* APPLE LIQUID GLASS VISION AI MODAL (1–5 REAL PHOTOS, YOLO11m) */}
+      <VisionScanModal
+        isOpen={visionModalOpen}
+        onClose={() => setVisionModalOpen(false)}
+        locale={locale}
+        isScanning={isScanning}
+        scanPhotos={scanPhotos}
+        scanLimitWarning={scanLimitWarning}
+        combinedDetections={combinedDetections}
+        selectedSet={selectedSet}
+        onFilesPicked={handleFilesPicked}
+        onRemovePhoto={handleRemoveScanPhoto}
+        onClearAllPhotos={handleClearScan}
+        onToggleIngredient={onToggleIngredient}
+      />
     </div>
   );
 };
