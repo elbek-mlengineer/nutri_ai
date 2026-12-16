@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import {
   Sparkles,
@@ -14,6 +15,7 @@ import {
   Heart,
   Star,
   UtensilsCrossed,
+  Flame,
 } from 'lucide-react';
 import {
   CuisineType,
@@ -31,6 +33,8 @@ import {
   ScannedPhotoItem,
   VisionScanModal,
 } from '../components/VisionScanModal.js';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface HomePageProps {
   onGoToSearch: () => void;
@@ -61,6 +65,13 @@ function getRecipeTitle(recipe: RecipeCardDto, locale: Locale): string {
   return recipe.titleEn;
 }
 
+function getCuisineBadgeLabel(cuisine: CuisineType, locale: Locale): string {
+  if (cuisine === CuisineType.UZBEK) {
+    return locale === Locale.UZ ? "O'zbek" : locale === Locale.RU ? 'Узбекская' : 'Uzbek';
+  }
+  return locale === Locale.UZ ? 'Xalqaro' : locale === Locale.RU ? 'Мировая' : 'Global';
+}
+
 function getDifficultyLabel(difficulty: Difficulty, locale: Locale): string {
   if (difficulty === Difficulty.EASY) {
     return locale === Locale.UZ ? 'Oson' : locale === Locale.RU ? 'Легко' : 'Easy';
@@ -80,14 +91,22 @@ const DashboardRecipeCard: React.FC<{
   const title = getRecipeTitle(recipe, locale);
   const timeUnit = locale === Locale.UZ ? 'daq' : locale === Locale.RU ? 'мин' : 'min';
   const difficultyLabel = getDifficultyLabel(recipe.difficulty, locale);
+  const cuisineLabel = getCuisineBadgeLabel(recipe.cuisine, locale);
+
+  const handlePointerMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
 
   return (
     <article
+      onMouseMove={handlePointerMove}
       onClick={() => onSelect(recipe.id)}
-      className="dash-recipe-card dashboard-recipe-card liquid-glass rounded-[22px] flex flex-col cursor-pointer group"
+      className="dash-recipe-card dashboard-recipe-card liquid-glass rounded-[24px] flex flex-col cursor-pointer group"
     >
       {/* Edge-to-Edge Editorial Dish Photo */}
-      <div className="relative aspect-[1.54] w-full overflow-hidden bg-stone-100 dark:bg-[#12261e]">
+      <div className="relative aspect-[1.52] w-full overflow-hidden bg-gradient-to-br from-[#064B38] via-[#0C7C52] to-[#35C978]">
         {recipe.featuredImage ? (
           <img
             src={recipe.featuredImage}
@@ -97,22 +116,25 @@ const DashboardRecipeCard: React.FC<{
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <UtensilsCrossed
-              className="w-9 h-9 opacity-40"
-              style={{ color: 'var(--color-secondary)' }}
-            />
+            <UtensilsCrossed className="w-9 h-9 text-white/75" />
           </div>
         )}
 
-        {/* Subtle Top/Bottom Photographic Vignette for Badge Contrast */}
+        {/* Photographic Vignette for High-Contrast Badges */}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/10 pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15 pointer-events-none"
           aria-hidden="true"
         />
 
+        {/* Top-left Frosted Cuisine Badge */}
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white text-[10.5px] font-semibold shadow-sm">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#C5F36A]" />
+          <span>{cuisineLabel}</span>
+        </span>
+
         {/* Bottom-left Rating Pill */}
         {recipe.averageRating > 0 && (
-          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-bold tabular-nums shadow-sm">
+          <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[11px] font-bold tabular-nums shadow-sm">
             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
             <span>{recipe.averageRating.toFixed(1)}</span>
           </span>
@@ -142,7 +164,7 @@ const DashboardRecipeCard: React.FC<{
       </div>
 
       {/* Clean Editorial Caption */}
-      <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
+      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <h3
           className="text-[16px] font-bold tracking-[-0.02em] leading-snug line-clamp-1 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
           style={{ color: 'var(--lg-ink-primary)' }}
@@ -151,17 +173,17 @@ const DashboardRecipeCard: React.FC<{
         </h3>
 
         <div
-          className="flex items-center gap-3.5 text-[13px] font-medium flex-wrap"
+          className="flex items-center gap-2 text-[12px] font-medium flex-wrap"
           style={{ color: 'var(--lg-ink-muted)' }}
         >
-          <span className="inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap">
-            <Clock className="w-3.5 h-3.5 opacity-80" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full liquid-glass-subtle tabular-nums whitespace-nowrap">
+            <Clock className="w-3 h-3 opacity-80" />
             <span>
               {recipe.totalTimeMinutes} {timeUnit}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <ChefHat className="w-3.5 h-3.5 opacity-80" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full liquid-glass-subtle whitespace-nowrap">
+            <ChefHat className="w-3 h-3 opacity-80" />
             <span>{difficultyLabel}</span>
           </span>
         </div>
@@ -246,43 +268,60 @@ export const HomePage: React.FC<HomePageProps> = ({
     };
   }, []);
 
-  // GSAP Editorial Entrance Choreography (prefers-reduced-motion safe)
+  // GSAP Editorial Entrance & ScrollTrigger Choreography (prefers-reduced-motion safe)
   const { contextSafe } = useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
         tl.from('.dash-hero-reveal', {
-          y: 20,
+          y: 18,
           opacity: 0,
-          duration: 0.56,
+          duration: 0.54,
           clearProps: 'transform,opacity',
         })
+          .from(
+            '.dash-ribbon-reveal',
+            {
+              y: 12,
+              opacity: 0,
+              duration: 0.36,
+              clearProps: 'transform,opacity',
+            },
+            '-=0.32',
+          )
           .from(
             '.dash-quick-card',
             {
               y: 14,
               opacity: 0,
-              duration: 0.38,
-              stagger: 0.035,
-              clearProps: 'transform,opacity',
-            },
-            '-=0.34',
-          )
-          .from(
-            '.dash-section-head',
-            {
-              y: 12,
-              opacity: 0,
               duration: 0.36,
-              stagger: 0.06,
+              stagger: 0.032,
               clearProps: 'transform,opacity',
             },
-            '-=0.25',
+            '-=0.26',
           );
+
+        gsap.utils.toArray<HTMLElement>('.dash-cuisine-section').forEach((section) => {
+          const cards = section.querySelectorAll('.dash-recipe-card');
+          if (!cards.length) return;
+          gsap.from(cards, {
+            y: 18,
+            opacity: 0,
+            duration: 0.44,
+            stagger: 0.045,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+        });
       });
     },
-    { scope: rootRef },
+    { scope: rootRef, dependencies: [uzbekList.length > 0, intlList.length > 0] },
   );
 
   // Smooth Apple entrance for floating selected-ingredients pill bar
@@ -531,6 +570,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   const copy = {
+    heroEyebrow:
+      locale === Locale.UZ
+        ? 'Nutri AI • 100% Offline Oshpaz'
+        : locale === Locale.RU
+        ? 'Nutri AI • 100% Офлайн Шеф'
+        : 'Nutri AI • 100% Offline Chef',
     heroTitle:
       locale === Locale.UZ
         ? 'Bugun nima pishiramiz?'
@@ -555,12 +600,22 @@ export const HomePage: React.FC<HomePageProps> = ({
         : locale === Locale.RU
         ? 'По фото'
         : 'Scan from photo',
+    heroStatIng:
+      locale === Locale.UZ ? 'masalliq' : locale === Locale.RU ? 'продуктов' : 'ingredients',
+    quickDishLabel:
+      locale === Locale.UZ
+        ? 'Ommabop taomlar:'
+        : locale === Locale.RU
+        ? 'Популярные блюда:'
+        : 'Trending dishes:',
     quickTitle:
       locale === Locale.UZ
         ? 'Tezkor tanlash'
         : locale === Locale.RU
         ? 'Быстрый выбор'
         : 'Quick pick',
+    selectedBadge:
+      locale === Locale.UZ ? 'tanlandi' : locale === Locale.RU ? 'выбрано' : 'selected',
     allIngredientsLink:
       locale === Locale.UZ
         ? 'Barcha masalliqlar'
@@ -598,8 +653,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="search-ambient-orb search-orb-3" />
       </div>
 
-      <div className="relative z-10 space-y-8">
-        {/* LIVE DISH SEARCH RESULTS VIEW (triggered via Header '/' search bar) */}
+      <div className="relative z-10 space-y-6">
+        {/* LIVE DISH SEARCH RESULTS VIEW (triggered via Header '/' search bar or Quick Dish Chips) */}
         {trimmedQuery ? (
           <section className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -713,22 +768,22 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* ============================================================
                  1. MONUMENTAL EDITORIAL HERO BANNER (Nutri Emerald + Plov)
                  ============================================================ */}
-            <section className="dash-hero-reveal dashboard-hero rounded-[28px] px-6 py-8 sm:px-10 sm:py-11 lg:px-12 lg:py-12 text-white">
+            <section className="dash-hero-reveal dashboard-hero rounded-[28px] px-6 py-7 sm:px-10 sm:py-10 lg:px-12 lg:py-11 text-white">
               <div className="relative z-10 max-w-xl space-y-4">
-                <div className="inline-flex items-center gap-2 text-[12px] font-bold tracking-[0.14em] uppercase text-[#C5F36A]">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-bold tracking-[0.12em] uppercase text-[#C5F36A]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Nutri AI</span>
+                  <span>{copy.heroEyebrow}</span>
                 </div>
 
                 <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-[-0.04em] leading-[1.08] text-white">
                   {copy.heroTitle}
                 </h1>
 
-                <p className="text-sm sm:text-[16px] text-[#E6F7EC]/90 leading-relaxed max-w-md">
+                <p className="text-sm sm:text-[15.5px] text-[#E6F7EC]/90 leading-relaxed max-w-md">
                   {copy.heroSub}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
                     onClick={onGoToSearch}
@@ -747,25 +802,81 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <span>{copy.heroVision}</span>
                   </button>
                 </div>
+
+                {/* Subtle Glass Micro-Metrics Bar */}
+                <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-semibold text-emerald-100/90">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 tabular-nums">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#C5F36A]" />
+                    <span>
+                      {allIngredients.length || 120} {copy.heroStatIng}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
+                    <span>YOLO11m Vision</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
+                    <span>LightGBM Ranker</span>
+                  </span>
+                </div>
               </div>
             </section>
+
+            {/* ============================================================
+                 1.5 FROSTED QUICK-DISH DISCOVERY RIBBON
+                 ============================================================ */}
+            <div className="dash-ribbon-reveal liquid-glass rounded-2xl px-4 py-2.5 flex items-center gap-2.5 overflow-x-auto scrollbar-none">
+              <span
+                className="inline-flex items-center gap-1.5 text-xs font-bold shrink-0 whitespace-nowrap"
+                style={{ color: 'var(--color-secondary)' }}
+              >
+                <Flame className="w-3.5 h-3.5" />
+                <span>{copy.quickDishLabel}</span>
+              </span>
+              <div className="flex items-center gap-1.5">
+                {QUICK_DISH_CHIPS[locale].map((dish) => (
+                  <button
+                    key={dish}
+                    type="button"
+                    onClick={() => onSearchQueryChange(dish)}
+                    className="px-3 py-1 rounded-full text-xs font-semibold liquid-glass-subtle hover:opacity-85 active:scale-95 transition whitespace-nowrap shrink-0"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
+                    {dish}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* ============================================================
                  2. TEZKOR TANLASH — 8-COLUMN STUDIO INGREDIENT STRIP
                  ============================================================ */}
             {quickIngredients.length > 0 && (
-              <section className="space-y-4">
-                <div className="dash-section-head flex items-center justify-between gap-3">
-                  <h2
-                    className="text-xl sm:text-[24px] font-bold tracking-[-0.03em]"
-                    style={{ color: 'var(--lg-ink-primary)' }}
-                  >
-                    {copy.quickTitle}
-                  </h2>
+              <section className="space-y-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h2
+                      className="text-xl sm:text-[23px] font-bold tracking-[-0.03em]"
+                      style={{ color: 'var(--lg-ink-primary)' }}
+                    >
+                      {copy.quickTitle}
+                    </h2>
+                    {selectedIngredientIds.length > 0 && (
+                      <span
+                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+                        style={{
+                          background: 'var(--lg-badge-soft-bg)',
+                          color: 'var(--lg-badge-soft-ink)',
+                        }}
+                      >
+                        {selectedIngredientIds.length} {copy.selectedBadge}
+                      </span>
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     onClick={onGoToSearch}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold hover:opacity-80 transition"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold hover:opacity-80 transition shrink-0"
                     style={{ color: 'var(--color-secondary)' }}
                   >
                     <span>{copy.allIngredientsLink}</span>
@@ -851,14 +962,17 @@ export const HomePage: React.FC<HomePageProps> = ({
                  3. O'ZBEK MILLIY TAOMLARI — 4-COLUMN EDITORIAL GRID
                  ============================================================ */}
             {uzbekRecipes.length > 0 && (
-              <section className="space-y-4">
-                <div className="dash-section-head flex items-center justify-between gap-3">
-                  <h2
-                    className="text-xl sm:text-[24px] font-bold tracking-[-0.03em]"
-                    style={{ color: 'var(--lg-ink-primary)' }}
-                  >
-                    {t('popularUzbekTitle')}
-                  </h2>
+              <section className="dash-cuisine-section space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#064B38] to-[#72C94C] shadow-sm" />
+                    <h2
+                      className="text-xl sm:text-[23px] font-bold tracking-[-0.03em]"
+                      style={{ color: 'var(--lg-ink-primary)' }}
+                    >
+                      {t('popularUzbekTitle')}
+                    </h2>
+                  </div>
 
                   {uzbekHasMore && (
                     <button
@@ -915,14 +1029,17 @@ export const HomePage: React.FC<HomePageProps> = ({
                  4. XALQARO OSHXONA — 4-COLUMN EDITORIAL GRID
                  ============================================================ */}
             {internationalRecipes.length > 0 && (
-              <section className="space-y-4">
-                <div className="dash-section-head flex items-center justify-between gap-3">
-                  <h2
-                    className="text-xl sm:text-[24px] font-bold tracking-[-0.03em]"
-                    style={{ color: 'var(--lg-ink-primary)' }}
-                  >
-                    {t('popularInternationalTitle')}
-                  </h2>
+              <section className="dash-cuisine-section space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#0C9560] to-[#C5F36A] shadow-sm" />
+                    <h2
+                      className="text-xl sm:text-[23px] font-bold tracking-[-0.03em]"
+                      style={{ color: 'var(--lg-ink-primary)' }}
+                    >
+                      {t('popularInternationalTitle')}
+                    </h2>
+                  </div>
 
                   {intlHasMore && (
                     <button

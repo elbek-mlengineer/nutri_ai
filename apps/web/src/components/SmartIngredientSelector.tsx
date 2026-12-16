@@ -543,31 +543,41 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
 
   return (
     <div ref={rootRef} className="space-y-3.5">
-      {/* COMPACT HEADING ROW */}
-      <div className="search-reveal flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
-          <h1
-            className="text-xl sm:text-2xl font-bold tracking-[-0.025em] leading-tight"
-            style={{ color: 'var(--lg-ink-primary)' }}
-          >
-            {copy.pageTitle}
-          </h1>
-          <p
-            className="text-xs sm:text-[13px] truncate"
-            style={{ color: 'var(--lg-ink-secondary)' }}
-          >
-            {copy.pageSub}
-          </p>
-        </div>
+      {/* COMPACT NUTRI EMERALD-TO-LEAF GRADIENT STUDIO BANNER */}
+      <section className="search-reveal search-studio-hero rounded-[24px] px-5 py-4 sm:px-6 sm:py-4 text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-[0.14em] uppercase text-[#C5F36A]">
+              <Sparkles className="w-3 h-3" />
+              <span>
+                {locale === Locale.UZ
+                  ? 'AI Oshxona Qidiruvi'
+                  : locale === Locale.RU
+                  ? 'AI Поиск по Продуктам'
+                  : 'AI Kitchen Search'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-white">
+                {copy.pageTitle}
+              </h1>
+              <p className="text-xs text-[#E5F7EC]/85 truncate">{copy.pageSub}</p>
+            </div>
+          </div>
 
-        {/* Compact Live Offline AI Pill */}
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full liquid-glass-subtle text-[11px] font-medium shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_7px_rgba(16,185,129,0.9)]" />
-          <span style={{ color: 'var(--lg-ink-secondary)' }}>
-            100% Offline AI • YOLO11 + LightGBM
-          </span>
+          {/* Compact Translucent Glass Status & Counters */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-semibold text-white tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C5F36A]" />
+              <span>{allIngredients.length}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-medium text-emerald-50">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]" />
+              <span>100% Offline AI • YOLO11 + LightGBM</span>
+            </span>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* ALWAYS-VISIBLE STICKY LIQUID GLASS COMMAND BAR (SEARCH + VISION + QUICK FIND) */}
       <div
@@ -579,28 +589,25 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
         <div className="flex items-center gap-2">
           {/* Compact Frosted Glass Search Input */}
           <div
-            className={`flex-1 liquid-glass-strong rounded-2xl px-3.5 py-2 flex items-center gap-2.5 focus-within:ring-2 focus-within:ring-emerald-500/40 transition-shadow ${
-              isBarStuck ? 'shadow-[0_14px_30px_-10px_rgba(6,75,56,0.22)]' : ''
+            className={`flex-1 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 bg-gradient-to-b from-white/95 to-emerald-50/75 dark:from-[#152E24]/95 dark:to-[#0F231B]/90 backdrop-blur-xl border border-emerald-950/10 dark:border-emerald-300/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_8px_22px_-10px_rgba(6,75,56,0.16)] dark:shadow-[inset_0_1px_1px_rgba(117,227,162,0.14),0_10px_24px_-10px_rgba(0,0,0,0.5)] focus-within:ring-2 focus-within:ring-emerald-500/40 transition-shadow ${
+              isBarStuck ? 'shadow-[0_14px_30px_-10px_rgba(6,75,56,0.24)]' : ''
             }`}
           >
             <Search
-              className="w-4 h-4 shrink-0 opacity-60"
-              style={{ color: 'var(--lg-ink-secondary)' }}
+              className="w-4 h-4 shrink-0 text-emerald-900/55 dark:text-emerald-200/70"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="w-full bg-transparent text-sm focus:outline-none placeholder:opacity-55"
-              style={{ color: 'var(--lg-ink-primary)' }}
+              className="w-full bg-transparent text-sm text-emerald-950 dark:text-emerald-50 placeholder:text-emerald-900/50 dark:placeholder:text-emerald-200/55 focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="w-5 h-5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-xs transition shrink-0"
-                style={{ color: 'var(--lg-ink-secondary)' }}
+                className="w-5 h-5 rounded-full hover:bg-black/10 dark:hover:bg-white/15 flex items-center justify-center text-xs transition shrink-0 text-emerald-900/70 dark:text-emerald-200/80"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -613,15 +620,14 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
             type="button"
             onClick={() => setVisionModalOpen(true)}
             className={`liquid-glass-strong rounded-2xl px-3.5 py-2 flex items-center justify-center gap-2 text-xs sm:text-[13px] font-semibold hover:-translate-y-0.5 active:scale-[0.98] transition shrink-0 group ${
-              isBarStuck ? 'shadow-[0_14px_30px_-10px_rgba(6,75,56,0.22)]' : ''
+              isBarStuck ? 'shadow-[0_14px_30px_-10px_rgba(6,75,56,0.24)]' : ''
             }`}
             style={{ color: 'var(--lg-ink-primary)' }}
           >
             <span
-              className="w-6 h-6 rounded-lg flex items-center justify-center transition group-hover:scale-105"
+              className="w-6 h-6 rounded-lg flex items-center justify-center text-white transition group-hover:scale-105 shadow-sm"
               style={{
-                background: 'var(--lg-badge-soft-bg)',
-                color: 'var(--color-secondary)',
+                background: 'linear-gradient(135deg, #064B38 0%, #0C9560 65%, #35C978 100%)',
               }}
             >
               {isScanning ? (
@@ -841,7 +847,16 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
 
         {/* RIGHT COLUMN (4 cols): Viewport-Locked Sticky Basket so CTA NEVER Leaves Screen! */}
         <aside className="search-reveal lg:col-span-4 lg:sticky lg:top-[122px] space-y-3">
-          <div className="liquid-glass-strong rounded-[26px] p-4 sm:p-5 flex flex-col max-h-[calc(100vh-220px)] min-h-[210px] overflow-hidden">
+          <div className="liquid-glass-strong rounded-[26px] flex flex-col max-h-[calc(100vh-220px)] min-h-[210px] overflow-hidden">
+            {/* Subtle Nutri Gradient Accent Rim */}
+            <div
+              className="h-1 w-full shrink-0"
+              style={{
+                background: 'linear-gradient(90deg, #064B38 0%, #0C9560 52%, #72C94C 100%)',
+              }}
+            />
+
+            <div className="p-4 sm:p-5 flex flex-col flex-1 min-h-0">
             {/* Pinned Basket Header */}
             <div
               className="shrink-0 flex items-center justify-between gap-2 pb-3 border-b"
@@ -1010,6 +1025,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
                 )}
                 <span>{copy.findCta}</span>
               </button>
+            </div>
             </div>
           </div>
 

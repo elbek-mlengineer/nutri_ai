@@ -270,6 +270,12 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         : 'No dishes match this filter — try adding 1–2 more ingredients.',
   };
 
+  const handleResultCardPointerMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
   return (
     <div className="relative -mt-1 md:-mt-4 pb-28">
       {/* SOFT BOTANICAL MESH BACKDROP FOR LIQUID GLASS REFRACTION */}
@@ -318,21 +324,21 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             className="pt-4 space-y-5 scroll-mt-32"
           >
             {/* Header + Match Type Pills + Sort + Advanced Filters Toggle */}
-            <div
-              className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3.5 border-b"
-              style={{ borderColor: 'var(--lg-divider)' }}
-            >
+            <div className="liquid-glass-strong rounded-[24px] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <div
-                  className="inline-flex items-center gap-1.5 text-xs font-bold mb-1"
-                  style={{ color: 'var(--color-secondary)' }}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5"
+                  style={{
+                    background: 'var(--lg-badge-soft-bg)',
+                    color: 'var(--lg-badge-soft-ink)',
+                  }}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3 h-3" />
                   <span>LightGBM + TF-IDF Ranker</span>
                 </div>
                 <div className="flex items-baseline gap-2.5 flex-wrap">
                   <h2
-                    className="text-2xl font-bold tracking-tight"
+                    className="text-xl sm:text-2xl font-bold tracking-tight"
                     style={{ color: 'var(--lg-ink-primary)' }}
                   >
                     {copy.resultsTitle}
@@ -554,11 +560,12 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   return (
                     <article
                       key={recipe.id}
+                      onMouseMove={handleResultCardPointerMove}
                       onClick={() => onSelectRecipe(recipe.id)}
-                      className="match-recipe-card liquid-glass rounded-[28px] p-5 flex gap-4 sm:gap-5 items-center hover:-translate-y-1 transition cursor-pointer group"
+                      className="match-recipe-card my-recipe-card liquid-glass rounded-[28px] p-5 flex gap-4 sm:gap-5 items-center cursor-pointer group"
                     >
                       {/* Circular Studio Plate */}
-                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden shrink-0 border-2 border-white/75 dark:border-white/15 shadow-lg bg-white dark:bg-[#13251d] flex items-center justify-center">
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden shrink-0 border-2 border-white/80 dark:border-emerald-300/25 ring-4 ring-emerald-500/10 shadow-lg bg-white dark:bg-[#13251d] flex items-center justify-center">
                         {recipe.featuredImage ? (
                           <img
                             src={recipe.featuredImage}

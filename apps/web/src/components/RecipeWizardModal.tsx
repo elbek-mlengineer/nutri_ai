@@ -335,30 +335,68 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-stone-900 rounded-3xl max-w-2xl w-full border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden my-6">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-stone-900 dark:text-white">
-              {t('wizardTitle')}
-            </h2>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-xs text-stone-500">
-                {t('wizardStageOf')} {currentStage} / 5
-              </span>
-              <span className="text-[11px] font-medium text-sage-600 dark:text-sage-400 bg-sage-50 dark:bg-sage-950/50 px-2 py-0.5 rounded">
-                {autoSaveStatus}
-              </span>
-            </div>
+    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+      <div className="liquid-glass-strong rounded-[30px] max-w-2xl w-full shadow-2xl overflow-hidden my-6">
+        {/* Header with Nutri Emerald Gradient Progress Bar */}
+        <div
+          className="px-6 pt-5 pb-4 border-b space-y-3"
+          style={{ borderColor: 'var(--lg-divider)' }}
+        >
+          {/* 5-step Apple Gradient Progress Strip */}
+          <div className="grid grid-cols-5 gap-1.5">
+            {[1, 2, 3, 4, 5].map((step) => (
+              <div
+                key={step}
+                className="h-1.5 rounded-full overflow-hidden bg-emerald-950/10 dark:bg-emerald-300/15"
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: step <= currentStage ? '100%' : '0%',
+                    background: 'var(--gradient-primary)',
+                  }}
+                />
+              </div>
+            ))}
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2
+                className="text-base sm:text-lg font-bold tracking-tight"
+                style={{ color: 'var(--lg-ink-primary)' }}
+              >
+                {t('wizardTitle')}
+              </h2>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span
+                  className="text-xs font-medium tabular-nums"
+                  style={{ color: 'var(--lg-ink-muted)' }}
+                >
+                  {t('wizardStageOf')} {currentStage} / 5
+                </span>
+                <span
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                  style={{
+                    background: 'var(--lg-badge-soft-bg)',
+                    color: 'var(--lg-badge-soft-ink)',
+                  }}
+                >
+                  {autoSaveStatus}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full liquid-glass-subtle flex items-center justify-center hover:opacity-80 transition shrink-0"
+              style={{ color: 'var(--lg-ink-primary)' }}
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Wizard Step Content */}
@@ -786,11 +824,15 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
         </div>
 
         {/* Footer controls */}
-        <div className="px-6 py-4 bg-stone-50 dark:bg-stone-800/60 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between">
+        <div
+          className="px-6 py-4 border-t flex items-center justify-between gap-3"
+          style={{ borderColor: 'var(--lg-divider)' }}
+        >
           <button
+            type="button"
             onClick={() => setCurrentStage(Math.max(1, currentStage - 1))}
             disabled={currentStage === 1}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-stone-700 border border-stone-300 dark:border-stone-600 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-600 text-xs font-semibold disabled:opacity-30"
+            className="btn-liquid-frosted rounded-full px-4 py-2 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-35 disabled:pointer-events-none"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>{t('wizardBackBtn')}</span>
@@ -799,16 +841,18 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
           <div className="flex items-center gap-2">
             {currentStage < 5 ? (
               <button
+                type="button"
                 onClick={() => setCurrentStage(currentStage + 1)}
-                className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold shadow-sm transition"
+                className="btn-liquid-nutri rounded-full px-5 py-2.5 text-xs font-bold flex items-center gap-1.5"
               >
                 <span>{t('wizardNextBtn')}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
               <button
+                type="button"
                 onClick={handleFinalize}
-                className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md transition"
+                className="btn-liquid-nutri rounded-full px-6 py-2.5 text-xs font-bold flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{t('finalizeRecipe')}</span>

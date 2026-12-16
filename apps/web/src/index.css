@@ -401,6 +401,83 @@ html.dark .blob-sage-br {
     transform: translateY(-4px);
     box-shadow: var(--glass-highlight), var(--glass-shadow-hover), 0 0 0 1px var(--glass-border-outer);
   }
+
+  /* My Recipes Editorial Gradient Hero */
+  .my-recipes-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(125deg, #042E22 0%, #064B38 42%, #0C7C52 80%, #1CA366 100%);
+    border: 1px solid rgba(117, 227, 162, 0.28);
+    box-shadow:
+      inset 0 1.5px 1px rgba(197, 243, 106, 0.28),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.24),
+      0 26px 56px -18px rgba(4, 46, 34, 0.44),
+      0 8px 20px -8px rgba(12, 149, 96, 0.24);
+  }
+  .my-recipes-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(460px circle at 12% 15%, rgba(197, 243, 106, 0.24) 0%, rgba(114, 201, 76, 0.08) 38%, transparent 68%),
+      radial-gradient(520px circle at 92% 85%, rgba(117, 227, 162, 0.28) 0%, rgba(12, 149, 96, 0.10) 42%, transparent 70%);
+  }
+  html.dark .my-recipes-hero {
+    background: linear-gradient(125deg, #072219 0%, #0B3E2D 45%, #116244 82%, #198156 100%);
+    border-color: rgba(117, 227, 162, 0.24);
+    box-shadow:
+      inset 0 1.5px 1px rgba(197, 243, 106, 0.22),
+      0 28px 62px -18px rgba(0, 0, 0, 0.65),
+      0 10px 26px -10px rgba(16, 160, 100, 0.22);
+  }
+
+  /* Compact Search Studio Gradient Banner (Matches My Recipes Luxury + Stays Compact!) */
+  .search-studio-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(122deg, #042E22 0%, #064B38 44%, #0C7C52 82%, #1CA366 100%);
+    border: 1px solid rgba(117, 227, 162, 0.28);
+    box-shadow:
+      inset 0 1.5px 1px rgba(197, 243, 106, 0.26),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.22),
+      0 20px 44px -16px rgba(4, 46, 34, 0.38),
+      0 6px 16px -6px rgba(12, 149, 96, 0.20);
+  }
+  .search-studio-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(380px circle at 10% 15%, rgba(197, 243, 106, 0.22) 0%, rgba(114, 201, 76, 0.06) 40%, transparent 68%),
+      radial-gradient(420px circle at 92% 80%, rgba(117, 227, 162, 0.24) 0%, rgba(12, 149, 96, 0.08) 44%, transparent 72%);
+  }
+  html.dark .search-studio-hero {
+    background: linear-gradient(122deg, #072219 0%, #0B3E2D 46%, #116244 84%, #198156 100%);
+    border-color: rgba(117, 227, 162, 0.24);
+    box-shadow:
+      inset 0 1.5px 1px rgba(197, 243, 106, 0.20),
+      0 22px 48px -16px rgba(0, 0, 0, 0.62),
+      0 8px 20px -8px rgba(16, 160, 100, 0.20);
+  }
+
+  /* My Recipes Specular Liquid Glass Card */
+  .my-recipe-card {
+    position: relative;
+    overflow: hidden;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 220ms ease;
+  }
+  .my-recipe-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-hover), 0 0 0 1px var(--glass-border-outer);
+  }
 }
 .specular-card::after {
   content: "";
@@ -625,12 +702,41 @@ html.dark .phone-shell {
   .btn-liquid-frosted:hover,
   .ing-card:hover,
   .ing-card:hover .ing-photo-ring,
-  .dashboard-recipe-card:hover {
+  .dashboard-recipe-card:hover,
+  .my-recipe-card:hover {
     transform: none !important;
   }
   .scan-line {
     animation: none !important;
   }
+}
+
+.dashboard-recipe-card::after,
+.my-recipe-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 15%),
+    rgba(255, 255, 255, 0.34),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+html.dark .dashboard-recipe-card::after,
+html.dark .my-recipe-card::after {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 15%),
+    rgba(117, 227, 162, 0.14),
+    transparent 65%
+  );
+}
+.dashboard-recipe-card:hover::after,
+.my-recipe-card:hover::after {
+  opacity: 1;
 }
 
 /* Search Workspace Ingredient Card Refraction + Vision Scan Sweep */
