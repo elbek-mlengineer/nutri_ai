@@ -873,6 +873,9 @@ export const App: React.FC = () => {
             await api.markAllNotificationsRead();
             setUnreadCount(0);
           }}
+          showDishSearch={activeTab === 'home' && !selectedRecipeId}
+          dishSearchQuery={homeSearchQuery}
+          onDishSearchChange={setHomeSearchQuery}
         />
 
         <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
@@ -893,9 +896,19 @@ export const App: React.FC = () => {
               {activeTab === 'home' && (
                 <HomePage
                   onGoToSearch={() => handleSelectTab('search')}
+                  onGoToSearchAndFind={() => {
+                    handleSelectTab('search');
+                    if (selectedIngredientIds.length > 0) {
+                      handleFindRecipes(1);
+                    }
+                  }}
                   onSelectRecipe={(id) => handleSelectRecipe(id)}
                   onToggleFavorite={handleToggleFavorite}
                   recipes={featuredRecipesWithFav}
+                  allIngredients={allIngredients}
+                  popularIngredients={popularIngredients}
+                  selectedIngredientIds={selectedIngredientIds}
+                  onToggleIngredient={handleToggleIngredient}
                   favoriteIds={favoriteIdSet}
                   searchQuery={homeSearchQuery}
                   onSearchQueryChange={setHomeSearchQuery}

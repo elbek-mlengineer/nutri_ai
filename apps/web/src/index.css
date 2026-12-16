@@ -316,6 +316,91 @@ html.dark .blob-sage-br {
     box-shadow: 0 8px 18px -6px rgba(6, 75, 56, 0.14), inset 0 0 0 1px rgba(6, 75, 56, 0.04);
     transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  /* Editorial Dashboard Hero Banner (Velvety Nutri Emerald + Studio Dish Photo) */
+  .dashboard-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(130deg, #042E22 0%, #064B38 52%, #085A41 100%);
+    border: 1px solid rgba(117, 227, 162, 0.24);
+    box-shadow:
+      inset 0 1.5px 1px rgba(197, 243, 106, 0.22),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.28),
+      0 28px 60px -18px rgba(4, 46, 34, 0.46),
+      0 10px 24px -10px rgba(6, 75, 56, 0.24);
+  }
+  .dashboard-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      radial-gradient(circle at 14% 16%, rgba(114, 201, 76, 0.22) 0%, rgba(12, 149, 96, 0.08) 32%, transparent 56%),
+      linear-gradient(
+        98deg,
+        #042E22 0%,
+        rgba(6, 71, 53, 0.96) 28%,
+        rgba(6, 67, 50, 0.78) 46%,
+        rgba(4, 48, 36, 0.24) 64%,
+        rgba(4, 46, 34, 0.04) 82%
+      ),
+      url('/dashboard/hero-dish.webp');
+    background-position: left top, left center, right center;
+    background-size: cover, cover, auto 114%;
+    background-repeat: no-repeat;
+  }
+  @media (max-width: 900px) {
+    .dashboard-hero::before {
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(114, 201, 76, 0.20) 0%, transparent 52%),
+        linear-gradient(
+          104deg,
+          rgba(4, 46, 34, 0.96) 8%,
+          rgba(6, 71, 53, 0.86) 54%,
+          rgba(4, 46, 34, 0.36) 100%
+        ),
+        url('/dashboard/hero-dish.webp');
+      background-position: left top, center, 74% center;
+      background-size: cover, cover, cover;
+    }
+  }
+
+  /* Refined Translucent Dashboard Chrome (Header & Sidebar) */
+  .dashboard-header-glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 252, 248, 0.84) 100%);
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    border-bottom: 1px solid rgba(6, 75, 56, 0.08);
+  }
+  html.dark .dashboard-header-glass {
+    background: linear-gradient(180deg, rgba(13, 30, 23, 0.92) 0%, rgba(10, 23, 18, 0.86) 100%);
+    border-bottom: 1px solid rgba(117, 227, 162, 0.13);
+  }
+
+  .dashboard-sidebar-glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 251, 247, 0.88) 100%);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border-right: 1px solid rgba(6, 75, 56, 0.08);
+  }
+  html.dark .dashboard-sidebar-glass {
+    background: linear-gradient(180deg, rgba(13, 31, 24, 0.95) 0%, rgba(9, 21, 16, 0.92) 100%);
+    border-right: 1px solid rgba(117, 227, 162, 0.12);
+  }
+
+  /* Apple Liquid Glass Editorial Recipe Card */
+  .dashboard-recipe-card {
+    position: relative;
+    overflow: hidden;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 220ms ease;
+  }
+  .dashboard-recipe-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-hover), 0 0 0 1px var(--glass-border-outer);
+  }
 }
 .specular-card::after {
   content: "";
@@ -349,11 +434,11 @@ html.dark .specular-card::after {
 /* Glossy Nutri Emerald Liquid Pill (Primary CTA) */
 .btn-liquid-nutri {
   position: relative;
-  background: linear-gradient(120deg, #064B38 0%, #0C9560 58%, #3EB356 100%);
+  background: linear-gradient(118deg, #064B38 0%, #0C9560 54%, #45B652 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
     inset 0 -2px 4px rgba(4, 48, 36, 0.28),
     0 12px 26px -6px rgba(6, 75, 56, 0.44);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 200ms ease;
@@ -370,31 +455,37 @@ html.dark .specular-card::after {
   transition-duration: 90ms;
 }
 html.dark .btn-liquid-nutri {
-  background: var(--gradient-primary);
-  color: #062419;
-  border-color: rgba(255, 255, 255, 0.42);
+  background: linear-gradient(118deg, #35C978 0%, #58DB8D 55%, #A6EA6E 100%);
+  color: #052116;
+  border-color: rgba(255, 255, 255, 0.38);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
-    inset 0 -2px 4px rgba(6, 75, 56, 0.22),
-    0 12px 28px -6px rgba(53, 201, 120, 0.38);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.56),
+    inset 0 -2px 4px rgba(6, 75, 56, 0.20),
+    0 12px 28px -6px rgba(53, 201, 120, 0.36);
 }
 html.dark .btn-liquid-nutri:hover {
   filter: brightness(1.05);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
-    0 16px 34px -6px rgba(117, 227, 162, 0.46);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
+    0 16px 34px -6px rgba(117, 227, 162, 0.44);
 }
 
-/* Active Segmented Pill (Locale / Filters) */
+/* Active Segmented Pill (Sidebar / Locale / Filters — Velvety Jewel Emerald) */
 .pill-nutri-active {
-  background: linear-gradient(120deg, #064B38 0%, #0C9560 100%);
+  background: linear-gradient(125deg, #064B38 0%, #0A7B50 56%, #13A265 100%);
   color: #ffffff;
-  box-shadow: 0 4px 12px -4px rgba(6, 75, 56, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.32),
+    0 6px 16px -5px rgba(6, 75, 56, 0.44);
 }
 html.dark .pill-nutri-active {
-  background: var(--gradient-primary);
-  color: #062419;
-  box-shadow: 0 4px 14px -4px rgba(53, 201, 120, 0.4);
+  background: linear-gradient(125deg, #0B7A50 0%, #159F66 58%, #35C978 100%);
+  color: #ffffff;
+  border: 1px solid rgba(117, 227, 162, 0.36);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+    0 8px 22px -6px rgba(16, 160, 100, 0.50);
 }
 
 /* Neutral Frosted Liquid Pill */
@@ -533,7 +624,8 @@ html.dark .phone-shell {
   .btn-liquid-nutri:hover,
   .btn-liquid-frosted:hover,
   .ing-card:hover,
-  .ing-card:hover .ing-photo-ring {
+  .ing-card:hover .ing-photo-ring,
+  .dashboard-recipe-card:hover {
     transform: none !important;
   }
   .scan-line {
@@ -613,32 +705,32 @@ html.dark .search-ambient-orb {
   opacity: 0.38;
 }
 .search-orb-1 {
-  width: 520px;
-  height: 520px;
-  top: -150px;
-  left: -80px;
-  background: radial-gradient(circle, rgba(114, 201, 76, 0.34) 0%, rgba(114, 201, 76, 0) 70%);
+  width: 540px;
+  height: 540px;
+  top: -160px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(114, 201, 76, 0.28) 0%, rgba(12, 149, 96, 0.10) 42%, transparent 72%);
 }
 .search-orb-2 {
-  width: 560px;
-  height: 560px;
-  top: -60px;
+  width: 580px;
+  height: 580px;
+  top: -80px;
   right: -120px;
-  background: radial-gradient(circle, rgba(12, 149, 96, 0.25) 0%, rgba(12, 149, 96, 0) 70%);
+  background: radial-gradient(circle, rgba(12, 149, 96, 0.24) 0%, rgba(117, 227, 162, 0.08) 45%, transparent 72%);
 }
 .search-orb-3 {
-  width: 520px;
-  height: 520px;
-  bottom: -140px;
-  left: 28%;
-  background: radial-gradient(circle, rgba(117, 227, 162, 0.28) 0%, rgba(117, 227, 162, 0) 70%);
+  width: 560px;
+  height: 560px;
+  bottom: -160px;
+  left: 26%;
+  background: radial-gradient(circle, rgba(117, 227, 162, 0.24) 0%, rgba(114, 201, 76, 0.08) 46%, transparent 72%);
 }
 html.dark .search-orb-1 {
-  background: radial-gradient(circle, rgba(12, 149, 96, 0.42) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(12, 149, 96, 0.36) 0%, rgba(6, 75, 56, 0.14) 45%, transparent 72%);
 }
 html.dark .search-orb-2 {
-  background: radial-gradient(circle, rgba(197, 243, 106, 0.16) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(53, 201, 120, 0.20) 0%, rgba(117, 227, 162, 0.06) 45%, transparent 72%);
 }
 html.dark .search-orb-3 {
-  background: radial-gradient(circle, rgba(53, 201, 120, 0.24) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(114, 201, 76, 0.14) 0%, rgba(12, 149, 96, 0.08) 45%, transparent 72%);
 }

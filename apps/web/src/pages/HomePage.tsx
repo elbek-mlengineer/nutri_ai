@@ -1,15 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { Sparkles, ArrowRight, Search, X, Loader2, Plus } from 'lucide-react';
-import { CuisineType, Locale, RecipeCardDto } from '@recipe-finder/contracts';
-import { RecipeCard } from '../components/RecipeCard.js';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import {
+  Sparkles,
+  ArrowRight,
+  Search,
+  Camera,
+  Loader2,
+  Plus,
+  Check,
+  Clock,
+  ChefHat,
+  Heart,
+  Star,
+  UtensilsCrossed,
+} from 'lucide-react';
+import {
+  CuisineType,
+  DetectedIngredientItemDto,
+  Difficulty,
+  IngredientDto,
+  Locale,
+  RecipeCardDto,
+} from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 import { api } from '../lib/api.js';
+import { getIngredientVisual, sortIngredientsForGrid } from '../lib/ingredientVisuals.js';
+import {
+  MAX_SCAN_PHOTOS,
+  ScannedPhotoItem,
+  VisionScanModal,
+} from '../components/VisionScanModal.js';
 
 interface HomePageProps {
   onGoToSearch: () => void;
+  onGoToSearchAndFind?: () => void;
   onSelectRecipe: (id: string) => void;
   onToggleFavorite?: (id: string) => void;
   recipes: RecipeCardDto[];
+  allIngredients?: IngredientDto[];
+  popularIngredients?: IngredientDto[];
+  selectedIngredientIds?: string[];
+  onToggleIngredient?: (id: string) => void;
   favoriteIds?: Set<string>;
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
@@ -23,11 +55,131 @@ const QUICK_DISH_CHIPS: Record<Locale, string[]> = {
   [Locale.EN]: ['Palov', 'Somsa', 'Manti', 'Shurpa', 'Pasta'],
 };
 
+function getRecipeTitle(recipe: RecipeCardDto, locale: Locale): string {
+  if (locale === Locale.UZ) return recipe.titleUz;
+  if (locale === Locale.RU) return recipe.titleRu;
+  return recipe.titleEn;
+}
+
+function getDifficultyLabel(difficulty: Difficulty, locale: Locale): string {
+  if (difficulty === Difficulty.EASY) {
+    return locale === Locale.UZ ? 'Oson' : locale === Locale.RU ? 'Легко' : 'Easy';
+  }
+  if (difficulty === Difficulty.MEDIUM) {
+    return locale === Locale.UZ ? "O'rtacha" : locale === Locale.RU ? 'Средне' : 'Medium';
+  }
+  return locale === Locale.UZ ? 'Murakkab' : locale === Locale.RU ? 'Сложно' : 'Hard';
+}
+
+const DashboardRecipeCard: React.FC<{
+  recipe: RecipeCardDto;
+  locale: Locale;
+  onSelect: (id: string) => void;
+  onToggleFavorite?: (id: string) => void;
+}> = ({ recipe, locale, onSelect, onToggleFavorite }) => {
+  const title = getRecipeTitle(recipe, locale);
+  const timeUnit = locale === Locale.UZ ? 'daq' : locale === Locale.RU ? 'мин' : 'min';
+  const difficultyLabel = getDifficultyLabel(recipe.difficulty, locale);
+
+  return (
+    <article
+      onClick={() => onSelect(recipe.id)}
+      className="dash-recipe-card dashboard-recipe-card liquid-glass rounded-[22px] flex flex-col cursor-pointer group"
+    >
+      {/* Edge-to-Edge Editorial Dish Photo */}
+      <div className="relative aspect-[1.54] w-full overflow-hidden bg-stone-100 dark:bg-[#12261e]">
+        {recipe.featuredImage ? (
+          <img
+            src={recipe.featuredImage}
+            alt={title}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <UtensilsCrossed
+              className="w-9 h-9 opacity-40"
+              style={{ color: 'var(--color-secondary)' }}
+            />
+          </div>
+        )}
+
+        {/* Subtle Top/Bottom Photographic Vignette for Badge Contrast */}
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/10 pointer-events-none"
+          aria-hidden="true"
+        />
+
+        {/* Bottom-left Rating Pill */}
+        {recipe.averageRating > 0 && (
+          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-bold tabular-nums shadow-sm">
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+            <span>{recipe.averageRating.toFixed(1)}</span>
+          </span>
+        )}
+
+        {/* Top-right Circular Frosted Favorite Heart */}
+        {onToggleFavorite && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite(recipe.id);
+            }}
+            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 dark:bg-[#0D1F18]/90 backdrop-blur-md border border-white/60 dark:border-white/15 flex items-center justify-center shadow-md hover:scale-105 active:scale-90 transition"
+            aria-label={`Favorite ${title}`}
+            aria-pressed={Boolean(recipe.isFavorited)}
+          >
+            <Heart
+              className={`w-4 h-4 transition ${
+                recipe.isFavorited
+                  ? 'fill-red-500 text-red-500'
+                  : 'text-emerald-950/75 dark:text-emerald-100/80 hover:text-red-500'
+              }`}
+            />
+          </button>
+        )}
+      </div>
+
+      {/* Clean Editorial Caption */}
+      <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
+        <h3
+          className="text-[16px] font-bold tracking-[-0.02em] leading-snug line-clamp-1 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors"
+          style={{ color: 'var(--lg-ink-primary)' }}
+        >
+          {title}
+        </h3>
+
+        <div
+          className="flex items-center gap-3.5 text-[13px] font-medium flex-wrap"
+          style={{ color: 'var(--lg-ink-muted)' }}
+        >
+          <span className="inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap">
+            <Clock className="w-3.5 h-3.5 opacity-80" />
+            <span>
+              {recipe.totalTimeMinutes} {timeUnit}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <ChefHat className="w-3.5 h-3.5 opacity-80" />
+            <span>{difficultyLabel}</span>
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+};
+
 export const HomePage: React.FC<HomePageProps> = ({
   onGoToSearch,
+  onGoToSearchAndFind,
   onSelectRecipe,
   onToggleFavorite,
   recipes,
+  allIngredients = [],
+  popularIngredients = [],
+  selectedIngredientIds = [],
+  onToggleIngredient,
   favoriteIds,
   searchQuery,
   onSearchQueryChange,
@@ -35,11 +187,14 @@ export const HomePage: React.FC<HomePageProps> = ({
   locale,
 }) => {
   const t = getT(locale);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const floatingBarRef = useRef<HTMLDivElement | null>(null);
+
   const [searchResults, setSearchResults] = useState<RecipeCardDto[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  // Per-cuisine paginated lists (initial 6, then +10 per click)
-  const INITIAL_PER_CUISINE = 6;
+  // Per-cuisine paginated lists (initial 8 = 2 full 4-column editorial rows, then +10 per click)
+  const INITIAL_PER_CUISINE = 8;
   const LOAD_MORE_STEP = 10;
 
   const [uzbekList, setUzbekList] = useState<RecipeCardDto[]>([]);
@@ -49,6 +204,22 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [intlList, setIntlList] = useState<RecipeCardDto[]>([]);
   const [intlHasMore, setIntlHasMore] = useState(false);
   const [intlLoadingMore, setIntlLoadingMore] = useState(false);
+
+  // Real YOLO11m Vision Scan Modal directly accessible from the Hero Banner!
+  const [visionModalOpen, setVisionModalOpen] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanPhotos, setScanPhotos] = useState<ScannedPhotoItem[]>([]);
+  const [scanLimitWarning, setScanLimitWarning] = useState(false);
+  const scanPhotosRef = useRef<ScannedPhotoItem[]>([]);
+  scanPhotosRef.current = scanPhotos;
+
+  useEffect(() => {
+    return () => {
+      for (const item of scanPhotosRef.current) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +245,183 @@ export const HomePage: React.FC<HomePageProps> = ({
       cancelled = true;
     };
   }, []);
+
+  // GSAP Editorial Entrance Choreography (prefers-reduced-motion safe)
+  const { contextSafe } = useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.from('.dash-hero-reveal', {
+          y: 20,
+          opacity: 0,
+          duration: 0.56,
+          clearProps: 'transform,opacity',
+        })
+          .from(
+            '.dash-quick-card',
+            {
+              y: 14,
+              opacity: 0,
+              duration: 0.38,
+              stagger: 0.035,
+              clearProps: 'transform,opacity',
+            },
+            '-=0.34',
+          )
+          .from(
+            '.dash-section-head',
+            {
+              y: 12,
+              opacity: 0,
+              duration: 0.36,
+              stagger: 0.06,
+              clearProps: 'transform,opacity',
+            },
+            '-=0.25',
+          );
+      });
+    },
+    { scope: rootRef },
+  );
+
+  // Smooth Apple entrance for floating selected-ingredients pill bar
+  useEffect(() => {
+    if (!floatingBarRef.current || selectedIngredientIds.length === 0) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.fromTo(
+      floatingBarRef.current,
+      { y: 20, opacity: 0, scale: 0.96 },
+      {
+        y: 0,
+        opacity: 1,
+        scale: 1,
+        duration: 0.36,
+        ease: 'back.out(1.6)',
+        overwrite: 'auto',
+        clearProps: 'transform,opacity',
+      },
+    );
+  }, [selectedIngredientIds.length > 0]);
+
+  const pulseQuickCard = contextSafe((cardEl: HTMLElement | null) => {
+    if (!cardEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.fromTo(
+      cardEl,
+      { scale: 0.94 },
+      {
+        scale: 1,
+        duration: 0.34,
+        ease: 'back.out(2.2)',
+        overwrite: 'auto',
+        clearProps: 'transform',
+      },
+    );
+  });
+
+  // Top 8 Studio-Photo Quick-Pick Ingredients from real PostgreSQL catalog
+  const selectedSet = useMemo(() => new Set(selectedIngredientIds), [selectedIngredientIds]);
+  const popularIdSet = useMemo(
+    () => new Set(popularIngredients.map((p) => p.id)),
+    [popularIngredients],
+  );
+  const quickIngredients = useMemo(() => {
+    const source = allIngredients.length > 0 ? allIngredients : popularIngredients;
+    return sortIngredientsForGrid(source, popularIdSet).slice(0, 8);
+  }, [allIngredients, popularIngredients, popularIdSet]);
+
+  // Vision AI modal handlers
+  const combinedDetections = useMemo(() => {
+    const byId = new Map<string, DetectedIngredientItemDto>();
+    for (const photo of scanPhotos) {
+      for (const det of photo.detections) {
+        const existing = byId.get(det.ingredient.id);
+        if (!existing || det.confidence > existing.confidence) {
+          byId.set(det.ingredient.id, det);
+        }
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) => b.confidence - a.confidence);
+  }, [scanPhotos]);
+
+  const handleFilesPicked = async (fileList: File[]) => {
+    if (fileList.length === 0) return;
+
+    const remainingSlots = MAX_SCAN_PHOTOS - scanPhotos.length;
+    const shouldReplace = remainingSlots <= 0;
+    if (shouldReplace) {
+      for (const item of scanPhotos) URL.revokeObjectURL(item.previewUrl);
+    }
+
+    const allowedCount = shouldReplace ? MAX_SCAN_PHOTOS : remainingSlots;
+    const filesToProcess = fileList.slice(0, allowedCount);
+    setScanLimitWarning(fileList.length > allowedCount);
+
+    const newItems: ScannedPhotoItem[] = filesToProcess.map((file, idx) => ({
+      id: `${Date.now()}-${idx}-${file.name}`,
+      previewUrl: URL.createObjectURL(file),
+      status: 'scanning',
+      detections: [],
+    }));
+
+    setScanPhotos((prev) => (shouldReplace ? newItems : [...prev, ...newItems]));
+    setIsScanning(true);
+
+    const currentlySelected = new Set(selectedIngredientIds);
+
+    try {
+      for (let i = 0; i < filesToProcess.length; i++) {
+        const file = filesToProcess[i];
+        const itemId = newItems[i].id;
+        try {
+          const res = await api.detectIngredientsFromImage(file);
+          setScanPhotos((prev) =>
+            prev.map((p) =>
+              p.id === itemId
+                ? {
+                    ...p,
+                    status: 'done',
+                    detections: res.detectedIngredients,
+                    inferenceMs: res.inferenceMs,
+                    modelName: res.modelName,
+                  }
+                : p,
+            ),
+          );
+          for (const det of res.detectedIngredients) {
+            if (!currentlySelected.has(det.ingredient.id)) {
+              currentlySelected.add(det.ingredient.id);
+              onToggleIngredient?.(det.ingredient.id);
+            }
+          }
+        } catch (err: any) {
+          setScanPhotos((prev) =>
+            prev.map((p) =>
+              p.id === itemId
+                ? { ...p, status: 'error', error: err?.message || t('scanError') }
+                : p,
+            ),
+          );
+        }
+      }
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleRemoveScanPhoto = (photoId: string) => {
+    setScanPhotos((prev) => {
+      const target = prev.find((p) => p.id === photoId);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((p) => p.id !== photoId);
+    });
+  };
+
+  const handleClearScan = () => {
+    for (const item of scanPhotos) URL.revokeObjectURL(item.previewUrl);
+    setScanPhotos([]);
+    setScanLimitWarning(false);
+  };
 
   const handleLoadMoreUzbek = async () => {
     if (uzbekLoadingMore) return;
@@ -150,7 +498,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           setIsSearching(false);
         }
       }
-    }, 400);
+    }, 340);
 
     return () => {
       cancelled = true;
@@ -170,290 +518,516 @@ export const HomePage: React.FC<HomePageProps> = ({
     intlList.length > 0 ? intlList : recipes.filter((r) => r.cuisine === CuisineType.INTERNATIONAL),
   );
 
-  const loadMoreLabel =
-    locale === Locale.UZ
-      ? 'Yana 10 ta ovqat chiqarish'
-      : locale === Locale.RU
-      ? 'Показать ещё 10 блюд'
-      : 'Show 10 more dishes';
+  const handleCardPointerMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
 
-  const loadingMoreLabel =
-    locale === Locale.UZ
-      ? 'Yuklanmoqda...'
-      : locale === Locale.RU
-      ? 'Загрузка...'
-      : 'Loading...';
+  const getIngName = (ing: IngredientDto) => {
+    if (locale === Locale.UZ) return ing.nameUz;
+    if (locale === Locale.RU) return ing.nameRu;
+    return ing.nameEn;
+  };
 
-  const searchPlaceholder =
-    locale === Locale.UZ
-      ? "Taom nomini yozing (masalan: osh, palov, somsa, pasta)..."
-      : locale === Locale.RU
-      ? 'Поиск блюда по названию (например: плов, самса, паста)...'
-      : 'Search dishes by name (e.g. palov, somsa, pasta)...';
+  const copy = {
+    heroTitle:
+      locale === Locale.UZ
+        ? 'Bugun nima pishiramiz?'
+        : locale === Locale.RU
+        ? 'Что приготовим сегодня?'
+        : 'What shall we cook today?',
+    heroSub:
+      locale === Locale.UZ
+        ? 'Masalliqlarni tanlang yoki suratini yuklang. Sizga mos taomlarni topamiz.'
+        : locale === Locale.RU
+        ? 'Выберите ингредиенты или загрузите фото — подберём идеальные рецепты.'
+        : 'Pick your ingredients or snap a photo — we will match the best dishes.',
+    heroPrimary:
+      locale === Locale.UZ
+        ? 'Masalliq tanlash'
+        : locale === Locale.RU
+        ? 'Выбрать продукты'
+        : 'Pick ingredients',
+    heroVision:
+      locale === Locale.UZ
+        ? 'Rasmdan aniqlash'
+        : locale === Locale.RU
+        ? 'По фото'
+        : 'Scan from photo',
+    quickTitle:
+      locale === Locale.UZ
+        ? 'Tezkor tanlash'
+        : locale === Locale.RU
+        ? 'Быстрый выбор'
+        : 'Quick pick',
+    allIngredientsLink:
+      locale === Locale.UZ
+        ? 'Barcha masalliqlar'
+        : locale === Locale.RU
+        ? 'Все ингредиенты'
+        : 'All ingredients',
+    seeAll:
+      locale === Locale.UZ
+        ? "Barchasini ko'rish"
+        : locale === Locale.RU
+        ? 'Смотреть все'
+        : 'See all',
+    loadMore:
+      locale === Locale.UZ
+        ? 'Yana 10 ta ovqat chiqarish'
+        : locale === Locale.RU
+        ? 'Показать ещё 10 блюд'
+        : 'Show 10 more dishes',
+    loadingMore:
+      locale === Locale.UZ ? 'Yuklanmoqda...' : locale === Locale.RU ? 'Загрузка...' : 'Loading...',
+    floatingSuffix:
+      locale === Locale.UZ
+        ? 'ta masalliq · Taomlarni topish'
+        : locale === Locale.RU
+        ? 'ингр. · Найти рецепты'
+        : 'items · Find recipes',
+  };
 
   return (
-    <div className="space-y-8 pb-12">
-      {/* Hero Banner */}
-      <div className="relative rounded-3xl bg-brand-gradient dark:bg-none dark:bg-gradient-to-br dark:from-[#0E2B20] dark:via-[#0D3827] dark:to-[#164C35] dark:border dark:border-[#35C978]/25 text-white p-6 md:p-12 shadow-lg overflow-hidden">
-        {/* Subtle readability scrim on light gradient & ambient glow on dark */}
-        <div
-          className="absolute inset-0 bg-gradient-to-r from-[#042E22]/55 via-[#064B38]/30 to-transparent dark:from-transparent dark:via-transparent dark:to-[#75E3A2]/10 pointer-events-none"
-          aria-hidden="true"
-        />
-        <div
-          className="hidden dark:block absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#75E3A2]/15 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
-        <div className="relative z-10 max-w-xl">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#75E3A2]/15 border border-white/20 dark:border-[#75E3A2]/30 text-[#E6FFB3] dark:text-[#C5F36A] text-xs font-bold tracking-wide uppercase mb-4 backdrop-blur-sm">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Nutri AI</span>
-          </span>
-          <h1 className="text-2xl md:text-4xl font-extrabold leading-tight mb-3 text-white">
-            {t('welcomeTitle')}
-          </h1>
-          <p className="text-white/90 dark:text-stone-200 text-sm md:text-base leading-relaxed mb-6">
-            {t('welcomeSub')}
-          </p>
-
-          <button
-            onClick={onGoToSearch}
-            className="flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-white hover:bg-sage-50 text-[#064B38] dark:bg-brand-gradient dark:text-[#0B1712] dark:hover:brightness-105 font-bold text-sm shadow-md transition transform active:scale-95"
-          >
-            <span>{t('quickStartBtn')}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Decorative Brand Watermark */}
-        <img
-          src="/nutri-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="absolute -right-6 -bottom-8 w-44 md:w-56 opacity-20 dark:opacity-15 pointer-events-none select-none drop-shadow-2xl"
-        />
+    <div ref={rootRef} className="relative -mt-1 md:-mt-3 pb-24">
+      {/* SOFT BOTANICAL MESH BACKDROP */}
+      <div className="search-ambient-bg" aria-hidden="true">
+        <div className="search-ambient-orb search-orb-1" />
+        <div className="search-ambient-orb search-orb-2" />
+        <div className="search-ambient-orb search-orb-3" />
       </div>
 
-      {/* Dish Name Search Bar */}
-      <section className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-4 md:p-5 shadow-sm space-y-3">
-        <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-            className="w-full pl-10 pr-10 py-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/80 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-sage-600 focus:border-transparent transition"
-          />
-          {isSearching ? (
-            <Loader2 className="w-4 h-4 text-sage-600 dark:text-sage-400 animate-spin absolute right-3.5" />
-          ) : (
-            trimmedQuery && (
+      <div className="relative z-10 space-y-8">
+        {/* LIVE DISH SEARCH RESULTS VIEW (triggered via Header '/' search bar) */}
+        {trimmedQuery ? (
+          <section className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2
+                  className="text-xl sm:text-2xl font-bold tracking-[-0.03em]"
+                  style={{ color: 'var(--lg-ink-primary)' }}
+                >
+                  {locale === Locale.UZ
+                    ? `"${trimmedQuery}" bo'yicha natijalar`
+                    : locale === Locale.RU
+                    ? `Результаты по "${trimmedQuery}"`
+                    : `Results for "${trimmedQuery}"`}
+                  <span
+                    className="ml-2 text-sm font-bold px-2.5 py-0.5 rounded-full tabular-nums align-middle"
+                    style={{
+                      background: 'var(--lg-badge-soft-bg)',
+                      color: 'var(--lg-badge-soft-ink)',
+                    }}
+                  >
+                    {syncedSearchResults.length}
+                  </span>
+                </h2>
+              </div>
+
               <button
                 type="button"
                 onClick={() => onSearchQueryChange('')}
-                className="absolute right-2.5 p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-stone-700 transition"
-                aria-label="Clear search"
+                className="text-xs sm:text-sm font-semibold hover:underline"
+                style={{ color: 'var(--color-secondary)' }}
               >
-                <X className="w-4 h-4" />
-              </button>
-            )
-          )}
-        </div>
-
-        {/* Quick Dish Chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-medium text-stone-400">
-            {locale === Locale.UZ ? 'Tezkor qidiruv:' : locale === Locale.RU ? 'Быстрый поиск:' : 'Quick search:'}
-          </span>
-          {QUICK_DISH_CHIPS[locale].map((dish) => {
-            const isActive = trimmedQuery.toLowerCase() === dish.toLowerCase();
-            return (
-              <button
-                key={dish}
-                type="button"
-                onClick={() => onSearchQueryChange(isActive ? '' : dish)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition ${
-                  isActive
-                    ? 'bg-sage-700 text-white'
-                    : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-sage-100 dark:hover:bg-stone-700'
-                }`}
-              >
-                {dish}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Search Results View */}
-      {trimmedQuery ? (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg md:text-xl font-bold text-stone-900 dark:text-white">
-              {locale === Locale.UZ
-                ? `"${trimmedQuery}" bo'yicha natijalar (${syncedSearchResults.length})`
-                : locale === Locale.RU
-                ? `Результаты по запросу "${trimmedQuery}" (${syncedSearchResults.length})`
-                : `Results for "${trimmedQuery}" (${syncedSearchResults.length})`}
-            </h2>
-            <button
-              type="button"
-              onClick={() => onSearchQueryChange('')}
-              className="text-xs font-semibold text-sage-700 dark:text-sage-400 hover:underline"
-            >
-              {locale === Locale.UZ ? 'Tozalash' : locale === Locale.RU ? 'Сбросить' : 'Clear'}
-            </button>
-          </div>
-
-          {isSearching ? (
-            <div className="py-12 text-center text-sm text-stone-500 dark:text-stone-400 flex flex-col items-center gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-sage-600 dark:text-sage-400" />
-              <span>
-                {locale === Locale.UZ ? 'Qidirilmoqda...' : locale === Locale.RU ? 'Поиск...' : 'Searching...'}
-              </span>
-            </div>
-          ) : syncedSearchResults.length === 0 ? (
-            <div className="py-12 px-6 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 space-y-3">
-              <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                {locale === Locale.UZ
-                  ? `"${trimmedQuery}" bo'yicha taom topilmadi`
-                  : locale === Locale.RU
-                  ? `Блюда по запросу "${trimmedQuery}" не найдены`
-                  : `No dishes found for "${trimmedQuery}"`}
-              </p>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                {locale === Locale.UZ
-                  ? "Boshqa nom bilan sinab ko'ring yoki uyingizdagi masalliqlar bo'yicha qidiring."
-                  : locale === Locale.RU
-                  ? 'Попробуйте другое название или найдите рецепты по ингредиентам.'
-                  : 'Try another dish name or search by the ingredients you have.'}
-              </p>
-              <button
-                type="button"
-                onClick={onGoToSearch}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold transition"
-              >
-                <span>{t('quickStartBtn')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                {locale === Locale.UZ ? 'Tozalash' : locale === Locale.RU ? 'Сбросить' : 'Clear'}
               </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {syncedSearchResults.map((recipe) => (
-                <RecipeCard
-                  key={recipe.id}
-                  recipe={recipe}
-                  onSelect={onSelectRecipe}
-                  onToggleFavorite={onToggleFavorite}
-                  locale={locale}
+
+            {/* Quick Dish Filter Chips */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {QUICK_DISH_CHIPS[locale].map((dish) => {
+                const isActive = trimmedQuery.toLowerCase() === dish.toLowerCase();
+                return (
+                  <button
+                    key={dish}
+                    type="button"
+                    onClick={() => onSearchQueryChange(isActive ? '' : dish)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 ${
+                      isActive ? 'pill-nutri-active' : 'liquid-glass-subtle hover:opacity-85'
+                    }`}
+                    style={!isActive ? { color: 'var(--lg-ink-secondary)' } : undefined}
+                  >
+                    {dish}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isSearching ? (
+              <div className="liquid-glass rounded-[26px] py-14 text-center flex flex-col items-center gap-2.5">
+                <Loader2
+                  className="w-7 h-7 animate-spin"
+                  style={{ color: 'var(--color-secondary)' }}
                 />
-              ))}
-            </div>
-          )}
-        </section>
-      ) : (
-        <>
-          {/* Uzbek National Cuisine Section */}
-          {uzbekRecipes.length > 0 && (
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">🇺🇿</span>
-                  <h2 className="text-lg md:text-xl font-bold text-stone-900 dark:text-white">
+                <span className="text-xs font-semibold" style={{ color: 'var(--lg-ink-secondary)' }}>
+                  {locale === Locale.UZ
+                    ? 'Qidirilmoqda...'
+                    : locale === Locale.RU
+                    ? 'Поиск...'
+                    : 'Searching...'}
+                </span>
+              </div>
+            ) : syncedSearchResults.length === 0 ? (
+              <div className="liquid-glass rounded-[26px] py-12 px-6 text-center space-y-3">
+                <p className="text-base font-bold" style={{ color: 'var(--lg-ink-primary)' }}>
+                  {locale === Locale.UZ
+                    ? `"${trimmedQuery}" bo'yicha taom topilmadi`
+                    : locale === Locale.RU
+                    ? `Блюда по запросу "${trimmedQuery}" не найдены`
+                    : `No dishes found for "${trimmedQuery}"`}
+                </p>
+                <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--lg-ink-secondary)' }}>
+                  {locale === Locale.UZ
+                    ? "Boshqa nom bilan sinab ko'ring yoki uyingizdagi masalliqlar bo'yicha qidiring."
+                    : locale === Locale.RU
+                    ? 'Попробуйте другое название или найдите рецепты по ингредиентам.'
+                    : 'Try another dish name or search by the ingredients in your kitchen.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={onGoToSearch}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-liquid-nutri text-xs font-bold"
+                >
+                  <span>{copy.heroPrimary}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {syncedSearchResults.map((recipe) => (
+                  <DashboardRecipeCard
+                    key={recipe.id}
+                    recipe={recipe}
+                    locale={locale}
+                    onSelect={onSelectRecipe}
+                    onToggleFavorite={onToggleFavorite}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : (
+          <>
+            {/* ============================================================
+                 1. MONUMENTAL EDITORIAL HERO BANNER (Nutri Emerald + Plov)
+                 ============================================================ */}
+            <section className="dash-hero-reveal dashboard-hero rounded-[28px] px-6 py-8 sm:px-10 sm:py-11 lg:px-12 lg:py-12 text-white">
+              <div className="relative z-10 max-w-xl space-y-4">
+                <div className="inline-flex items-center gap-2 text-[12px] font-bold tracking-[0.14em] uppercase text-[#C5F36A]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Nutri AI</span>
+                </div>
+
+                <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-[-0.04em] leading-[1.08] text-white">
+                  {copy.heroTitle}
+                </h1>
+
+                <p className="text-sm sm:text-[16px] text-[#E6F7EC]/90 leading-relaxed max-w-md">
+                  {copy.heroSub}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={onGoToSearch}
+                    className="inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl bg-white hover:bg-[#DCFCE7] text-[#054533] font-bold text-sm shadow-[0_12px_28px_-8px_rgba(0,0,0,0.35)] hover:-translate-y-0.5 active:scale-[0.97] transition"
+                  >
+                    <Search className="w-4 h-4 stroke-[2.4]" />
+                    <span>{copy.heroPrimary}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setVisionModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/35 backdrop-blur-md font-semibold text-sm hover:-translate-y-0.5 active:scale-[0.97] transition"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>{copy.heroVision}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* ============================================================
+                 2. TEZKOR TANLASH — 8-COLUMN STUDIO INGREDIENT STRIP
+                 ============================================================ */}
+            {quickIngredients.length > 0 && (
+              <section className="space-y-4">
+                <div className="dash-section-head flex items-center justify-between gap-3">
+                  <h2
+                    className="text-xl sm:text-[24px] font-bold tracking-[-0.03em]"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
+                    {copy.quickTitle}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={onGoToSearch}
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold hover:opacity-80 transition"
+                    style={{ color: 'var(--color-secondary)' }}
+                  >
+                    <span>{copy.allIngredientsLink}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+                  {quickIngredients.map((ing) => {
+                    const isSelected = selectedSet.has(ing.id);
+                    const visual = getIngredientVisual(ing);
+                    const label = getIngName(ing);
+
+                    return (
+                      <button
+                        key={ing.id}
+                        type="button"
+                        onMouseMove={handleCardPointerMove}
+                        onClick={(e) => {
+                          pulseQuickCard(e.currentTarget);
+                          if (onToggleIngredient) {
+                            onToggleIngredient(ing.id);
+                          } else {
+                            onGoToSearch();
+                          }
+                        }}
+                        aria-pressed={isSelected}
+                        className={`dash-quick-card ing-card liquid-glass ${
+                          isSelected ? 'is-selected' : ''
+                        } rounded-[20px] px-2.5 py-3.5 flex flex-col items-center justify-center gap-2 text-center`}
+                      >
+                        <span
+                          className={`absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center transition ${
+                            isSelected ? 'pill-nutri-active' : ''
+                          }`}
+                          style={
+                            !isSelected
+                              ? {
+                                  background: 'var(--lg-badge-soft-bg)',
+                                  color: 'var(--color-secondary)',
+                                }
+                              : undefined
+                          }
+                        >
+                          {isSelected ? (
+                            <Check className="w-3 h-3 stroke-[3]" />
+                          ) : (
+                            <Plus className="w-3 h-3 stroke-[2.6]" />
+                          )}
+                        </span>
+
+                        <div className="ing-photo-ring w-16 h-16 rounded-full p-2 flex items-center justify-center overflow-hidden">
+                          {visual.imageUrl ? (
+                            <img
+                              src={visual.imageUrl}
+                              alt={label}
+                              loading="lazy"
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-3xl leading-none" aria-hidden="true">
+                              {visual.emoji}
+                            </span>
+                          )}
+                        </div>
+
+                        <span
+                          className="text-[13px] font-semibold tracking-tight leading-tight line-clamp-1 w-full"
+                          style={{
+                            color: isSelected ? 'var(--color-primary)' : 'var(--lg-ink-primary)',
+                          }}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* ============================================================
+                 3. O'ZBEK MILLIY TAOMLARI — 4-COLUMN EDITORIAL GRID
+                 ============================================================ */}
+            {uzbekRecipes.length > 0 && (
+              <section className="space-y-4">
+                <div className="dash-section-head flex items-center justify-between gap-3">
+                  <h2
+                    className="text-xl sm:text-[24px] font-bold tracking-[-0.03em]"
+                    style={{ color: 'var(--lg-ink-primary)' }}
+                  >
                     {t('popularUzbekTitle')}
                   </h2>
+
+                  {uzbekHasMore && (
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreUzbek}
+                      disabled={uzbekLoadingMore}
+                      className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold hover:opacity-80 transition disabled:opacity-50"
+                      style={{ color: 'var(--color-secondary)' }}
+                    >
+                      <span>{uzbekLoadingMore ? copy.loadingMore : copy.seeAll}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {uzbekRecipes.map((recipe) => (
-                  <RecipeCard
-                    key={recipe.id}
-                    recipe={recipe}
-                    onSelect={onSelectRecipe}
-                    onToggleFavorite={onToggleFavorite}
-                    locale={locale}
-                  />
-                ))}
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {uzbekRecipes.map((recipe) => (
+                    <DashboardRecipeCard
+                      key={recipe.id}
+                      recipe={recipe}
+                      locale={locale}
+                      onSelect={onSelectRecipe}
+                      onToggleFavorite={onToggleFavorite}
+                    />
+                  ))}
+                </div>
 
-              {uzbekHasMore && (
-                <div className="mt-6 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={handleLoadMoreUzbek}
-                    disabled={uzbekLoadingMore}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-sage-50 dark:hover:bg-stone-800 hover:border-sage-500 text-xs sm:text-sm font-bold text-sage-700 dark:text-sage-400 shadow-sm transition disabled:opacity-60"
+                {uzbekHasMore && (
+                  <div className="pt-2 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreUzbek}
+                      disabled={uzbekLoadingMore}
+                      className="btn-liquid-frosted rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold inline-flex items-center gap-2 disabled:opacity-55"
+                    >
+                      {uzbekLoadingMore ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>{copy.loadingMore}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-4 h-4" />
+                          <span>{copy.loadMore}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* ============================================================
+                 4. XALQARO OSHXONA — 4-COLUMN EDITORIAL GRID
+                 ============================================================ */}
+            {internationalRecipes.length > 0 && (
+              <section className="space-y-4">
+                <div className="dash-section-head flex items-center justify-between gap-3">
+                  <h2
+                    className="text-xl sm:text-[24px] font-bold tracking-[-0.03em]"
+                    style={{ color: 'var(--lg-ink-primary)' }}
                   >
-                    {uzbekLoadingMore ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>{loadingMoreLabel}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-4 h-4" />
-                        <span>{loadMoreLabel}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* International Cuisine Section */}
-          {internationalRecipes.length > 0 && (
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">🌍</span>
-                  <h2 className="text-lg md:text-xl font-bold text-stone-900 dark:text-white">
                     {t('popularInternationalTitle')}
                   </h2>
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {internationalRecipes.map((recipe) => (
-                  <RecipeCard
-                    key={recipe.id}
-                    recipe={recipe}
-                    onSelect={onSelectRecipe}
-                    onToggleFavorite={onToggleFavorite}
-                    locale={locale}
-                  />
-                ))}
-              </div>
-
-              {intlHasMore && (
-                <div className="mt-6 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={handleLoadMoreIntl}
-                    disabled={intlLoadingMore}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-sage-50 dark:hover:bg-stone-800 hover:border-sage-500 text-xs sm:text-sm font-bold text-sage-700 dark:text-sage-400 shadow-sm transition disabled:opacity-60"
-                  >
-                    {intlLoadingMore ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>{loadingMoreLabel}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-4 h-4" />
-                        <span>{loadMoreLabel}</span>
-                      </>
-                    )}
-                  </button>
+                  {intlHasMore && (
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreIntl}
+                      disabled={intlLoadingMore}
+                      className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold hover:opacity-80 transition disabled:opacity-50"
+                      style={{ color: 'var(--color-secondary)' }}
+                    >
+                      <span>{intlLoadingMore ? copy.loadingMore : copy.seeAll}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-              )}
-            </section>
-          )}
-        </>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {internationalRecipes.map((recipe) => (
+                    <DashboardRecipeCard
+                      key={recipe.id}
+                      recipe={recipe}
+                      locale={locale}
+                      onSelect={onSelectRecipe}
+                      onToggleFavorite={onToggleFavorite}
+                    />
+                  ))}
+                </div>
+
+                {intlHasMore && (
+                  <div className="pt-2 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreIntl}
+                      disabled={intlLoadingMore}
+                      className="btn-liquid-frosted rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold inline-flex items-center gap-2 disabled:opacity-55"
+                    >
+                      {intlLoadingMore ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>{copy.loadingMore}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-4 h-4" />
+                          <span>{copy.loadMore}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* FLOATING BOTTOM PILL BAR WHEN QUICK-PICK INGREDIENTS ARE SELECTED */}
+      {selectedIngredientIds.length > 0 && !trimmedQuery && (
+        <div
+          ref={floatingBarRef}
+          className="fixed bottom-[70px] md:bottom-6 left-1/2 -translate-x-1/2 md:translate-x-[calc(-50%+128px)] z-30"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              if (onGoToSearchAndFind) {
+                onGoToSearchAndFind();
+              } else {
+                onGoToSearch();
+              }
+            }}
+            className="btn-liquid-nutri rounded-full px-6 py-3 text-sm font-bold flex items-center gap-2.5 whitespace-nowrap shadow-[0_18px_40px_-8px_rgba(6,75,56,0.52)]"
+          >
+            <Search className="w-4 h-4 stroke-[2.4]" />
+            <span className="tabular-nums">
+              {selectedIngredientIds.length} {copy.floatingSuffix}
+            </span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       )}
+
+      {/* REAL YOLO11m VISION SCAN MODAL DIRECTLY FROM HERO */}
+      <VisionScanModal
+        isOpen={visionModalOpen}
+        onClose={() => {
+          setVisionModalOpen(false);
+          if (combinedDetections.length > 0 && selectedIngredientIds.length > 0) {
+            if (onGoToSearchAndFind) {
+              onGoToSearchAndFind();
+            } else {
+              onGoToSearch();
+            }
+          }
+        }}
+        locale={locale}
+        isScanning={isScanning}
+        scanPhotos={scanPhotos}
+        scanLimitWarning={scanLimitWarning}
+        combinedDetections={combinedDetections}
+        selectedSet={selectedSet}
+        onFilesPicked={handleFilesPicked}
+        onRemovePhoto={handleRemoveScanPhoto}
+        onClearAllPhotos={handleClearScan}
+        onToggleIngredient={(id) => onToggleIngredient?.(id)}
+      />
     </div>
   );
 };

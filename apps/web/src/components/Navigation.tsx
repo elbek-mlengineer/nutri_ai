@@ -23,14 +23,21 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, 
 
   return (
     <>
-      {/* Desktop Sidebar (Left) */}
-      <aside className="hidden md:flex flex-col w-64 bg-white dark:bg-stone-900 border-r border-stone-200 dark:border-stone-800 p-4 shrink-0 fixed top-0 bottom-0 left-0 z-20">
-        <div className="px-3 py-4 mb-6">
-          <NutriLogo className="h-8" alt="Nutri" />
-          <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400 mt-1.5 tracking-wide">
+      {/* Desktop Frosted Apple Liquid Glass Sidebar */}
+      <aside className="hidden md:flex flex-col w-64 dashboard-sidebar-glass px-4 py-5 shrink-0 fixed top-0 bottom-0 left-0 z-30 transition-colors">
+        <button
+          type="button"
+          onClick={() => onSelectTab('home')}
+          className="px-3 pt-1 pb-5 mb-4 text-left group"
+        >
+          <NutriLogo className="h-9 transition-transform duration-300 group-hover:scale-[1.02]" alt="Nutri" />
+          <p
+            className="text-[12px] font-medium mt-1.5 tracking-wide"
+            style={{ color: 'var(--lg-ink-muted)' }}
+          >
             Smart Kitchen AI
           </p>
-        </div>
+        </button>
 
         <nav className="flex flex-col gap-1.5 flex-1">
           {navItems.map((item) => {
@@ -39,48 +46,55 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, 
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-150 ${
+                className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[14.5px] transition-all duration-200 active:scale-[0.98] ${
                   isActive
-                    ? 'btn-nutri-primary font-semibold shadow-sm'
-                    : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+                    ? 'pill-nutri-active font-semibold'
+                    : 'font-medium text-stone-600 dark:text-stone-300 hover:bg-emerald-900/[0.06] dark:hover:bg-emerald-300/[0.08] hover:text-emerald-900 dark:hover:text-emerald-200'
                 }`}
               >
                 <Icon
-                  className={`w-5 h-5 ${
-                    isActive ? 'text-white dark:text-[#0B1712]' : 'text-stone-500 dark:text-stone-400'
+                  className={`w-5 h-5 shrink-0 ${
+                    isActive ? 'stroke-[2.2]' : 'opacity-75'
                   }`}
                 />
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="p-3 bg-stone-50 dark:bg-stone-800/80 border border-stone-200/70 dark:border-stone-700/60 rounded-xl text-xs text-stone-600 dark:text-stone-400">
-          <p className="font-semibold text-stone-800 dark:text-stone-200 mb-1">
-            Nutri v{__APP_VERSION__}
+        <div className="p-3.5 rounded-2xl liquid-glass-subtle text-xs space-y-0.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold" style={{ color: 'var(--lg-ink-primary)' }}>
+              Nutri v{__APP_VERSION__}
+            </span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.85)]" />
+          </div>
+          <p className="text-[11px]" style={{ color: 'var(--lg-ink-muted)' }}>
+            Uzbek &amp; International AI
           </p>
-          <p>Uzbek &amp; International Kitchens</p>
         </div>
       </aside>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 z-30 flex items-center justify-around py-2 px-1 shadow-lg">
+      {/* Mobile Bottom Frosted Liquid Glass Bar */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-[#0D1E17]/95 backdrop-blur-2xl border-t border-emerald-950/10 dark:border-emerald-300/15 z-30 flex items-center justify-around py-1.5 px-1 shadow-lg">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onSelectTab(item.id)}
-              className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg text-[11px] font-medium transition-all ${
+              className={`flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all active:scale-95 ${
                 isActive
                   ? 'text-brand-primary font-semibold'
-                  : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-300'
+                  : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5px]' : ''}`} />
+              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.4px]' : ''}`} />
               <span>{item.label}</span>
             </button>
           );
