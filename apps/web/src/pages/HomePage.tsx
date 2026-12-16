@@ -210,7 +210,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const t = getT(locale);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const quickGridRef = useRef<HTMLDivElement | null>(null);
   const floatingBarRef = useRef<HTMLDivElement | null>(null);
+  const quickRevealedRef = useRef(false);
+  const cuisineRevealedRef = useRef(false);
 
   const [searchResults, setSearchResults] = useState<RecipeCardDto[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -268,60 +271,110 @@ export const HomePage: React.FC<HomePageProps> = ({
     };
   }, []);
 
-  // GSAP Editorial Entrance & ScrollTrigger Choreography (prefers-reduced-motion safe)
+  // 1. Hero + Quick-Dish Ribbon Entrance (runs ONCE on mount — never flashes on async fetches)
   const { contextSafe } = useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
         tl.from('.dash-hero-reveal', {
-          y: 18,
+          y: 20,
           opacity: 0,
-          duration: 0.54,
+          duration: 0.78,
           clearProps: 'transform,opacity',
-        })
-          .from(
-            '.dash-ribbon-reveal',
-            {
-              y: 12,
-              opacity: 0,
-              duration: 0.36,
-              clearProps: 'transform,opacity',
-            },
-            '-=0.32',
-          )
-          .from(
-            '.dash-quick-card',
-            {
-              y: 14,
-              opacity: 0,
-              duration: 0.36,
-              stagger: 0.032,
-              clearProps: 'transform,opacity',
-            },
-            '-=0.26',
-          );
+        }).from(
+          '.dash-ribbon-reveal',
+          {
+            y: 14,
+            opacity: 0,
+            duration: 0.62,
+            clearProps: 'transform,opacity',
+          },
+          '-=0.45',
+        );
+      });
+    },
+    { scope: rootRef },
+  );
 
+  // 2. Slow, Silky Apple Cascade for the 8 "Tezkor tanlash" Ingredient Cards (runs strictly ONCE)
+  const hasQuickIngredients = allIngredients.length > 0 || popularIngredients.length > 0;
+  useGSAP(
+    () => {
+      if (!hasQuickIngredients || quickRevealedRef.current || !quickGridRef.current) return;
+      quickRevealedRef.current = true;
+
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const cards = quickGridRef.current?.querySelectorAll('.dash-quick-card');
+        const medallions = quickGridRef.current?.querySelectorAll('.dash-quick-medallion');
+        if (!cards || cards.length === 0) return;
+
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.fromTo(
+          cards,
+          { y: 26, scale: 0.94, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.84,
+            stagger: { each: 0.08, from: 'start' },
+            clearProps: 'transform,opacity',
+          },
+        );
+        if (medallions && medallions.length > 0) {
+          tl.fromTo(
+            medallions,
+            { scale: 0.84 },
+            {
+              scale: 1,
+              duration: 0.86,
+              stagger: { each: 0.08, from: 'start' },
+              ease: 'power2.out',
+              clearProps: 'transform',
+            },
+            0.06,
+          );
+        }
+      });
+    },
+    { scope: quickGridRef, dependencies: [hasQuickIngredients] },
+  );
+
+  // 3. Smooth ScrollTrigger Reveal for Uzbek & International Recipe Sections (isolated from Hero/Quick)
+  const hasCuisineRecipes = uzbekList.length > 0 || intlList.length > 0;
+  useGSAP(
+    () => {
+      if (!hasCuisineRecipes || cuisineRevealedRef.current) return;
+      cuisineRevealedRef.current = true;
+
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.utils.toArray<HTMLElement>('.dash-cuisine-section').forEach((section) => {
           const cards = section.querySelectorAll('.dash-recipe-card');
           if (!cards.length) return;
-          gsap.from(cards, {
-            y: 18,
-            opacity: 0,
-            duration: 0.44,
-            stagger: 0.045,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 86%',
-              once: true,
+          gsap.fromTo(
+            cards,
+            { y: 24, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.74,
+              stagger: 0.06,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: {
+                trigger: section,
+                start: 'top 88%',
+                once: true,
+              },
             },
-          });
+          );
         });
       });
     },
-    { scope: rootRef, dependencies: [uzbekList.length > 0, intlList.length > 0] },
+    { scope: rootRef, dependencies: [hasCuisineRecipes] },
   );
 
   // Smooth Apple entrance for floating selected-ingredients pill bar
@@ -600,8 +653,6 @@ export const HomePage: React.FC<HomePageProps> = ({
         : locale === Locale.RU
         ? 'По фото'
         : 'Scan from photo',
-    heroStatIng:
-      locale === Locale.UZ ? 'masalliq' : locale === Locale.RU ? 'продуктов' : 'ingredients',
     quickDishLabel:
       locale === Locale.UZ
         ? 'Ommabop taomlar:'
@@ -802,22 +853,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <span>{copy.heroVision}</span>
                   </button>
                 </div>
-
-                {/* Subtle Glass Micro-Metrics Bar */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] font-semibold text-emerald-100/90">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 tabular-nums">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#C5F36A]" />
-                    <span>
-                      {allIngredients.length || 120} {copy.heroStatIng}
-                    </span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-                    <span>YOLO11m Vision</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-                    <span>LightGBM Ranker</span>
-                  </span>
-                </div>
               </div>
             </section>
 
@@ -884,7 +919,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+                <div
+                  ref={quickGridRef}
+                  className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3.5"
+                >
                   {quickIngredients.map((ing) => {
                     const isSelected = selectedSet.has(ing.id);
                     const visual = getIngredientVisual(ing);
@@ -906,10 +944,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                         aria-pressed={isSelected}
                         className={`dash-quick-card ing-card liquid-glass ${
                           isSelected ? 'is-selected' : ''
-                        } rounded-[20px] px-2.5 py-3.5 flex flex-col items-center justify-center gap-2 text-center`}
+                        } rounded-[22px] px-2.5 py-4 flex flex-col items-center justify-center gap-2.5 text-center group`}
                       >
                         <span
-                          className={`absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center transition ${
+                          className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full flex items-center justify-center transition-transform duration-200 group-hover:scale-110 ${
                             isSelected ? 'pill-nutri-active' : ''
                           }`}
                           style={
@@ -928,7 +966,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           )}
                         </span>
 
-                        <div className="ing-photo-ring w-16 h-16 rounded-full p-2 flex items-center justify-center overflow-hidden">
+                        <div className="dash-quick-medallion ing-photo-ring w-16 h-16 rounded-full p-2 flex items-center justify-center overflow-hidden ring-4 ring-emerald-500/15 dark:ring-emerald-300/15 shadow-[0_10px_22px_-8px_rgba(6,75,56,0.34)]">
                           {visual.imageUrl ? (
                             <img
                               src={visual.imageUrl}

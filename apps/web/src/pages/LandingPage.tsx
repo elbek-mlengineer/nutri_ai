@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -102,9 +102,10 @@ const COPY = {
       " ansambli rasmni 2×2 bo'laklarga ajratib mayda masalliqlarni ham topadi. Yetishmayotgan mahsulot bo'lsa, ",
     visionDescEnd: ' shu kategoriyadan darhol almashtirish taklif qiladi ',
     visionSwapExample: "mol → qo'y go'shti",
-    bboxPumpkin: 'qovoq • 97%',
-    bboxCheese: 'pishloq • 94%',
-    bboxSeeds: "urug' • 91%",
+    bboxTomato: 'pomidor • 98%',
+    bboxCarrot: 'sabzi • 96%',
+    bboxEgg: 'tuxum • 95%',
+    bboxCucumber: 'bodring • 94%',
     metricRecipes: 'Retsept bazasi',
     visionCta: "Pishirish rejimini ko'rish",
     mobileTitle: 'Porsiya kalkulyatori va Pishirish rejimi — barcha qurilmalarda',
@@ -185,9 +186,10 @@ const COPY = {
       ' делит кадр на 2×2 фрагмента и находит даже мелкие ингредиенты. Если чего-то нет, ',
     visionDescEnd: ' мгновенно предложит замену из той же категории ',
     visionSwapExample: 'говядина → баранина',
-    bboxPumpkin: 'тыква • 97%',
-    bboxCheese: 'сыр • 94%',
-    bboxSeeds: 'семена • 91%',
+    bboxTomato: 'помидор • 98%',
+    bboxCarrot: 'морковь • 96%',
+    bboxEgg: 'яйцо • 95%',
+    bboxCucumber: 'огурец • 94%',
     metricRecipes: 'База рецептов',
     visionCta: 'Смотреть режим готовки',
     mobileTitle: 'Калькулятор порций и Режим готовки на любом устройстве',
@@ -268,9 +270,10 @@ const COPY = {
       ' ensemble applies 2×2 zoom slicing to spot small ingredients offline. Missing something? ',
     visionDescEnd: ' immediately suggests same-category swaps ',
     visionSwapExample: 'beef → lamb',
-    bboxPumpkin: 'pumpkin • 97%',
-    bboxCheese: 'cheese • 94%',
-    bboxSeeds: 'seeds • 91%',
+    bboxTomato: 'tomato • 98%',
+    bboxCarrot: 'carrot • 96%',
+    bboxEgg: 'egg • 95%',
+    bboxCucumber: 'cucumber • 94%',
     metricRecipes: 'Curated recipes',
     visionCta: 'Preview Cooking Mode',
     mobileTitle: 'Serving Scaler & Hands-Free Cooking Mode Anywhere',
@@ -407,11 +410,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const matchBadgeRef = useRef<HTMLSpanElement>(null);
   const servingsCountRef = useRef<HTMLSpanElement>(null);
   const cardsGridRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const slideTlRef = useRef<gsap.core.Timeline | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
+  const navLinksRef = useRef<HTMLDivElement>(null);
+  const navIndicatorRef = useRef<HTMLSpanElement>(null);
+  const navIndicatorInitRef = useRef<boolean>(false);
 
   const [activeNav, setActiveNav] = useState<'hero' | 'top-list' | 'vision-ai' | 'services'>('hero');
   const [selectedStaples, setSelectedStaples] = useState<StapleId[]>(['beef', 'carrot', 'rice']);
   const [filter, setFilter] = useState<'all' | 'full' | 'partial'>('all');
-  const [carouselOffset, setCarouselOffset] = useState<number>(0);
+  const [carouselOffset, setCarouselOffset] = useState<number>(1);
   const [visionActive, setVisionActive] = useState<boolean>(true);
   const [servings, setServings] = useState<number>(4);
   const [botUsername, setBotUsername] = useState<string>('Nutri_AI_auth_bot');
@@ -434,10 +443,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     };
   }, []);
 
-  const visibleDishes = useMemo(() => {
-    const ordered = [...DISHES.slice(carouselOffset), ...DISHES.slice(0, carouselOffset)];
-    return ordered.filter((dish) => filter === 'all' || dish.type === filter);
-  }, [carouselOffset, filter]);
+  const filteredDishes = useMemo(() => {
+    return DISHES.filter((dish) => filter === 'all' || dish.type === filter);
+  }, [filter]);
+
+  // 5-slot seamless circular track centered on `carouselOffset`:
+  // Desktop shows slots [1, 2, 3] (slot 2 elevated in center); Mobile shows slot [2].
+  // Slots 0 and 4 sit ready just off the left/right edges for silky horizontal gliding.
+  const trackSlots = useMemo(() => {
+    const n = filteredDishes.length;
+    if (n === 0) return [];
+    const safeCenter = ((carouselOffset % n) + n) % n;
+    return [-2, -1, 0, 1, 2].map((delta, slotIdx) => {
+      const dishIdx = ((safeCenter + delta) % n + n) % n;
+      return {
+        slotIdx,
+        dishIdx,
+        dish: filteredDishes[dishIdx],
+      };
+    });
+  }, [filteredDishes, carouselOffset]);
+
+  const useSlidingTrack = filteredDishes.length >= 2;
 
   const matchCount = useMemo(() => {
     const count = selectedStaples.length;
@@ -447,6 +474,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const scrollToSection = (id: 'hero' | 'top-list' | 'vision-ai' | 'mobile-app' | 'services') => {
     if (id !== 'mobile-app') {
       setActiveNav(id);
+    }
+    if (id === 'hero') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
     const el = document.getElementById(id);
     if (el) {
@@ -597,12 +628,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             },
           });
 
-          gsap.from('.gsap-dish-card', {
-            y: 32,
-            scale: 0.96,
+          gsap.from('.gsap-carousel-stage', {
+            y: 28,
             autoAlpha: 0,
-            duration: 0.68,
-            stagger: 0.08,
+            duration: 0.72,
             ease: 'power3.out',
             clearProps: 'transform,opacity,visibility',
             scrollTrigger: {
@@ -732,25 +761,92 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     );
   });
 
-  const animateCarouselShift = contextSafe((direction: -1 | 1) => {
-    if (!cardsGridRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
-    const cards = cardsGridRef.current.querySelectorAll('.gsap-dish-card');
-    gsap.fromTo(
-      cards,
-      { x: direction * 20, opacity: 0.65 },
-      {
-        x: 0,
+  const getCarouselMetrics = () => {
+    const track = trackRef.current;
+    if (!track) return null;
+    const slots = track.querySelectorAll<HTMLElement>('.gsap-track-slot');
+    if (slots.length < 5) return null;
+    const step = slots[1].offsetLeft - slots[0].offsetLeft;
+    if (step <= 0) return null;
+    const isDesktop = window.innerWidth >= 768;
+    const restX = isDesktop ? -step : -2 * step;
+    return { track, slots, step, isDesktop, restX };
+  };
+
+  // Keep sliding track seated accurately at restX after offset/filter changes & window resizes
+  useLayoutEffect(() => {
+    const metrics = getCarouselMetrics();
+    if (!metrics) return;
+    const { track, slots, isDesktop, restX } = metrics;
+
+    gsap.set(track, { x: restX });
+    slots.forEach((slot, idx) => {
+      const card = slot.querySelector<HTMLElement>('.gsap-dish-card');
+      const isCenter = isDesktop && idx === 2;
+      const isOffscreen = isDesktop ? idx === 0 || idx === 4 : idx !== 2;
+      if (card) {
+        gsap.set(card, {
+          y: isCenter ? -16 : 0,
+          scale: isCenter ? 1.03 : 1,
+          opacity: isOffscreen ? 0.35 : 1,
+          zIndex: isCenter ? 10 : 1,
+        });
+      }
+    });
+  }, [carouselOffset, filter, filteredDishes.length]);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (slideTlRef.current?.isActive()) return;
+      const metrics = getCarouselMetrics();
+      if (!metrics) return;
+      const { track, slots, isDesktop, restX } = metrics;
+      gsap.set(track, { x: restX });
+      slots.forEach((slot, idx) => {
+        const card = slot.querySelector<HTMLElement>('.gsap-dish-card');
+        const isCenter = isDesktop && idx === 2;
+        const isOffscreen = isDesktop ? idx === 0 || idx === 4 : idx !== 2;
+        if (card) {
+          gsap.set(card, {
+            y: isCenter ? -16 : 0,
+            scale: isCenter ? 1.03 : 1,
+            opacity: isOffscreen ? 0.35 : 1,
+            zIndex: isCenter ? 10 : 1,
+          });
+        }
+      });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Apple sliding GSAP indicator pill for Landing Navbar links
+  useLayoutEffect(() => {
+    const container = navLinksRef.current;
+    const indicator = navIndicatorRef.current;
+    if (!container || !indicator) return;
+
+    const activeEl = container.querySelector<HTMLElement>(`[data-nav-id="${activeNav}"]`);
+    if (!activeEl) return;
+
+    const targetX = activeEl.offsetLeft;
+    const targetWidth = activeEl.offsetWidth;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!navIndicatorInitRef.current || reduceMotion) {
+      navIndicatorInitRef.current = true;
+      gsap.set(indicator, { x: targetX, width: targetWidth, opacity: 1 });
+    } else {
+      gsap.to(indicator, {
+        x: targetX,
+        width: targetWidth,
         opacity: 1,
-        duration: 0.38,
-        stagger: 0.04,
+        duration: 0.42,
         ease: 'power3.out',
         overwrite: 'auto',
-        clearProps: 'transform,opacity',
-      },
-    );
-  });
+      });
+    }
+  }, [activeNav, locale]);
 
   const handleToggleStaple = (id: StapleId) => {
     setSelectedStaples((prev) =>
@@ -759,9 +855,86 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     pulseElement(matchBadgeRef.current, 1.1);
   };
 
+  // True slow, silky horizontal conveyor glide (`0.9s`, `power2.inOut`)
   const handleShiftCarousel = (direction: -1 | 1) => {
-    setCarouselOffset((prev) => (prev + DISHES.length + direction) % DISHES.length);
-    requestAnimationFrame(() => animateCarouselShift(direction));
+    const n = filteredDishes.length;
+    if (n <= 1) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCarouselOffset((prev) => ((prev + direction) % n + n) % n);
+      return;
+    }
+
+    // If a slide is already in flight, settle it cleanly before starting the next step
+    if (slideTlRef.current?.isActive()) {
+      slideTlRef.current.progress(1);
+      return;
+    }
+
+    const metrics = getCarouselMetrics();
+    if (!metrics) {
+      setCarouselOffset((prev) => ((prev + direction) % n + n) % n);
+      return;
+    }
+
+    const { track, slots, step, isDesktop, restX } = metrics;
+    const targetX = restX - direction * step;
+    const nextCenterSlotIdx = 2 + direction; // 3 when going right (+1), 1 when going left (-1)
+    const outgoingEdgeIdx = isDesktop ? (direction === 1 ? 1 : 3) : 2;
+    const incomingEdgeIdx = isDesktop ? (direction === 1 ? 4 : 0) : nextCenterSlotIdx;
+
+    const tl = gsap.timeline({
+      defaults: { duration: 0.9, ease: 'power2.inOut' },
+      onComplete: () => {
+        slideTlRef.current = null;
+        setCarouselOffset((prev) => ((prev + direction) % n + n) % n);
+      },
+    });
+    slideTlRef.current = tl;
+
+    // 1. Glide the entire track smoothly horizontally
+    tl.to(track, { x: targetX }, 0);
+
+    // 2. Choreograph elevation, scale, and edge fade across every slot in sync
+    slots.forEach((slot, idx) => {
+      const card = slot.querySelector<HTMLElement>('.gsap-dish-card');
+      if (!card) return;
+
+      const becomesCenter = isDesktop && idx === nextCenterSlotIdx;
+      const leavesCenter = isDesktop && idx === 2;
+      const isOutgoing = idx === outgoingEdgeIdx;
+      const isIncoming = idx === incomingEdgeIdx;
+
+      if (becomesCenter) {
+        tl.to(card, { y: -16, scale: 1.03, opacity: 1, zIndex: 10 }, 0);
+      } else if (leavesCenter) {
+        tl.to(card, { y: 0, scale: 1, opacity: 1, zIndex: 1 }, 0);
+      } else if (isOutgoing) {
+        tl.to(card, { opacity: 0.25, scale: 0.97 }, 0);
+      } else if (isIncoming) {
+        tl.to(card, { opacity: 1, scale: 1 }, 0);
+      }
+    });
+  };
+
+  const handleSelectFilter = (nextFilter: 'all' | 'full' | 'partial') => {
+    if (nextFilter === filter) return;
+    if (slideTlRef.current?.isActive()) {
+      slideTlRef.current.kill();
+      slideTlRef.current = null;
+    }
+    setFilter(nextFilter);
+    setCarouselOffset(nextFilter === 'all' ? 1 : 0);
+  };
+
+  const handleJumpToDishOffset = (targetIdx: number) => {
+    const n = filteredDishes.length;
+    if (n <= 1) return;
+    const current = ((carouselOffset % n) + n) % n;
+    if (targetIdx === current) return;
+    const forwardDist = (targetIdx - current + n) % n;
+    const direction: -1 | 1 = forwardDist <= n / 2 ? 1 : -1;
+    handleShiftCarousel(direction);
   };
 
   const handleChangeServings = (delta: number) => {
@@ -823,19 +996,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 e.preventDefault();
                 scrollToSection('hero');
               }}
-              className="flex items-center gap-2 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary rounded-full pr-1"
+              className="flex items-center shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary rounded-full pr-1"
             >
               <NutriLogo className="h-7 sm:h-8" alt="Nutri AI" />
-              <span
-                className="hidden sm:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full liquid-glass-subtle"
-                style={{ color: 'var(--accent-nutri)' }}
-              >
-                {t.offlineTag}
-              </span>
             </a>
 
-            {/* Center Anchor Links */}
-            <div className="hidden md:flex items-center gap-1 text-[13px] font-medium">
+            {/* Center Anchor Links with Apple Sliding GSAP Pill Indicator */}
+            <div
+              ref={navLinksRef}
+              className="hidden md:flex items-center gap-1 text-[13px] font-medium relative p-1 rounded-full"
+            >
+              <span
+                ref={navIndicatorRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full opacity-0 bg-emerald-600/15 dark:bg-emerald-400/20 border border-emerald-600/25 dark:border-emerald-300/30 shadow-[0_4px_14px_-4px_rgba(12,149,96,0.28)]"
+              />
               {(
                 [
                   { id: 'hero', label: t.navHome },
@@ -848,19 +1023,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 return (
                   <a
                     key={item.id}
+                    data-nav-id={item.id}
                     href={`#${item.id}`}
                     onClick={(e) => {
                       e.preventDefault();
                       scrollToSection(item.id);
                     }}
-                    className={`px-3.5 py-1.5 rounded-full transition ${
+                    aria-current={isActive ? 'location' : undefined}
+                    className={`relative z-10 px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-95 ${
                       isActive
-                        ? 'liquid-glass-subtle font-semibold'
-                        : 'hover:bg-white/25 dark:hover:bg-white/10'
+                        ? 'font-bold text-[#064B38] dark:text-[#86F2B4]'
+                        : 'hover:bg-emerald-950/5 dark:hover:bg-emerald-300/10 hover:text-[#064B38] dark:hover:text-[#A7F3C4]'
                     }`}
-                    style={{
-                      color: isActive ? 'var(--accent-nutri)' : 'var(--lg-ink-secondary)',
-                    }}
+                    style={isActive ? undefined : { color: 'var(--lg-ink-secondary)' }}
                   >
                     {item.label}
                   </a>
@@ -918,16 +1093,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* ============================================================
              1. HERO SECTION (ASYMMETRIC EDITORIAL + FLOATING PLOV PLATE)
              ============================================================ */}
-        <section id="hero" className="relative pt-10 sm:pt-16 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8">
+        <section id="hero" className="relative scroll-mt-28 pt-14 sm:pt-20 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
             {/* Left Editorial Column */}
             <div className="lg:col-span-6 space-y-6">
-              {/* Live Offline Status Pill */}
-              <div className="gsap-hero-item inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass text-xs font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]" />
-                <span style={{ color: 'var(--lg-ink-secondary)' }}>{t.heroBadge}</span>
-              </div>
-
               {/* Display Headline */}
               <h1 className="gsap-hero-item text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-[-0.035em] leading-[1.07]">
                 {t.heroTitle}
@@ -1079,7 +1248,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* ============================================================
              2. TOP LIST — OVERLAPPING PLATE LIQUID GLASS CAROUSEL
              ============================================================ */}
-        <section id="top-list" className="py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
+        <section id="top-list" className="scroll-mt-20 py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
           <div className="max-w-6xl mx-auto">
             {/* Section Header */}
             <div className="gsap-top-header text-center max-w-xl mx-auto mb-10 sm:mb-14 space-y-2.5">
@@ -1109,7 +1278,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <button
                       key={item.key}
                       type="button"
-                      onClick={() => setFilter(item.key)}
+                      onClick={() => handleSelectFilter(item.key)}
                       aria-pressed={active}
                       className={`px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-95 ${
                         active ? 'pill-nutri-active' : ''
@@ -1123,47 +1292,178 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            {/* 3-Card Glass Carousel Row */}
-            <div className="relative flex items-center gap-3 sm:gap-5">
+            {/* 3-Card Horizontal Sliding Glass Carousel Row */}
+            <div
+              className="gsap-carousel-stage relative flex items-center gap-3 sm:gap-5"
+              onTouchStart={(e) => {
+                touchStartXRef.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartXRef.current === null || !useSlidingTrack) return;
+                const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+                const delta = endX - touchStartXRef.current;
+                touchStartXRef.current = null;
+                if (Math.abs(delta) > 42) {
+                  handleShiftCarousel(delta < 0 ? 1 : -1);
+                }
+              }}
+            >
               {/* Left Arrow */}
-              <button
-                type="button"
-                onClick={() => handleShiftCarousel(-1)}
-                className="hidden md:flex w-11 h-11 rounded-full btn-liquid-nutri items-center justify-center shrink-0"
-                aria-label={t.prevAria}
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
+              {useSlidingTrack && (
+                <button
+                  type="button"
+                  onClick={() => handleShiftCarousel(-1)}
+                  className="hidden md:flex w-11 h-11 rounded-full btn-liquid-nutri items-center justify-center shrink-0 group active:scale-90 z-20"
+                  aria-label={t.prevAria}
+                >
+                  <ChevronLeft className="w-5 h-5 transition-transform duration-200 group-hover:-translate-x-0.5" />
+                </button>
+              )}
 
-              {/* Cards Grid */}
-              <div
-                ref={cardsGridRef}
-                className={`grid grid-cols-1 ${
-                  visibleDishes.length === 1
-                    ? 'md:grid-cols-1 max-w-md mx-auto'
-                    : visibleDishes.length === 2
-                      ? 'md:grid-cols-2 max-w-3xl mx-auto'
-                      : 'md:grid-cols-3'
-                } gap-16 md:gap-6 w-full items-stretch pt-14`}
-              >
-                {visibleDishes.map((dish, idx) => {
-                  const isCenter = visibleDishes.length === 3 && idx === 1;
-                  return (
+              {/* Sliding Track Viewport (Clips Strictly Horizontally with Full Plate & Shadow Breathing Room) */}
+              {useSlidingTrack ? (
+                <div
+                  ref={cardsGridRef}
+                  className="w-full overflow-x-clip overflow-y-visible pt-24 pb-10 -mt-10 -mb-6 px-2"
+                >
+                  <div
+                    ref={trackRef}
+                    className="flex items-stretch gap-6 will-change-transform"
+                  >
+                    {trackSlots.map(({ slotIdx, dish }) => {
+                      const isCenter = slotIdx === 2;
+                      return (
+                        <div
+                          key={slotIdx}
+                          className="gsap-track-slot flex-none w-full md:w-[calc((100%-48px)/3)] flex"
+                        >
+                          <article
+                            onPointerMove={handleSpecularMove}
+                            className={`gsap-dish-card w-full liquid-glass specular-card rounded-[32px] px-6 pb-6 pt-20 sm:pt-24 flex flex-col justify-between relative ${
+                              isCenter
+                                ? 'ring-1 ring-emerald-500/25 dark:ring-emerald-300/25'
+                                : ''
+                            }`}
+                          >
+                            {/* Overlapping Circular Studio Plate (Uniform base size so scale transition has 0px pop!) */}
+                            <div className="dish-plate-wrap w-32 h-32 sm:w-36 sm:h-36 -top-14 absolute left-1/2 -translate-x-1/2">
+                              <img
+                                src={dish.img}
+                                alt={dish.title[locale]}
+                                loading="lazy"
+                                width={160}
+                                height={160}
+                              />
+                            </div>
+
+                            <div className="space-y-3 mt-4">
+                              {/* Rating + AI Match Pill */}
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className="inline-flex items-center gap-1 text-xs font-bold tabular-nums"
+                                  style={{ color: '#d97706' }}
+                                >
+                                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                                  <span>{dish.rating}</span>
+                                </span>
+                                <span
+                                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center gap-1"
+                                  style={{
+                                    background: 'var(--accent-nutri-soft)',
+                                    color: 'var(--accent-nutri)',
+                                  }}
+                                >
+                                  <Sparkles className="w-3 h-3" />
+                                  <span>{dish.ai}% AI</span>
+                                </span>
+                              </div>
+
+                              {/* Title & Description */}
+                              <div>
+                                <h3 className="text-base font-bold tracking-tight leading-snug">
+                                  {dish.title[locale]}
+                                </h3>
+                                <p
+                                  className="text-xs leading-relaxed mt-1.5"
+                                  style={{ color: 'var(--lg-ink-secondary)' }}
+                                >
+                                  {dish.desc[locale]}
+                                </p>
+                              </div>
+
+                              {/* Match Badge / Substitution */}
+                              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                <span
+                                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold liquid-glass-subtle inline-flex items-center gap-1"
+                                  style={{
+                                    color:
+                                      dish.type === 'full'
+                                        ? 'var(--accent-nutri)'
+                                        : 'var(--accent-nutri-leaf)',
+                                  }}
+                                >
+                                  {dish.type === 'full' ? (
+                                    <>
+                                      <Check className="w-3 h-3" />
+                                      <span>{t.matchFull}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <ArrowLeftRight className="w-3 h-3" />
+                                      <span>{t.matchPartial}</span>
+                                    </>
+                                  )}
+                                </span>
+                                {dish.swap && (
+                                  <span
+                                    className="px-2.5 py-1 rounded-full text-[11px] font-medium liquid-glass-subtle"
+                                    style={{ color: 'var(--lg-ink-muted)' }}
+                                  >
+                                    {dish.swap[locale]}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Footer Row: Time + Action Circle */}
+                            <div className="mt-6 pt-3.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
+                              <span
+                                className="text-sm font-bold tabular-nums inline-flex items-center gap-1.5"
+                                style={{ color: 'var(--lg-ink-primary)' }}
+                              >
+                                <Clock className="w-3.5 h-3.5 opacity-70" />
+                                <span>{dish.time}</span>
+                                <span
+                                  className="text-xs font-medium"
+                                  style={{ color: 'var(--lg-ink-muted)' }}
+                                >
+                                  {t.timeUnit}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onOpenLogin({ tab: 'home' })}
+                                className="w-9 h-9 rounded-full btn-liquid-nutri flex items-center justify-center"
+                                aria-label={t.openRecipeAria}
+                              >
+                                <ArrowRight className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </article>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div ref={cardsGridRef} className="max-w-md mx-auto w-full pt-16">
+                  {filteredDishes.map((dish) => (
                     <article
                       key={dish.id}
                       onPointerMove={handleSpecularMove}
-                      className={`gsap-dish-card liquid-glass specular-card rounded-[32px] px-6 pb-6 pt-20 sm:pt-24 flex flex-col justify-between relative ${
-                        isCenter ? 'md:-translate-y-4 md:scale-[1.03] z-10' : ''
-                      }`}
+                      className="liquid-glass specular-card rounded-[32px] px-6 pb-6 pt-20 sm:pt-24 flex flex-col justify-between relative"
                     >
-                      {/* Overlapping Circular Studio Plate */}
-                      <div
-                        className={`dish-plate-wrap ${
-                          isCenter
-                            ? 'w-36 h-36 sm:w-40 sm:h-40 -top-16'
-                            : 'w-32 h-32 sm:w-36 sm:h-36 -top-14'
-                        } absolute left-1/2 -translate-x-1/2`}
-                      >
+                      <div className="dish-plate-wrap w-36 h-36 sm:w-40 sm:h-40 -top-16 absolute left-1/2 -translate-x-1/2">
                         <img
                           src={dish.img}
                           alt={dish.title[locale]}
@@ -1172,9 +1472,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           height={160}
                         />
                       </div>
-
                       <div className="space-y-3 mt-4">
-                        {/* Rating + AI Match Pill */}
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className="inline-flex items-center gap-1 text-xs font-bold tabular-nums"
@@ -1194,8 +1492,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <span>{dish.ai}% AI</span>
                           </span>
                         </div>
-
-                        {/* Title & Description */}
                         <div>
                           <h3 className="text-base font-bold tracking-tight leading-snug">
                             {dish.title[locale]}
@@ -1207,29 +1503,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             {dish.desc[locale]}
                           </p>
                         </div>
-
-                        {/* Match Badge / Substitution */}
                         <div className="flex flex-wrap gap-1.5 pt-0.5">
                           <span
                             className="px-2.5 py-1 rounded-full text-[11px] font-semibold liquid-glass-subtle inline-flex items-center gap-1"
-                            style={{
-                              color:
-                                dish.type === 'full'
-                                  ? 'var(--accent-nutri)'
-                                  : 'var(--accent-nutri-leaf)',
-                            }}
+                            style={{ color: 'var(--accent-nutri-leaf)' }}
                           >
-                            {dish.type === 'full' ? (
-                              <>
-                                <Check className="w-3 h-3" />
-                                <span>{t.matchFull}</span>
-                              </>
-                            ) : (
-                              <>
-                                <ArrowLeftRight className="w-3 h-3" />
-                                <span>{t.matchPartial}</span>
-                              </>
-                            )}
+                            <ArrowLeftRight className="w-3 h-3" />
+                            <span>{t.matchPartial}</span>
                           </span>
                           {dish.swap && (
                             <span
@@ -1241,8 +1521,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           )}
                         </div>
                       </div>
-
-                      {/* Footer Row: Time + Action Circle */}
                       <div className="mt-6 pt-3.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
                         <span
                           className="text-sm font-bold tabular-nums inline-flex items-center gap-1.5"
@@ -1267,36 +1545,67 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         </button>
                       </div>
                     </article>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {/* Right Arrow */}
-              <button
-                type="button"
-                onClick={() => handleShiftCarousel(1)}
-                className="hidden md:flex w-11 h-11 rounded-full btn-liquid-nutri items-center justify-center shrink-0"
-                aria-label={t.nextAria}
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+              {useSlidingTrack && (
+                <button
+                  type="button"
+                  onClick={() => handleShiftCarousel(1)}
+                  className="hidden md:flex w-11 h-11 rounded-full btn-liquid-nutri items-center justify-center shrink-0 group active:scale-90 z-20"
+                  aria-label={t.nextAria}
+                >
+                  <ChevronRight className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </button>
+              )}
             </div>
 
-            {/* Mobile Carousel Controls */}
-            {visibleDishes.length > 1 && (
-              <div className="flex md:hidden items-center justify-center gap-3 mt-8">
+            {/* Apple Liquid Glass Carousel Pagination Pills + Mobile Arrows */}
+            {useSlidingTrack && (
+              <div className="flex items-center justify-center gap-3 mt-8">
                 <button
                   type="button"
                   onClick={() => handleShiftCarousel(-1)}
-                  className="w-10 h-10 rounded-full btn-liquid-nutri flex items-center justify-center"
+                  className="flex md:hidden w-10 h-10 rounded-full btn-liquid-nutri items-center justify-center active:scale-90"
                   aria-label={t.prevAria}
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
+
+                <div
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full liquid-glass-subtle"
+                  role="tablist"
+                  aria-label="Carousel slides"
+                >
+                  {filteredDishes.map((dish, idx) => {
+                    const activeIdx =
+                      ((carouselOffset % filteredDishes.length) + filteredDishes.length) %
+                      filteredDishes.length;
+                    const isActive = activeIdx === idx;
+                    return (
+                      <button
+                        key={`dot-${dish.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={dish.title[locale]}
+                        onClick={() => handleJumpToDishOffset(idx)}
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          isActive
+                            ? 'w-7 pill-nutri-active'
+                            : 'w-2 bg-emerald-950/20 dark:bg-emerald-200/25 hover:bg-emerald-700/40 dark:hover:bg-emerald-200/50'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+
                 <button
                   type="button"
                   onClick={() => handleShiftCarousel(1)}
-                  className="w-10 h-10 rounded-full btn-liquid-nutri flex items-center justify-center"
+                  className="flex md:hidden w-10 h-10 rounded-full btn-liquid-nutri items-center justify-center active:scale-90"
                   aria-label={t.nextAria}
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -1309,62 +1618,76 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* ============================================================
              3. FEATURED SPLIT SHOWCASE — VISION AI & OFFLINE ML
              ============================================================ */}
-        <section id="vision-ai" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+        <section id="vision-ai" className="scroll-mt-20 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
           <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left: Golden Pumpkin Soup Bowl + Live Vision AI Bounding Box Toggle */}
+            {/* Left: Overhead Fresh Raw Ingredients Platter + Accurate Live Vision AI Bounding Boxes */}
             <div className="gsap-vision-bowl lg:col-span-6 flex flex-col items-center">
               <div
                 className={`${
                   visionActive ? 'vision-active' : ''
                 } relative w-[290px] h-[290px] sm:w-[390px] sm:h-[390px]`}
               >
-                {/* Circular Bowl */}
+                {/* Circular Matte Ceramic Platter with Real Fresh Ingredients */}
                 <div className="dish-plate-wrap w-full h-full">
                   <img
-                    src="/landing/soup.jpg"
-                    alt="Qovoqli Krem-Sho'rva — Vision AI Demo"
+                    src="/landing/vision-ingredients.jpg"
+                    alt="Yangi masalliqlar — Nutri Vision AI"
                     loading="lazy"
                     width={390}
                     height={390}
+                    style={{ transform: 'scale(1.16)' }}
                   />
                 </div>
 
-                {/* 2x2 SAHI Slicing Grid Overlay */}
+                {/* 2x2 SAHI Slicing Grid Overlay (Crisp Emerald Dashed Lines on Matte White Plate) */}
                 <div
                   className="vision-sahi-grid absolute inset-0 rounded-full overflow-hidden"
                   aria-hidden="true"
                 >
-                  <div className="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-white/60" />
-                  <div className="absolute inset-x-0 top-1/2 h-px border-t border-dashed border-white/60" />
+                  <div className="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-emerald-700/35" />
+                  <div className="absolute inset-x-0 top-1/2 h-px border-t border-dashed border-emerald-700/35" />
                 </div>
 
-                {/* Interactive YOLO11 Bounding Boxes */}
+                {/* Quadrant 1 (Top-Left): Real Red Tomatoes */}
                 <div
-                  className="vision-bbox absolute top-[21%] left-[21%] w-[44%] h-[33%] rounded-2xl border-2 border-[#0C9560]/90 bg-[#0C9560]/12 backdrop-blur-[2px]"
+                  className="vision-bbox absolute top-[18%] left-[15%] w-[32%] h-[31%] rounded-2xl border-2 border-[#0C9560]/90 bg-[#0C9560]/10"
                   aria-hidden={!visionActive}
                 >
                   <span className="absolute -top-6 left-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#064B38]/95 text-white shadow tabular-nums whitespace-nowrap">
-                    {t.bboxPumpkin}
+                    {t.bboxTomato}
                   </span>
                 </div>
 
+                {/* Quadrant 2 (Top-Right): Real Orange Carrots */}
                 <div
-                  className="vision-bbox absolute top-[35%] left-[52%] w-[28%] h-[22%] rounded-xl border-2 border-[#72C94C]/95 bg-[#72C94C]/14 backdrop-blur-[2px]"
-                  style={{ transitionDelay: '80ms' }}
+                  className="vision-bbox absolute top-[14%] left-[51%] w-[34%] h-[35%] rounded-2xl border-2 border-[#72C94C]/95 bg-[#72C94C]/10"
+                  style={{ transitionDelay: '70ms' }}
                   aria-hidden={!visionActive}
                 >
-                  <span className="absolute -top-6 right-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#359436]/95 text-white shadow tabular-nums whitespace-nowrap">
-                    {t.bboxCheese}
+                  <span className="absolute -top-6 right-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#2F8A33]/95 text-white shadow tabular-nums whitespace-nowrap">
+                    {t.bboxCarrot}
                   </span>
                 </div>
 
+                {/* Quadrant 3 (Bottom-Left): Real Farm Eggs */}
                 <div
-                  className="vision-bbox absolute top-[57%] left-[25%] w-[26%] h-[20%] rounded-xl border-2 border-[#35C978]/95 bg-[#35C978]/14 backdrop-blur-[2px]"
-                  style={{ transitionDelay: '140ms' }}
+                  className="vision-bbox absolute top-[52%] left-[18%] w-[26%] h-[23%] rounded-2xl border-2 border-[#35C978]/95 bg-[#35C978]/10"
+                  style={{ transitionDelay: '130ms' }}
                   aria-hidden={!visionActive}
                 >
                   <span className="absolute -bottom-6 left-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0C9560]/95 text-white shadow tabular-nums whitespace-nowrap">
-                    {t.bboxSeeds}
+                    {t.bboxEgg}
+                  </span>
+                </div>
+
+                {/* Quadrant 4 (Bottom-Right): Real Green Cucumber */}
+                <div
+                  className="vision-bbox absolute top-[52%] left-[53%] w-[32%] h-[33%] rounded-2xl border-2 border-[#0C9560]/90 bg-[#0C9560]/10"
+                  style={{ transitionDelay: '190ms' }}
+                  aria-hidden={!visionActive}
+                >
+                  <span className="absolute -bottom-6 right-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#064B38]/95 text-white shadow tabular-nums whitespace-nowrap">
+                    {t.bboxCucumber}
                   </span>
                 </div>
 

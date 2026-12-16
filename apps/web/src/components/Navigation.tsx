@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Search, BookOpen, Heart, User } from 'lucide-react';
+import { Home, Search, BookOpen, Heart, User, LogOut } from 'lucide-react';
 import { Locale } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 import { NutriLogo } from './NutriLogo.js';
@@ -8,9 +8,15 @@ interface NavigationProps {
   activeTab: 'home' | 'search' | 'my-recipes' | 'favorites' | 'profile';
   onSelectTab: (tab: 'home' | 'search' | 'my-recipes' | 'favorites' | 'profile') => void;
   locale: Locale;
+  onLogout?: () => void;
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, locale }) => {
+export const Navigation: React.FC<NavigationProps> = ({
+  activeTab,
+  onSelectTab,
+  locale,
+  onLogout,
+}) => {
   const t = getT(locale);
 
   const navItems = [
@@ -65,16 +71,35 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, onSelectTab, 
           })}
         </nav>
 
-        <div className="p-3.5 rounded-2xl liquid-glass-subtle text-xs space-y-0.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold" style={{ color: 'var(--lg-ink-primary)' }}>
-              Nutri v{__APP_VERSION__}
-            </span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.85)]" />
+        <div
+          className="pt-3 mt-3 border-t space-y-2.5"
+          style={{ borderColor: 'var(--lg-divider)' }}
+        >
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-semibold liquid-glass-subtle hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/30 active:scale-[0.98] transition-all duration-200 group"
+              style={{ color: 'var(--lg-ink-secondary)' }}
+            >
+              <span className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:translate-x-0.5">
+                <LogOut className="w-4 h-4" />
+              </span>
+              <span className="truncate">{t('logoutBtn')}</span>
+            </button>
+          )}
+
+          <div className="px-3.5 py-2.5 rounded-2xl liquid-glass-subtle text-xs space-y-0.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold" style={{ color: 'var(--lg-ink-primary)' }}>
+                Nutri v{__APP_VERSION__}
+              </span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.85)]" />
+            </div>
+            <p className="text-[11px]" style={{ color: 'var(--lg-ink-muted)' }}>
+              Uzbek &amp; International AI
+            </p>
           </div>
-          <p className="text-[11px]" style={{ color: 'var(--lg-ink-muted)' }}>
-            Uzbek &amp; International AI
-          </p>
         </div>
       </aside>
 

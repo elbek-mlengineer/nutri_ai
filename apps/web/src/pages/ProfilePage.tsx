@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import {
   Globe,
   Moon,
@@ -14,6 +16,10 @@ import {
   CheckCircle2,
   Loader2,
   ExternalLink,
+  Sparkles,
+  Pencil,
+  AlertTriangle,
+  User as UserIcon,
 } from 'lucide-react';
 import {
   AuthProvider,
@@ -63,6 +69,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onDeleteAccount,
 }) => {
   const t = getT(locale);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const avatarDrawerRef = useRef<HTMLDivElement | null>(null);
+
   const [historyEnabled, setHistoryEnabled] = useState(
     user?.preferences?.historyEnabled ?? true,
   );
@@ -89,6 +98,75 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       isTelegramOnly: boolean;
     };
   } | null>(null);
+
+  // Sync local history toggle when user preferences refresh
+  useEffect(() => {
+    if (user?.preferences && typeof user.preferences.historyEnabled === 'boolean') {
+      setHistoryEnabled(user.preferences.historyEnabled);
+    }
+  }, [user?.preferences?.historyEnabled]);
+
+  // GSAP Page Entrance Choreography
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.from('.prof-hero-reveal', {
+          y: 18,
+          opacity: 0,
+          duration: 0.52,
+          clearProps: 'transform,opacity',
+        })
+          .from(
+            '.prof-stat-pill',
+            {
+              y: 10,
+              opacity: 0,
+              duration: 0.34,
+              stagger: 0.05,
+              clearProps: 'transform,opacity',
+            },
+            '-=0.3',
+          )
+          .from(
+            '.prof-card-reveal',
+            {
+              y: 16,
+              opacity: 0,
+              duration: 0.42,
+              stagger: 0.06,
+              clearProps: 'transform,opacity',
+            },
+            '-=0.22',
+          );
+      });
+    },
+    { scope: rootRef, dependencies: [Boolean(user)] },
+  );
+
+  // Smooth GSAP reveal for Avatar Studio Picker
+  useGSAP(
+    () => {
+      if (!showAvatarPicker || !avatarDrawerRef.current) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          avatarDrawerRef.current,
+          { y: -10, opacity: 0, scale: 0.98 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.32,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          },
+        );
+      });
+    },
+    { dependencies: [showAvatarPicker] },
+  );
 
   useEffect(() => {
     if (!telegramLinkSession) return;
@@ -204,197 +282,290 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     onUpdatePreferences({ historyEnabled: next });
   };
 
+  const copy = {
+    eyebrow:
+      locale === Locale.UZ
+        ? 'Nutri Shaxsiy Profil'
+        : locale === Locale.RU
+        ? 'Личный профиль Nutri'
+        : 'Nutri Personal Account',
+    statLinked:
+      locale === Locale.UZ ? 'Hisob' : locale === Locale.RU ? 'Аккаунты' : 'Linked',
+    statSessions:
+      locale === Locale.UZ ? 'Sessiya' : locale === Locale.RU ? 'Сессии' : 'Sessions',
+    changeAvatar:
+      locale === Locale.UZ
+        ? "Avatarni o'zgartirish"
+        : locale === Locale.RU
+        ? 'Сменить аватар'
+        : 'Change avatar',
+    hideAvatar:
+      locale === Locale.UZ ? 'Yopish' : locale === Locale.RU ? 'Скрыть' : 'Close',
+    pickAvatarTitle:
+      locale === Locale.UZ
+        ? 'Avatarni tanlang (6 ta)'
+        : locale === Locale.RU
+        ? 'Выберите аватар (6)'
+        : 'Choose an avatar (6)',
+    savingText:
+      locale === Locale.UZ
+        ? 'Saqlanmoqda...'
+        : locale === Locale.RU
+        ? 'Сохранение...'
+        : 'Saving...',
+    connectedAccountsTitle:
+      locale === Locale.UZ
+        ? 'Ulangan hisoblar'
+        : locale === Locale.RU
+        ? 'Связанные аккаунты'
+        : 'Connected accounts',
+    linkedSuffix:
+      locale === Locale.UZ ? 'ta ulangan' : locale === Locale.RU ? 'связано' : 'linked',
+    connectedBadge:
+      locale === Locale.UZ ? 'Ulangan' : locale === Locale.RU ? 'Подключён' : 'Connected',
+    notConnected:
+      locale === Locale.UZ ? 'Ulanmagan' : locale === Locale.RU ? 'Не подключён' : 'Not linked',
+    linkBtn: locale === Locale.UZ ? 'Ulash' : locale === Locale.RU ? 'Связать' : 'Link',
+    unlinkBtn: locale === Locale.UZ ? 'Uzish' : locale === Locale.RU ? 'Отвязать' : 'Unlink',
+    confirmBtn:
+      locale === Locale.UZ ? 'Tasdiqlash' : locale === Locale.RU ? 'Подтвердить' : 'Confirm',
+    cancelShort: locale === Locale.UZ ? 'Bekor' : locale === Locale.RU ? 'Отмена' : 'Cancel',
+  };
+
   const renderThemeSelector = () => (
-    <div className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <div className="flex items-center gap-2">
-        <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400" />
-        <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 py-3">
+      <div className="flex items-center gap-2.5">
+        <span
+          className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+          style={{
+            background: 'var(--lg-badge-soft-bg)',
+            color: 'var(--lg-badge-soft-ink)',
+          }}
+        >
+          <Moon className="w-4 h-4" />
+        </span>
+        <span className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--lg-ink-primary)' }}>
           {t('themeSetting')}
         </span>
       </div>
 
-      <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => onChangeTheme(Theme.LIGHT)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition ${
-            theme === Theme.LIGHT
-              ? 'bg-white dark:bg-stone-700 text-sage-700 dark:text-sage-400 font-bold shadow-xs'
-              : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-          }`}
-        >
-          <Sun className="w-3.5 h-3.5" />
-          <span>{t('themeLight')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeTheme(Theme.DARK)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition ${
-            theme === Theme.DARK
-              ? 'bg-white dark:bg-stone-700 text-sage-700 dark:text-sage-400 font-bold shadow-xs'
-              : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-          }`}
-        >
-          <Moon className="w-3.5 h-3.5" />
-          <span>{t('themeDark')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeTheme(Theme.SYSTEM)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition ${
-            theme === Theme.SYSTEM
-              ? 'bg-white dark:bg-stone-700 text-sage-700 dark:text-sage-400 font-bold shadow-xs'
-              : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-          }`}
-        >
-          <Monitor className="w-3.5 h-3.5" />
-          <span>{t('themeSystem')}</span>
-        </button>
+      <div className="inline-flex items-center gap-1 p-1 rounded-full liquid-glass-subtle text-xs font-semibold">
+        {(
+          [
+            { key: Theme.LIGHT, label: t('themeLight'), icon: Sun },
+            { key: Theme.DARK, label: t('themeDark'), icon: Moon },
+            { key: Theme.SYSTEM, label: t('themeSystem'), icon: Monitor },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = theme === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => onChangeTheme(item.key)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition active:scale-95 ${
+                active ? 'pill-nutri-active font-bold' : 'hover:opacity-80'
+              }`}
+              style={!active ? { color: 'var(--lg-ink-secondary)' } : undefined}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 
+  // Guest View
   if (!user) {
     return (
-      <div className="max-w-md mx-auto py-12 space-y-6">
-        <div className="text-center space-y-6">
-          <div className="w-16 h-16 rounded-full bg-sage-100 dark:bg-sage-950/60 text-sage-700 dark:text-sage-300 flex items-center justify-center text-3xl mx-auto shadow-sm border border-sage-200 dark:border-sage-800">
-            👤
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-stone-900 dark:text-white">
-              {t('loginPrompt')}
-            </h2>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-xs mx-auto">
-              {t('profileGuestDesc')}
-            </p>
-          </div>
-
-          <button
-            onClick={onOpenAuth}
-            className="w-full py-3 px-4 rounded-xl bg-sage-700 hover:bg-sage-800 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
-          >
-            <span>{t('profileLoginSignupBtn')}</span>
-          </button>
+      <div ref={rootRef} className="relative -mt-1 md:-mt-3 pb-24">
+        <div className="search-ambient-bg" aria-hidden="true">
+          <div className="search-ambient-orb search-orb-1" />
+          <div className="search-ambient-orb search-orb-2" />
+          <div className="search-ambient-orb search-orb-3" />
         </div>
 
-        {/* Allow theme & language configuration even before sign-in */}
-        <div className="bg-white dark:bg-stone-900 rounded-3xl p-5 border border-stone-200 dark:border-stone-800 shadow-sm space-y-2">
-          {renderThemeSelector()}
+        <div className="relative z-10 max-w-md mx-auto py-8 space-y-5">
+          <div className="prof-hero-reveal liquid-glass-strong rounded-[30px] p-7 text-center space-y-5">
+            <div
+              className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-white shadow-[0_14px_30px_-8px_rgba(12,149,96,0.45)]"
+              style={{
+                background: 'linear-gradient(135deg, #064B38 0%, #0C9560 58%, #64BF4F 100%)',
+              }}
+            >
+              <UserIcon className="w-7 h-7" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h2
+                className="text-xl font-bold tracking-tight"
+                style={{ color: 'var(--lg-ink-primary)' }}
+              >
+                {t('loginPrompt')}
+              </h2>
+              <p
+                className="text-xs leading-relaxed max-w-xs mx-auto"
+                style={{ color: 'var(--lg-ink-secondary)' }}
+              >
+                {t('profileGuestDesc')}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="w-full btn-liquid-nutri rounded-2xl py-3 px-4 text-sm font-bold flex items-center justify-center gap-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{t('profileLoginSignupBtn')}</span>
+            </button>
+          </div>
+
+          <div className="prof-card-reveal liquid-glass rounded-[26px] p-5">
+            {renderThemeSelector()}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 pb-24">
-      <div>
-        <h1 className="text-xl md:text-2xl font-bold text-stone-900 dark:text-white">
-          {t('profileTitle')}
-        </h1>
-        <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-          {t('profileSubtitle')}
-        </p>
+    <div ref={rootRef} className="relative -mt-1 md:-mt-3 pb-24">
+      {/* SOFT BOTANICAL MESH BACKDROP */}
+      <div className="search-ambient-bg" aria-hidden="true">
+        <div className="search-ambient-orb search-orb-1" />
+        <div className="search-ambient-orb search-orb-2" />
+        <div className="search-ambient-orb search-orb-3" />
       </div>
 
-      {/* 1. Personal Information & Avatar Picker */}
-      <div className="bg-white dark:bg-stone-900 rounded-3xl p-6 border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => {
-                setShowAvatarPicker((prev) => !prev);
-                setAvatarError(null);
-              }}
-              className="relative group rounded-2xl focus:outline-none focus:ring-2 focus:ring-sage-600"
-              title={
-                locale === Locale.UZ
-                  ? "Avatarni o'zgartirish"
-                  : locale === Locale.RU
-                  ? 'Сменить аватар'
-                  : 'Change avatar'
-              }
-            >
-              <UserAvatar user={user} size="lg" />
-              <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-sage-700 text-white text-[9px] font-bold shadow-sm group-hover:bg-sage-800 transition">
-                ✎
-              </span>
-            </button>
-            <div>
-              <h2 className="font-bold text-base text-stone-900 dark:text-white">
-                {user.displayName}
-              </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                {user.phoneNumber || user.email || t('profileConnectedViaSocial')}
-              </p>
-              {user.phoneNumber && user.email && (
-                <p className="text-[11px] text-stone-400 dark:text-stone-500">{user.email}</p>
-              )}
+      <div className="relative z-10 max-w-5xl mx-auto space-y-5">
+        {/* ============================================================
+             1. EDITORIAL NUTRI GRADIENT PROFILE HERO CARD
+             ============================================================ */}
+        <section className="prof-hero-reveal profile-hero rounded-[28px] px-6 py-7 sm:px-9 sm:py-8 text-white">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            {/* Left: Glowing Avatar + User Identity */}
+            <div className="flex items-center gap-4 sm:gap-5 min-w-0">
               <button
                 type="button"
                 onClick={() => {
                   setShowAvatarPicker((prev) => !prev);
                   setAvatarError(null);
                 }}
-                className="mt-1 text-[11px] font-semibold text-sage-700 dark:text-sage-400 hover:underline"
+                className="relative group shrink-0 rounded-full p-1 bg-gradient-to-tr from-[#C5F36A] via-[#35C978] to-white/60 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.45)] hover:scale-[1.03] active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-[#C5F36A]"
+                title={copy.changeAvatar}
               >
-                {showAvatarPicker
-                  ? locale === Locale.UZ
-                    ? 'Yopish'
-                    : locale === Locale.RU
-                    ? 'Скрыть'
-                    : 'Hide'
-                  : locale === Locale.UZ
-                  ? "Avatarni o'zgartirish"
-                  : locale === Locale.RU
-                  ? 'Сменить аватар'
-                  : 'Change avatar'}
+                <div className="rounded-full overflow-hidden bg-white dark:bg-[#0B1712] p-0.5">
+                  <UserAvatar user={user} size="lg" />
+                </div>
+                <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-white text-[#064B38] flex items-center justify-center shadow-md group-hover:scale-110 transition">
+                  <Pencil className="w-3.5 h-3.5" />
+                </span>
+              </button>
+
+              <div className="min-w-0 space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-[#C5F36A]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{copy.eyebrow}</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] leading-tight text-white truncate">
+                  {user.displayName}
+                </h1>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#E5F7EC]/90">
+                  <span>
+                    {user.phoneNumber || user.email || t('profileConnectedViaSocial')}
+                  </span>
+                  {user.phoneNumber && user.email && (
+                    <>
+                      <span className="opacity-50">•</span>
+                      <span className="opacity-80">{user.email}</span>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAvatarPicker((prev) => !prev);
+                    setAvatarError(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 mt-1 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-[11px] font-semibold text-white transition"
+                >
+                  <Pencil className="w-3 h-3" />
+                  <span>{showAvatarPicker ? copy.hideAvatar : copy.changeAvatar}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Compact KPI Pills + Frosted Logout CTA */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+              <div className="prof-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[76px]">
+                <div className="text-lg font-bold tabular-nums leading-none text-[#C5F36A]">
+                  {identities.length}
+                </div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
+                  {copy.statLinked}
+                </div>
+              </div>
+
+              <div className="prof-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[76px]">
+                <div className="text-lg font-bold tabular-nums leading-none text-white">
+                  {activeSessions.length}
+                </div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
+                  {copy.statSessions}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onLogout}
+                className="md:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-bold hover:-translate-y-0.5 active:scale-95 transition"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>{t('logoutBtn')}</span>
               </button>
             </div>
           </div>
+        </section>
 
-          <button
-            onClick={onLogout}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-semibold text-stone-600 dark:text-stone-300 transition shrink-0"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>{t('logoutBtn')}</span>
-          </button>
-        </div>
-
+        {/* ============================================================
+             1.5 EXPANDABLE APPLE LIQUID GLASS AVATAR STUDIO PICKER
+             ============================================================ */}
         {showAvatarPicker && (
-          <div className="pt-4 border-t border-stone-100 dark:border-stone-800 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-stone-700 dark:text-stone-300">
-                {locale === Locale.UZ
-                  ? 'Avatarni tanlang (6 ta)'
-                  : locale === Locale.RU
-                  ? 'Выберите аватар (6)'
-                  : 'Choose an avatar (6)'}
+          <div
+            ref={avatarDrawerRef}
+            className="liquid-glass-strong rounded-[26px] p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="text-xs sm:text-sm font-bold"
+                style={{ color: 'var(--lg-ink-primary)' }}
+              >
+                {copy.pickAvatarTitle}
               </span>
               {savingAvatarUrl && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-sage-700 dark:text-sage-400">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>
-                    {locale === Locale.UZ
-                      ? 'Saqlanmoqda...'
-                      : locale === Locale.RU
-                      ? 'Сохранение...'
-                      : 'Saving...'}
-                  </span>
+                <span
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                  style={{ color: 'var(--color-secondary)' }}
+                >
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>{copy.savingText}</span>
                 </span>
               )}
             </div>
 
             {avatarError && (
-              <p className="text-xs text-red-600 dark:text-red-400">{avatarError}</p>
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">{avatarError}</p>
             )}
 
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
               {PRESET_AVATARS.map((preset) => {
                 const currentAvatar =
-                  user.avatarUrl || getDefaultPresetAvatar(user.email || user.id || user.displayName);
+                  user.avatarUrl ||
+                  getDefaultPresetAvatar(user.email || user.id || user.displayName);
                 const isSelected = currentAvatar === preset.url;
                 const label =
                   locale === Locale.UZ
@@ -421,22 +592,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         setSavingAvatarUrl(null);
                       }
                     }}
-                    className={`relative flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition ${
-                      isSelected
-                        ? 'border-sage-600 bg-sage-50/70 dark:bg-sage-950/40 ring-2 ring-sage-600/30'
-                        : 'border-stone-200 dark:border-stone-700 hover:border-sage-400 dark:hover:border-sage-600 bg-stone-50/60 dark:bg-stone-800/40'
-                    } disabled:opacity-60`}
+                    className={`ing-card liquid-glass ${
+                      isSelected ? 'is-selected' : ''
+                    } rounded-2xl p-3 flex flex-col items-center gap-2 disabled:opacity-60`}
                   >
-                    <img
-                      src={preset.url}
-                      alt={label}
-                      className="w-12 h-12 rounded-xl object-cover bg-white dark:bg-stone-800"
-                    />
-                    <span className="text-[10px] font-semibold text-stone-700 dark:text-stone-300 truncate max-w-full">
+                    <div className="w-14 h-14 rounded-full bg-white p-1 shadow-sm overflow-hidden">
+                      <img
+                        src={preset.url}
+                        alt={label}
+                        className="w-full h-full rounded-full object-cover"
+                      />
+                    </div>
+                    <span
+                      className="text-[11px] font-semibold truncate max-w-full"
+                      style={{
+                        color: isSelected ? 'var(--color-primary)' : 'var(--lg-ink-primary)',
+                      }}
+                    >
                       {label}
                     </span>
                     {isSelected && (
-                      <CheckCircle2 className="w-4 h-4 text-sage-600 dark:text-sage-400 absolute top-1.5 right-1.5 bg-white dark:bg-stone-900 rounded-full" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute top-2 right-2" />
                     )}
                   </button>
                 );
@@ -444,407 +620,564 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
           </div>
         )}
-      </div>
 
-      {/* 2. Preferences (Language & Theme) */}
-      <div className="bg-white dark:bg-stone-900 rounded-3xl p-6 border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
-        <h3 className="font-bold text-xs uppercase tracking-wider text-stone-400">
-          {t('profilePrefsHeading')}
-        </h3>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-stone-100 dark:border-stone-800">
-          <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-stone-500 dark:text-stone-400" />
-            <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">
-              {t('languageSetting')}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl text-xs font-semibold">
-            <button
-              onClick={() => onChangeLocale(Locale.UZ)}
-              className={`px-3 py-1 rounded-lg transition ${
-                locale === Locale.UZ ? 'bg-white dark:bg-stone-700 text-sage-700 dark:text-sage-400 font-bold shadow-xs' : 'text-stone-500 dark:text-stone-400'
-              }`}
-            >
-              O'zbek
-            </button>
-            <button
-              onClick={() => onChangeLocale(Locale.RU)}
-              className={`px-3 py-1 rounded-lg transition ${
-                locale === Locale.RU ? 'bg-white dark:bg-stone-700 text-sage-700 dark:text-sage-400 font-bold shadow-xs' : 'text-stone-500 dark:text-stone-400'
-              }`}
-            >
-              Русский
-            </button>
-            <button
-              onClick={() => onChangeLocale(Locale.EN)}
-              className={`px-3 py-1 rounded-lg transition ${
-                locale === Locale.EN ? 'bg-white dark:bg-stone-700 text-sage-700 dark:text-sage-400 font-bold shadow-xs' : 'text-stone-500 dark:text-stone-400'
-              }`}
-            >
-              English
-            </button>
-          </div>
-        </div>
-
-        <div className="border-b border-stone-100 dark:border-stone-800 pb-2">
-          {renderThemeSelector()}
-        </div>
-
-        <div className="flex items-center justify-between py-2">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-stone-500 dark:text-stone-400" />
-            <div>
-              <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">
-                {t('historySetting')}
-              </span>
-              <span className="text-[11px] text-stone-400">
-                {t('profileHistoryDesc')}
-              </span>
-            </div>
-          </div>
-
-          <button
-            onClick={toggleHistory}
-            className={`w-11 h-6 flex items-center rounded-full p-1 transition duration-200 ${
-              historyEnabled ? 'bg-sage-600 justify-end' : 'bg-stone-300 dark:bg-stone-700 justify-start'
-            }`}
-          >
-            <div className="w-4 h-4 rounded-full bg-white shadow-md transform" />
-          </button>
-        </div>
-      </div>
-
-      {/* 2.5 Connected Accounts */}
-      <div className="bg-white dark:bg-stone-900 rounded-3xl p-6 border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-xs uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
-            <Link2 className="w-3.5 h-3.5 text-sage-600 dark:text-sage-400" />
-            <span>Ulangan hisoblar</span>
-          </h3>
-          <span className="text-[11px] text-stone-400">
-            {identities.length} ta ulangan
-          </span>
-        </div>
-
-        {identityError && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-400 font-medium">
-            {identityError}
-          </div>
-        )}
-
-        {telegramConflict && (
-          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 space-y-3">
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                Bu Telegram hisobi ({telegramConflict.telegramLabel}) allaqachon boshqa profilga ulangan
-              </p>
-              <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
-                Oldingi ulangan hisobni o&apos;chirish uchun{' '}
-                <strong>
-                  {telegramConflict.botUsername
-                    ? `@${telegramConflict.botUsername}`
-                    : 'Telegram bot'}
-                </strong>{' '}
-                ga <code className="px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900/60 font-mono font-bold">/delete_account</code> buyrug&apos;ini yuboring, tasdiqlang va keyin bu yerdan qaytadan <strong>«Ulash»</strong> tugmasini bosing.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {telegramConflict.botUrl && (
-                <a
-                  href={telegramConflict.botUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs transition shadow-sm"
-                >
-                  <span>
-                    Telegram botni ochish (@{telegramConflict.botUsername})
-                  </span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => setTelegramConflict(null)}
-                className="px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 font-semibold text-xs hover:bg-stone-50 dark:hover:bg-stone-800 transition"
-              >
-                {t('close')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-2.5">
-          {(
-            [
-              {
-                provider: AuthProvider.LOCAL,
-                label: 'Email va Parol',
-                badge: '✉️',
-                canLinkManually: false,
-                placeholder: '',
-              },
-              {
-                provider: AuthProvider.GOOGLE,
-                label: 'Google',
-                badge: 'G',
-                canLinkManually: true,
-                placeholder: 'Google email (masalan: user@gmail.com)',
-              },
-              {
-                provider: AuthProvider.TELEGRAM,
-                label: 'Telegram',
-                badge: '✈️',
-                canLinkManually: true,
-                placeholder: 'Telegram username yoki ID (masalan: @username)',
-              },
-            ] as const
-          ).map((item) => {
-            const linked = findIdentity(item.provider);
-            const canUnlink = Boolean(linked && identities.length > 1);
-            const isBusy = identityBusy === item.provider;
-
-            return (
+        {/* ============================================================
+             2. 2-COLUMN APPLE LIQUID GLASS BENTO GRID
+             ============================================================ */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT COLUMN (6 cols): Preferences + Active Sessions */}
+          <div className="lg:col-span-6 space-y-5">
+            {/* 2A. Preferences Card */}
+            <section className="prof-card-reveal liquid-glass-strong rounded-[26px] overflow-hidden">
               <div
-                key={item.provider}
-                className="p-3.5 bg-stone-50 dark:bg-stone-800/50 rounded-2xl border border-stone-100 dark:border-stone-800 space-y-2.5"
-              >
-                <div className="flex items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center font-bold text-sm shrink-0">
-                      {item.badge}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-stone-900 dark:text-white">
-                          {item.label}
-                        </span>
-                        {linked && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Ulangan
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-stone-400 truncate">
-                        {linked
-                          ? linked.providerEmail || linked.providerUserId
-                          : 'Ulanmagan'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {linked ? (
-                    <button
-                      type="button"
-                      disabled={!canUnlink || isBusy}
-                      onClick={() => handleUnlink(item.provider)}
-                      title={
-                        !canUnlink
-                          ? "Yagona kirish usulini uzib bo'lmaydi"
-                          : "Ulanishni uzish"
-                      }
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40 text-stone-600 dark:text-stone-300 font-semibold text-[11px] transition shrink-0"
-                    >
-                      {isBusy ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Unlink className="w-3 h-3" />
-                      )}
-                      <span>Uzish</span>
-                    </button>
-                  ) : item.canLinkManually ? (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => {
-                        if (item.provider === AuthProvider.TELEGRAM) {
-                          if (telegramLinkSession) {
-                            setTelegramLinkSession(null);
-                          } else {
-                            void handleStartTelegramBotLink();
-                          }
-                          return;
-                        }
-                        setIdentityError(null);
-                        setLinkingProvider(
-                          linkingProvider === item.provider ? null : item.provider,
-                        );
-                        setLinkInput('');
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 disabled:opacity-50 text-white font-bold text-[11px] transition shrink-0"
-                    >
-                      {isBusy ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Link2 className="w-3 h-3" />
-                      )}
-                      <span>Ulash</span>
-                    </button>
-                  ) : null}
-                </div>
-
-                {item.provider === AuthProvider.TELEGRAM && !linked && telegramLinkSession && (
-                  <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2.5">
-                    <p className="text-[11px] text-stone-700 dark:text-stone-300 font-medium">
-                      {t('authTelegramBotDesc')}
-                    </p>
-                    <a
-                      href={telegramLinkSession.botUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm"
-                    >
-                      <span>
-                        {t('authTelegramOpenBotBtn')} (@{telegramLinkSession.botUsername})
-                      </span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                    <div className="flex items-center justify-between pt-0.5">
-                      <span className="text-[11px] text-sky-700 dark:text-sky-300 font-medium flex items-center gap-1.5">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        {t('authTelegramWaiting')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTelegramLinkSession(null)}
-                        className="text-[11px] font-semibold text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
-                      >
-                        {t('cancel')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {item.provider !== AuthProvider.TELEGRAM && linkingProvider === item.provider && !linked && (
-                  <form
-                    onSubmit={(e) => handleLinkSubmit(e, item.provider)}
-                    className="flex flex-col sm:flex-row gap-2 pt-1"
-                  >
-                    <input
-                      type="text"
-                      required
-                      value={linkInput}
-                      onChange={(e) => setLinkInput(e.target.value)}
-                      placeholder={item.placeholder}
-                      className="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sage-600"
-                    />
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="submit"
-                        disabled={isBusy}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-sage-700 hover:bg-sage-800 disabled:opacity-50 text-white font-bold text-xs"
-                      >
-                        {isBusy && <Loader2 className="w-3 h-3 animate-spin" />}
-                        <span>Tasdiqlash</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLinkingProvider(null)}
-                        className="px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700 text-xs font-semibold text-stone-600 dark:text-stone-300"
-                      >
-                        Bekor
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. Security & Active Sessions */}
-      <div className="bg-white dark:bg-stone-900 rounded-3xl p-6 border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-xs uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-sage-600 dark:text-sage-400" />
-            <span>{t('activeSessions')}</span>
-          </h3>
-
-          {activeSessions.length > 1 && (
-            <button
-              onClick={onRevokeAllSessions}
-              className="text-xs text-culinary-terracotta hover:underline font-semibold"
-            >
-              {t('revokeAllSessions')}
-            </button>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          {activeSessions.map((s) => (
-            <div
-              key={s.id}
-              className="p-3 bg-stone-50 dark:bg-stone-800/50 rounded-xl flex items-center justify-between text-xs"
-            >
-              <div className="flex items-center gap-3">
-                <Smartphone className="w-4 h-4 text-stone-400" />
-                <div>
-                  <span className="font-semibold text-stone-800 dark:text-stone-200">
-                    {s.deviceInfo || t('profileWebBrowser')}
-                  </span>
-                  <span className="text-stone-400 ml-2">({s.ipAddress})</span>
-                  {s.isCurrent && (
-                    <span className="ml-2 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
-                      {t('profileCurrentSession')}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {!s.isCurrent && (
-                <button
-                  onClick={() => onRevokeSession(s.id)}
-                  className="text-stone-400 hover:text-culinary-terracotta font-medium"
+                className="h-1 w-full"
+                style={{
+                  background: 'linear-gradient(90deg, #064B38 0%, #0C9560 55%, #72C94C 100%)',
+                }}
+              />
+              <div className="p-5 sm:p-6 space-y-2">
+                <h3
+                  className="font-bold text-xs uppercase tracking-wider mb-1"
+                  style={{ color: 'var(--color-secondary)' }}
                 >
-                  {t('revokeSession')}
+                  {t('profilePrefsHeading')}
+                </h3>
+
+                {/* Language Selector */}
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2.5 py-3 border-b"
+                  style={{ borderColor: 'var(--lg-divider)' }}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        background: 'var(--lg-badge-soft-bg)',
+                        color: 'var(--lg-badge-soft-ink)',
+                      }}
+                    >
+                      <Globe className="w-4 h-4" />
+                    </span>
+                    <span
+                      className="text-xs sm:text-sm font-semibold"
+                      style={{ color: 'var(--lg-ink-primary)' }}
+                    >
+                      {t('languageSetting')}
+                    </span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1 p-1 rounded-full liquid-glass-subtle text-xs font-semibold">
+                    {(
+                      [
+                        { code: Locale.UZ, label: "O'zbek" },
+                        { code: Locale.RU, label: 'Русский' },
+                        { code: Locale.EN, label: 'English' },
+                      ] as const
+                    ).map((item) => {
+                      const active = locale === item.code;
+                      return (
+                        <button
+                          key={item.code}
+                          type="button"
+                          onClick={() => onChangeLocale(item.code)}
+                          className={`px-3 py-1.5 rounded-full transition active:scale-95 ${
+                            active ? 'pill-nutri-active font-bold' : 'hover:opacity-80'
+                          }`}
+                          style={!active ? { color: 'var(--lg-ink-secondary)' } : undefined}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Theme Selector */}
+                <div
+                  className="border-b"
+                  style={{ borderColor: 'var(--lg-divider)' }}
+                >
+                  {renderThemeSelector()}
+                </div>
+
+                {/* Search History Toggle */}
+                <div className="flex items-center justify-between gap-3 pt-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        background: 'var(--lg-badge-soft-bg)',
+                        color: 'var(--lg-badge-soft-ink)',
+                      }}
+                    >
+                      <Clock className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <span
+                        className="text-xs sm:text-sm font-semibold block"
+                        style={{ color: 'var(--lg-ink-primary)' }}
+                      >
+                        {t('historySetting')}
+                      </span>
+                      <span
+                        className="text-[11px] block leading-snug"
+                        style={{ color: 'var(--lg-ink-muted)' }}
+                      >
+                        {t('profileHistoryDesc')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={historyEnabled}
+                    onClick={toggleHistory}
+                    className={`w-12 h-7 flex items-center rounded-full p-1 transition-all duration-200 shrink-0 ${
+                      historyEnabled
+                        ? 'justify-end shadow-[0_4px_12px_-3px_rgba(12,149,96,0.55)]'
+                        : 'bg-stone-300 dark:bg-stone-700 justify-start'
+                    }`}
+                    style={
+                      historyEnabled
+                        ? {
+                            background:
+                              'linear-gradient(120deg, #064B38 0%, #0C9560 55%, #35C978 100%)',
+                          }
+                        : undefined
+                    }
+                  >
+                    <div className="w-5 h-5 rounded-full bg-white shadow-md" />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 2B. Security & Active Sessions Card */}
+            <section className="prof-card-reveal liquid-glass rounded-[26px] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3
+                  className="font-bold text-xs uppercase tracking-wider flex items-center gap-2"
+                  style={{ color: 'var(--color-secondary)' }}
+                >
+                  <Shield className="w-4 h-4" />
+                  <span>{t('activeSessions')}</span>
+                </h3>
+
+                {activeSessions.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={onRevokeAllSessions}
+                    className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-semibold"
+                  >
+                    {t('revokeAllSessions')}
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                {activeSessions.map((s) => (
+                  <div
+                    key={s.id}
+                    className="p-3.5 liquid-glass-subtle rounded-2xl flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                        style={{
+                          background: 'var(--lg-badge-soft-bg)',
+                          color: 'var(--lg-badge-soft-ink)',
+                        }}
+                      >
+                        <Smartphone className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className="font-semibold truncate"
+                            style={{ color: 'var(--lg-ink-primary)' }}
+                          >
+                            {s.deviceInfo || t('profileWebBrowser')}
+                          </span>
+                          {s.isCurrent && (
+                            <span
+                              className="px-2 py-0.5 rounded-full font-bold text-[10px]"
+                              style={{
+                                background: 'var(--lg-badge-soft-bg)',
+                                color: 'var(--lg-badge-soft-ink)',
+                              }}
+                            >
+                              {t('profileCurrentSession')}
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className="text-[11px] tabular-nums mt-0.5"
+                          style={{ color: 'var(--lg-ink-muted)' }}
+                        >
+                          {s.ipAddress}
+                        </p>
+                      </div>
+                    </div>
+
+                    {!s.isCurrent && (
+                      <button
+                        type="button"
+                        onClick={() => onRevokeSession(s.id)}
+                        className="px-3 py-1.5 rounded-full hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold text-[11px] transition shrink-0"
+                      >
+                        {t('revokeSession')}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* RIGHT COLUMN (6 cols): Connected Accounts + Danger Zone */}
+          <div className="lg:col-span-6 space-y-5">
+            {/* 2C. Connected Accounts Card */}
+            <section className="prof-card-reveal liquid-glass rounded-[26px] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3
+                  className="font-bold text-xs uppercase tracking-wider flex items-center gap-2"
+                  style={{ color: 'var(--color-secondary)' }}
+                >
+                  <Link2 className="w-4 h-4" />
+                  <span>{copy.connectedAccountsTitle}</span>
+                </h3>
+                <span
+                  className="text-[11px] font-bold px-2.5 py-0.5 rounded-full tabular-nums"
+                  style={{
+                    background: 'var(--lg-badge-soft-bg)',
+                    color: 'var(--lg-badge-soft-ink)',
+                  }}
+                >
+                  {identities.length} {copy.linkedSuffix}
+                </span>
+              </div>
+
+              {identityError && (
+                <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/25 text-xs text-red-700 dark:text-red-300 font-medium">
+                  {identityError}
+                </div>
+              )}
+
+              {telegramConflict && (
+                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                      Bu Telegram hisobi ({telegramConflict.telegramLabel}) allaqachon boshqa profilga ulangan
+                    </p>
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                      Oldingi ulangan hisobni o&apos;chirish uchun{' '}
+                      <strong>
+                        {telegramConflict.botUsername
+                          ? `@${telegramConflict.botUsername}`
+                          : 'Telegram bot'}
+                      </strong>{' '}
+                      ga{' '}
+                      <code className="px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900/60 font-mono font-bold">
+                        /delete_account
+                      </code>{' '}
+                      buyrug&apos;ini yuboring, tasdiqlang va keyin bu yerdan qaytadan{' '}
+                      <strong>«Ulash»</strong> tugmasini bosing.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {telegramConflict.botUrl && (
+                      <a
+                        href={telegramConflict.botUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs transition shadow-sm"
+                      >
+                        <span>
+                          Telegram botni ochish (@{telegramConflict.botUsername})
+                        </span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setTelegramConflict(null)}
+                      className="btn-liquid-frosted rounded-xl px-3.5 py-2 text-xs font-semibold"
+                    >
+                      {t('close')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2.5">
+                {(
+                  [
+                    {
+                      provider: AuthProvider.LOCAL,
+                      label: 'Email va Parol',
+                      badge: '✉️',
+                      canLinkManually: false,
+                      placeholder: '',
+                    },
+                    {
+                      provider: AuthProvider.GOOGLE,
+                      label: 'Google',
+                      badge: 'G',
+                      canLinkManually: true,
+                      placeholder: 'Google email (masalan: user@gmail.com)',
+                    },
+                    {
+                      provider: AuthProvider.TELEGRAM,
+                      label: 'Telegram',
+                      badge: '✈️',
+                      canLinkManually: true,
+                      placeholder: 'Telegram username yoki ID (masalan: @username)',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const linked = findIdentity(item.provider);
+                  const canUnlink = Boolean(linked && identities.length > 1);
+                  const isBusy = identityBusy === item.provider;
+
+                  return (
+                    <div
+                      key={item.provider}
+                      className="p-3.5 liquid-glass-subtle rounded-2xl space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 shadow-sm"
+                            style={
+                              linked
+                                ? {
+                                    background:
+                                      'linear-gradient(135deg, #064B38 0%, #0C9560 65%, #35C978 100%)',
+                                    color: '#ffffff',
+                                  }
+                                : {
+                                    background: 'var(--lg-badge-soft-bg)',
+                                    color: 'var(--lg-badge-soft-ink)',
+                                  }
+                            }
+                          >
+                            {item.badge}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className="font-bold text-sm"
+                                style={{ color: 'var(--lg-ink-primary)' }}
+                              >
+                                {item.label}
+                              </span>
+                              {linked && (
+                                <span
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                  style={{
+                                    background: 'var(--lg-badge-soft-bg)',
+                                    color: 'var(--lg-badge-soft-ink)',
+                                  }}
+                                >
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  {copy.connectedBadge}
+                                </span>
+                              )}
+                            </div>
+                            <p
+                              className="text-[11px] truncate mt-0.5"
+                              style={{ color: 'var(--lg-ink-muted)' }}
+                            >
+                              {linked
+                                ? linked.providerEmail || linked.providerUserId
+                                : copy.notConnected}
+                            </p>
+                          </div>
+                        </div>
+
+                        {linked ? (
+                          <button
+                            type="button"
+                            disabled={!canUnlink || isBusy}
+                            onClick={() => handleUnlink(item.provider)}
+                            title={
+                              !canUnlink
+                                ? "Yagona kirish usulini uzib bo'lmaydi"
+                                : 'Ulanishni uzish'
+                            }
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full liquid-glass-subtle hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-40 font-semibold text-[11px] transition shrink-0"
+                            style={{ color: 'var(--lg-ink-secondary)' }}
+                          >
+                            {isBusy ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Unlink className="w-3 h-3" />
+                            )}
+                            <span>{copy.unlinkBtn}</span>
+                          </button>
+                        ) : item.canLinkManually ? (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              if (item.provider === AuthProvider.TELEGRAM) {
+                                if (telegramLinkSession) {
+                                  setTelegramLinkSession(null);
+                                } else {
+                                  void handleStartTelegramBotLink();
+                                }
+                                return;
+                              }
+                              setIdentityError(null);
+                              setLinkingProvider(
+                                linkingProvider === item.provider ? null : item.provider,
+                              );
+                              setLinkInput('');
+                            }}
+                            className="btn-liquid-nutri disabled:opacity-50 rounded-full px-3.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Link2 className="w-3 h-3" />
+                            )}
+                            <span>{copy.linkBtn}</span>
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {item.provider === AuthProvider.TELEGRAM && !linked && telegramLinkSession && (
+                        <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/25 space-y-2.5">
+                          <p
+                            className="text-[11px] font-medium"
+                            style={{ color: 'var(--lg-ink-secondary)' }}
+                          >
+                            {t('authTelegramBotDesc')}
+                          </p>
+                          <a
+                            href={telegramLinkSession.botUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#0C9560] to-[#35C978] hover:brightness-105 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm"
+                          >
+                            <span>
+                              {t('authTelegramOpenBotBtn')} (@{telegramLinkSession.botUsername})
+                            </span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                          <div className="flex items-center justify-between pt-0.5">
+                            <span
+                              className="text-[11px] font-medium flex items-center gap-1.5"
+                              style={{ color: 'var(--color-secondary)' }}
+                            >
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              {t('authTelegramWaiting')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setTelegramLinkSession(null)}
+                              className="text-[11px] font-semibold hover:underline"
+                              style={{ color: 'var(--lg-ink-muted)' }}
+                            >
+                              {t('cancel')}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {item.provider !== AuthProvider.TELEGRAM &&
+                        linkingProvider === item.provider &&
+                        !linked && (
+                          <form
+                            onSubmit={(e) => handleLinkSubmit(e, item.provider)}
+                            className="flex flex-col sm:flex-row gap-2 pt-1"
+                          >
+                            <input
+                              type="text"
+                              required
+                              value={linkInput}
+                              onChange={(e) => setLinkInput(e.target.value)}
+                              placeholder={item.placeholder}
+                              className="flex-1 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-[#0f231b]/90 border border-emerald-950/15 dark:border-emerald-300/20 text-xs outline-none focus:ring-2 focus:ring-emerald-500/40"
+                              style={{ color: 'var(--lg-ink-primary)' }}
+                            />
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="submit"
+                                disabled={isBusy}
+                                className="btn-liquid-nutri disabled:opacity-50 rounded-xl px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1"
+                              >
+                                {isBusy && <Loader2 className="w-3 h-3 animate-spin" />}
+                                <span>{copy.confirmBtn}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setLinkingProvider(null)}
+                                className="btn-liquid-frosted rounded-xl px-3 py-2 text-xs font-semibold"
+                              >
+                                {copy.cancelShort}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 2D. Danger Zone Card */}
+            <section className="prof-card-reveal rounded-[26px] p-5 sm:p-6 border border-rose-500/25 bg-gradient-to-br from-rose-500/10 via-white/70 to-amber-500/5 dark:from-rose-950/35 dark:via-[#121D19]/80 dark:to-rose-950/20 backdrop-blur-xl space-y-3 shadow-sm">
+              <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <h3 className="font-bold text-xs uppercase tracking-wider">
+                  {t('profileDangerZone')}
+                </h3>
+              </div>
+
+              <p
+                className="text-xs leading-relaxed"
+                style={{ color: 'var(--lg-ink-secondary)' }}
+              >
+                {t('profileDangerDesc')}
+              </p>
+
+              {showDeleteConfirm ? (
+                <div className="p-4 liquid-glass-strong rounded-2xl border-rose-500/35 space-y-3">
+                  <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                    {t('deleteAccountConfirm')}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={onDeleteAccount}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:brightness-110 text-white font-bold text-xs shadow-md transition"
+                    >
+                      {t('profileConfirmDeleteBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(false)}
+                      className="btn-liquid-frosted rounded-xl px-4 py-2 text-xs font-semibold"
+                    >
+                      {t('cancel')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 font-bold text-xs transition active:scale-95"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{t('deleteAccountBtn')}</span>
                 </button>
               )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. Privacy & Account Deletion */}
-      <div className="bg-red-50/40 dark:bg-red-950/20 rounded-3xl p-6 border border-red-200 dark:border-red-900/40 space-y-3">
-        <h3 className="font-bold text-xs uppercase tracking-wider text-red-600 dark:text-red-400">
-          {t('profileDangerZone')}
-        </h3>
-        <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-          {t('profileDangerDesc')}
-        </p>
-
-        {showDeleteConfirm ? (
-          <div className="p-4 bg-white dark:bg-stone-900 rounded-2xl border border-red-300 dark:border-red-900 space-y-3">
-            <p className="text-xs font-bold text-red-600 dark:text-red-400">
-              {t('deleteAccountConfirm')}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={onDeleteAccount}
-                className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 shadow"
-              >
-                {t('profileConfirmDeleteBtn')}
-              </button>
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 text-xs font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"
-              >
-                {t('cancel')}
-              </button>
-            </div>
+            </section>
           </div>
-        ) : (
-          <button
-            onClick={() => setShowDeleteConfirm(true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600/10 hover:bg-red-600/20 text-red-700 dark:text-red-400 font-bold text-xs transition"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>{t('deleteAccountBtn')}</span>
-          </button>
-        )}
+        </div>
       </div>
     </div>
   );

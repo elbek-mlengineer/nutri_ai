@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Play, X, Flame, Loader2, AlertCircle } from 'lucide-react';
+import { Play, X, Flame, Loader2, AlertCircle, LogOut } from 'lucide-react';
 import {
   AuthProvider,
   AuthTokensDto,
@@ -128,6 +128,8 @@ export const App: React.FC = () => {
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
   const [showSuggestionModal, setShowSuggestionModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState<boolean>(false);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
   const pendingLoginIntentRef = useRef<LoginIntent | null>(null);
 
   // Apply theme to document and listen to OS theme changes in SYSTEM mode
@@ -855,6 +857,7 @@ export const App: React.FC = () => {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         locale={locale}
+        onLogout={currentUser ? () => setShowLogoutConfirm(true) : undefined}
       />
 
       {/* Main Content Area */}
@@ -1020,6 +1023,7 @@ export const App: React.FC = () => {
                   favorites={favorites}
                   onSelectRecipe={(id) => handleSelectRecipe(id)}
                   onRemoveFavorite={handleToggleFavorite}
+                  onBrowseRecipes={() => handleSelectTab('home')}
                   locale={locale}
                 />
               )}
@@ -1028,7 +1032,7 @@ export const App: React.FC = () => {
                 <ProfilePage
                   user={currentUser}
                   onOpenAuth={() => setShowAuthModal(true)}
-                  onLogout={handleLogout}
+                  onLogout={() => setShowLogoutConfirm(true)}
                   onUpdatePreferences={handleUpdateUserPreferences}
                   locale={locale}
                   onChangeLocale={handleChangeLocale}
@@ -1167,6 +1171,98 @@ export const App: React.FC = () => {
           locale={locale}
           onSuccess={(user) => handleAuthenticatedUser(user)}
         />
+      )}
+
+      {/* Apple Liquid Glass Logout Confirmation Modal */}
+      {showLogoutConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => !isLoggingOut && setShowLogoutConfirm(false)}
+        >
+          <div
+            className="liquid-glass-strong rounded-[28px] max-w-sm w-full p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div>
+                <h3
+                  className="text-base font-bold tracking-tight"
+                  style={{ color: 'var(--lg-ink-primary)' }}
+                >
+                  {locale === Locale.UZ
+                    ? 'Hisobdan chiqish'
+                    : locale === Locale.RU
+                    ? 'Выход из аккаунта'
+                    : 'Sign out'}
+                </h3>
+                <p
+                  className="text-xs mt-0.5"
+                  style={{ color: 'var(--lg-ink-muted)' }}
+                >
+                  {currentUser?.displayName}
+                </p>
+              </div>
+            </div>
+
+            <p
+              className="text-xs sm:text-[13px] leading-relaxed"
+              style={{ color: 'var(--lg-ink-secondary)' }}
+            >
+              {locale === Locale.UZ
+                ? 'Hisobingizdan aniq chiqmoqchimisiz? Keyinroq Telegram orqali yana bir bosishda kirishingiz mumkin.'
+                : locale === Locale.RU
+                ? 'Вы уверены, что хотите выйти из аккаунта? Вы сможете снова войти через Telegram в один клик.'
+                : 'Are you sure you want to sign out? You can sign back in anytime via Telegram in one click.'}
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => setShowLogoutConfirm(false)}
+                className="btn-liquid-frosted rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {locale === Locale.UZ
+                  ? 'Bekor qilish'
+                  : locale === Locale.RU
+                  ? 'Отмена'
+                  : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={async () => {
+                  try {
+                    setIsLoggingOut(true);
+                    await handleLogout();
+                    setShowLogoutConfirm(false);
+                  } finally {
+                    setIsLoggingOut(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:brightness-110 disabled:opacity-50 text-white font-bold text-xs shadow-md transition active:scale-95"
+              >
+                {isLoggingOut ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <LogOut className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {locale === Locale.UZ
+                    ? 'Ha, chiqish'
+                    : locale === Locale.RU
+                    ? 'Да, выйти'
+                    : 'Yes, sign out'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
