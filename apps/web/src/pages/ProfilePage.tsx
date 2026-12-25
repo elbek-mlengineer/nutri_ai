@@ -458,7 +458,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 className="relative group shrink-0 rounded-full p-1 bg-gradient-to-tr from-[#C5F36A] via-[#35C978] to-white/60 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.45)] hover:scale-[1.03] active:scale-95 transition focus:outline-none focus:ring-2 focus:ring-[#C5F36A]"
                 title={copy.changeAvatar}
               >
-                <div className="rounded-full overflow-hidden bg-white dark:bg-[#0B1712] p-0.5">
+                <div className="rounded-full overflow-hidden bg-white dark:bg-[#0D1117] p-0.5">
                   <UserAvatar user={user} size="lg" />
                 </div>
                 <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-white text-[#064B38] flex items-center justify-center shadow-md group-hover:scale-110 transition">

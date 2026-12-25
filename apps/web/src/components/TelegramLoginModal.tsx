@@ -417,7 +417,7 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 bg-[#0B1712]/55 dark:bg-[#040a07]/72 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0D1117]/55 dark:bg-[#010409]/75 backdrop-blur-md flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

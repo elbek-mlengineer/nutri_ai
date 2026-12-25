@@ -42,42 +42,42 @@
 }
 
 .dark {
-  --color-primary: #75E3A2;
-  --color-secondary: #35C978;
-  --color-accent: #C5F36A;
-  --color-background: #0B1712;
-  --gradient-primary: linear-gradient(110deg, #75E3A2 0%, #35C978 52%, #C5F36A 100%);
+  --color-primary: #34D399;
+  --color-secondary: #10B981;
+  --color-accent: #6EE7B7;
+  --color-background: #0D1117;
+  --gradient-primary: linear-gradient(110deg, #10B981 0%, #34D399 60%, #6EE7B7 100%);
 
-  /* Apple Liquid Glass Design Tokens (Dark — Nutri AI Palette) */
-  --lg-page-bg: #0B1712;
-  --lg-ink-primary: #f2fbf6;
-  --lg-ink-secondary: #b7d3c5;
-  --lg-ink-muted: #84a896;
+  /* Apple Liquid Glass Design Tokens (Dark — Midnight Slate Palette) */
+  --lg-page-bg: #0D1117;
+  --lg-ink-primary: #F0F6FC;
+  --lg-ink-secondary: #C9D1D9;
+  --lg-ink-muted: #8B949E;
 
-  --glass-bg: linear-gradient(145deg, rgba(117, 227, 162, 0.11) 0%, rgba(16, 36, 28, 0.44) 55%, rgba(53, 201, 120, 0.08) 100%);
-  --glass-bg-strong: linear-gradient(145deg, rgba(20, 44, 34, 0.86) 0%, rgba(11, 25, 19, 0.80) 100%);
-  --glass-bg-subtle: linear-gradient(145deg, rgba(117, 227, 162, 0.09) 0%, rgba(16, 36, 28, 0.30) 100%);
-  --glass-border: rgba(117, 227, 162, 0.20);
-  --glass-border-outer: rgba(117, 227, 162, 0.08);
-  --glass-highlight: inset 0 1.5px 1px rgba(197, 243, 106, 0.18), inset 0 -1px 2px rgba(0, 0, 0, 0.42);
-  --glass-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.62), 0 6px 16px -4px rgba(0, 0, 0, 0.40);
-  --glass-shadow-hover: 0 30px 64px -14px rgba(0, 0, 0, 0.72), 0 10px 24px -6px rgba(53, 201, 120, 0.14);
+  --glass-bg: linear-gradient(145deg, rgba(33, 38, 45, 0.78) 0%, rgba(22, 27, 34, 0.72) 55%, rgba(22, 27, 34, 0.82) 100%);
+  --glass-bg-strong: linear-gradient(145deg, rgba(28, 33, 40, 0.92) 0%, rgba(18, 22, 29, 0.90) 100%);
+  --glass-bg-subtle: linear-gradient(145deg, rgba(33, 38, 45, 0.56) 0%, rgba(22, 27, 34, 0.44) 100%);
+  --glass-border: rgba(240, 246, 252, 0.11);
+  --glass-border-outer: rgba(240, 246, 252, 0.06);
+  --glass-highlight: inset 0 1px 0 rgba(240, 246, 252, 0.09), inset 0 -1px 2px rgba(0, 0, 0, 0.45);
+  --glass-shadow: 0 22px 48px -14px rgba(1, 4, 9, 0.72), 0 6px 16px -4px rgba(1, 4, 9, 0.48);
+  --glass-shadow-hover: 0 30px 64px -14px rgba(1, 4, 9, 0.82), 0 10px 24px -6px rgba(52, 211, 153, 0.14);
 
-  --accent-nutri: #75E3A2;
-  --accent-nutri-deep: #35C978;
-  --accent-nutri-leaf: #C5F36A;
-  --accent-nutri-soft: rgba(117, 227, 162, 0.16);
-  --accent-leaf-soft: rgba(197, 243, 106, 0.16);
+  --accent-nutri: #34D399;
+  --accent-nutri-deep: #10B981;
+  --accent-nutri-leaf: #6EE7B7;
+  --accent-nutri-soft: rgba(52, 211, 153, 0.15);
+  --accent-leaf-soft: rgba(110, 231, 183, 0.14);
 
-  --lg-footer-bg: linear-gradient(155deg, rgba(14, 36, 27, 0.86) 0%, rgba(7, 20, 15, 0.94) 100%);
-  --lg-plate-shadow: 0 30px 64px -10px rgba(0, 0, 0, 0.72), 0 12px 26px -6px rgba(0, 0, 0, 0.52);
-  --lg-blob-opacity: 0.52;
-  --lg-divider: rgba(117, 227, 162, 0.12);
-  --lg-selected-bg: linear-gradient(145deg, rgba(53, 201, 120, 0.22) 0%, rgba(117, 227, 162, 0.09) 100%);
-  --lg-selected-border: rgba(117, 227, 162, 0.64);
-  --lg-selected-glow: 0 14px 32px -10px rgba(53, 201, 120, 0.28);
-  --lg-badge-soft-bg: rgba(117, 227, 162, 0.14);
-  --lg-badge-soft-ink: #75E3A2;
+  --lg-footer-bg: linear-gradient(155deg, rgba(22, 27, 34, 0.94) 0%, rgba(13, 17, 23, 0.98) 100%);
+  --lg-plate-shadow: 0 30px 64px -10px rgba(1, 4, 9, 0.78), 0 12px 26px -6px rgba(1, 4, 9, 0.56);
+  --lg-blob-opacity: 0.46;
+  --lg-divider: rgba(240, 246, 252, 0.09);
+  --lg-selected-bg: linear-gradient(145deg, rgba(52, 211, 153, 0.16) 0%, rgba(16, 185, 129, 0.08) 100%);
+  --lg-selected-border: rgba(52, 211, 153, 0.62);
+  --lg-selected-glow: 0 14px 32px -10px rgba(52, 211, 153, 0.24);
+  --lg-badge-soft-bg: rgba(52, 211, 153, 0.14);
+  --lg-badge-soft-ink: #34D399;
 }
 
 @layer base {
@@ -106,19 +106,19 @@
   }
   .dark .btn-nutri-primary {
     background-image: var(--gradient-primary);
-    color: #0B1712;
+    color: #062019;
   }
   .dark .btn-nutri-primary:hover {
     filter: brightness(1.06);
   }
 }
 
-/* Keep legacy primary sage buttons high-contrast on #0B1712 / #10211A dark surfaces */
+/* Keep legacy primary sage buttons high-contrast on #0D1117 / #161B22 Midnight Slate surfaces */
 .dark .bg-sage-700:not([class*="dark:bg-"]) {
-  background-color: #0B7E51;
+  background-color: #10B981;
 }
 .dark .hover\:bg-sage-800:not([class*="dark:hover:bg-"]):hover {
-  background-color: #0C9560;
+  background-color: #059669;
 }
 
 /* Synchronized smooth theme transition */
@@ -157,10 +157,10 @@ html.theme-transition *::after {
   background: #7E9A8D;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: #244236;
+  background: #30363D;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #35C978;
+  background: #34D399;
 }
 
 /* Hide scrollbars cleanly where requested */
@@ -206,7 +206,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   background: radial-gradient(circle, #b4ebc8 0%, rgba(180, 235, 200, 0) 70%);
 }
 html.dark .blob-sage-tl {
-  background: radial-gradient(circle, #0e6b4a 0%, rgba(14, 107, 74, 0) 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0) 70%);
 }
 .blob-mint-tr {
   width: 540px;
@@ -216,7 +216,7 @@ html.dark .blob-sage-tl {
   background: radial-gradient(circle, #c8f0bd 0%, rgba(200, 240, 189, 0) 70%);
 }
 html.dark .blob-mint-tr {
-  background: radial-gradient(circle, #1c6b42 0%, rgba(28, 107, 66, 0) 70%);
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.20) 0%, rgba(52, 211, 153, 0) 70%);
 }
 .blob-amber-mid {
   width: 620px;
@@ -226,7 +226,7 @@ html.dark .blob-mint-tr {
   background: radial-gradient(circle, #d6f4b8 0%, rgba(214, 244, 184, 0) 70%);
 }
 html.dark .blob-amber-mid {
-  background: radial-gradient(circle, #2a6e34 0%, rgba(42, 110, 52, 0) 70%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(99, 102, 241, 0) 70%);
 }
 .blob-silver-mid {
   width: 580px;
@@ -236,7 +236,7 @@ html.dark .blob-amber-mid {
   background: radial-gradient(circle, #bdebe0 0%, rgba(189, 235, 224, 0) 70%);
 }
 html.dark .blob-silver-mid {
-  background: radial-gradient(circle, #0c5848 0%, rgba(12, 88, 72, 0) 70%);
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0) 70%);
 }
 .blob-peach-bl {
   width: 640px;
@@ -246,7 +246,7 @@ html.dark .blob-silver-mid {
   background: radial-gradient(circle, #cdeec7 0%, rgba(205, 238, 199, 0) 70%);
 }
 html.dark .blob-peach-bl {
-  background: radial-gradient(circle, #12583c 0%, rgba(18, 88, 60, 0) 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0) 70%);
 }
 .blob-sage-br {
   width: 520px;
@@ -256,7 +256,7 @@ html.dark .blob-peach-bl {
   background: radial-gradient(circle, #dcf5be 0%, rgba(220, 245, 190, 0) 70%);
 }
 html.dark .blob-sage-br {
-  background: radial-gradient(circle, #286a34 0%, rgba(40, 106, 52, 0) 70%);
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.16) 0%, rgba(52, 211, 153, 0) 70%);
 }
 
 /* True Apple Liquid Glass Surfaces (placed in @layer components so Tailwind utilities like .absolute always win) */
@@ -366,6 +366,27 @@ html.dark .blob-sage-br {
     }
   }
 
+  html.dark .dashboard-hero {
+    background: linear-gradient(130deg, #0D1117 0%, #161B22 54%, #11242B 100%);
+    border-color: rgba(240, 246, 252, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(240, 246, 252, 0.08),
+      0 28px 60px -18px rgba(1, 4, 9, 0.72);
+  }
+  html.dark .dashboard-hero::before {
+    background-image:
+      radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.16) 0%, rgba(52, 211, 153, 0.08) 32%, transparent 56%),
+      linear-gradient(
+        98deg,
+        #0D1117 0%,
+        rgba(18, 23, 31, 0.96) 28%,
+        rgba(22, 27, 34, 0.78) 46%,
+        rgba(13, 17, 23, 0.26) 64%,
+        rgba(13, 17, 23, 0.06) 82%
+      ),
+      url('/dashboard/hero-dish.webp');
+  }
+
   /* Refined Translucent Dashboard Chrome (Header & Sidebar) */
   .dashboard-header-glass {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 252, 248, 0.84) 100%);
@@ -374,8 +395,8 @@ html.dark .blob-sage-br {
     border-bottom: 1px solid rgba(6, 75, 56, 0.08);
   }
   html.dark .dashboard-header-glass {
-    background: linear-gradient(180deg, rgba(13, 30, 23, 0.92) 0%, rgba(10, 23, 18, 0.86) 100%);
-    border-bottom: 1px solid rgba(117, 227, 162, 0.13);
+    background: linear-gradient(180deg, rgba(13, 17, 23, 0.92) 0%, rgba(13, 17, 23, 0.84) 100%);
+    border-bottom: 1px solid rgba(240, 246, 252, 0.08);
   }
 
   .dashboard-sidebar-glass {
@@ -385,8 +406,8 @@ html.dark .blob-sage-br {
     border-right: 1px solid rgba(6, 75, 56, 0.08);
   }
   html.dark .dashboard-sidebar-glass {
-    background: linear-gradient(180deg, rgba(13, 31, 24, 0.95) 0%, rgba(9, 21, 16, 0.92) 100%);
-    border-right: 1px solid rgba(117, 227, 162, 0.12);
+    background: linear-gradient(180deg, rgba(16, 21, 28, 0.96) 0%, rgba(13, 17, 23, 0.94) 100%);
+    border-right: 1px solid rgba(240, 246, 252, 0.08);
   }
 
   /* Apple Liquid Glass Editorial Recipe Card */
@@ -426,12 +447,12 @@ html.dark .blob-sage-br {
       radial-gradient(520px circle at 92% 85%, rgba(117, 227, 162, 0.28) 0%, rgba(12, 149, 96, 0.10) 42%, transparent 70%);
   }
   html.dark .my-recipes-hero {
-    background: linear-gradient(125deg, #072219 0%, #0B3E2D 45%, #116244 82%, #198156 100%);
-    border-color: rgba(117, 227, 162, 0.24);
+    background: linear-gradient(125deg, #111827 0%, #161B22 50%, #142B30 100%);
+    border-color: rgba(240, 246, 252, 0.12);
     box-shadow:
-      inset 0 1.5px 1px rgba(197, 243, 106, 0.22),
-      0 28px 62px -18px rgba(0, 0, 0, 0.65),
-      0 10px 26px -10px rgba(16, 160, 100, 0.22);
+      inset 0 1px 0 rgba(240, 246, 252, 0.08),
+      0 28px 62px -18px rgba(1, 4, 9, 0.72),
+      0 10px 26px -10px rgba(52, 211, 153, 0.14);
   }
 
   /* Compact Search Studio Gradient Banner (Matches My Recipes Luxury + Stays Compact!) */
@@ -458,12 +479,12 @@ html.dark .blob-sage-br {
       radial-gradient(420px circle at 92% 80%, rgba(117, 227, 162, 0.24) 0%, rgba(12, 149, 96, 0.08) 44%, transparent 72%);
   }
   html.dark .search-studio-hero {
-    background: linear-gradient(122deg, #072219 0%, #0B3E2D 46%, #116244 84%, #198156 100%);
-    border-color: rgba(117, 227, 162, 0.24);
+    background: linear-gradient(122deg, #111827 0%, #161B22 52%, #142B30 100%);
+    border-color: rgba(240, 246, 252, 0.12);
     box-shadow:
-      inset 0 1.5px 1px rgba(197, 243, 106, 0.20),
-      0 22px 48px -16px rgba(0, 0, 0, 0.62),
-      0 8px 20px -8px rgba(16, 160, 100, 0.20);
+      inset 0 1px 0 rgba(240, 246, 252, 0.08),
+      0 22px 48px -16px rgba(1, 4, 9, 0.70),
+      0 8px 20px -8px rgba(52, 211, 153, 0.12);
   }
 
   /* Favorites Editorial Gradient Hero (Nutri Emerald + Warm Rose Heart Glow) */
@@ -491,12 +512,12 @@ html.dark .blob-sage-br {
       radial-gradient(440px circle at 72% 92%, rgba(117, 227, 162, 0.24) 0%, transparent 68%);
   }
   html.dark .favorites-hero {
-    background: linear-gradient(125deg, #072219 0%, #0B3E2D 45%, #116244 82%, #198156 100%);
-    border-color: rgba(117, 227, 162, 0.24);
+    background: linear-gradient(125deg, #111827 0%, #161B22 50%, #241926 100%);
+    border-color: rgba(240, 246, 252, 0.12);
     box-shadow:
-      inset 0 1.5px 1px rgba(197, 243, 106, 0.22),
-      0 28px 62px -18px rgba(0, 0, 0, 0.65),
-      0 10px 26px -10px rgba(16, 160, 100, 0.22);
+      inset 0 1px 0 rgba(240, 246, 252, 0.08),
+      0 28px 62px -18px rgba(1, 4, 9, 0.72),
+      0 10px 26px -10px rgba(244, 63, 94, 0.12);
   }
 
   /* Profile Editorial Gradient Hero (Nutri Emerald-to-Teal-to-Leaf) */
@@ -524,12 +545,12 @@ html.dark .blob-sage-br {
       radial-gradient(420px circle at 76% 94%, rgba(117, 227, 162, 0.24) 0%, transparent 68%);
   }
   html.dark .profile-hero {
-    background: linear-gradient(125deg, #072219 0%, #0B3E2D 45%, #116244 82%, #198156 100%);
-    border-color: rgba(117, 227, 162, 0.24);
+    background: linear-gradient(125deg, #111827 0%, #161B22 50%, #132833 100%);
+    border-color: rgba(240, 246, 252, 0.12);
     box-shadow:
-      inset 0 1.5px 1px rgba(197, 243, 106, 0.22),
-      0 28px 62px -18px rgba(0, 0, 0, 0.65),
-      0 10px 26px -10px rgba(16, 160, 100, 0.22);
+      inset 0 1px 0 rgba(240, 246, 252, 0.08),
+      0 28px 62px -18px rgba(1, 4, 9, 0.72),
+      0 10px 26px -10px rgba(56, 189, 248, 0.14);
   }
 
   /* My Recipes Specular Liquid Glass Card */
@@ -598,19 +619,19 @@ html.dark .specular-card::after {
   transition-duration: 90ms;
 }
 html.dark .btn-liquid-nutri {
-  background: linear-gradient(118deg, #35C978 0%, #58DB8D 55%, #A6EA6E 100%);
-  color: #052116;
-  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(118deg, #10B981 0%, #34D399 100%);
+  color: #062019;
+  border-color: rgba(255, 255, 255, 0.30);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.56),
-    inset 0 -2px 4px rgba(6, 75, 56, 0.20),
-    0 12px 28px -6px rgba(53, 201, 120, 0.36);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(6, 32, 25, 0.18),
+    0 12px 28px -6px rgba(16, 185, 129, 0.34);
 }
 html.dark .btn-liquid-nutri:hover {
-  filter: brightness(1.05);
+  filter: brightness(1.06);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
-    0 16px 34px -6px rgba(117, 227, 162, 0.44);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.58),
+    0 16px 34px -6px rgba(52, 211, 153, 0.44);
 }
 
 /* Active Segmented Pill (Sidebar / Locale / Filters — Velvety Jewel Emerald) */
@@ -623,12 +644,12 @@ html.dark .btn-liquid-nutri:hover {
     0 6px 16px -5px rgba(6, 75, 56, 0.44);
 }
 html.dark .pill-nutri-active {
-  background: linear-gradient(125deg, #0B7A50 0%, #159F66 58%, #35C978 100%);
+  background: linear-gradient(125deg, #059669 0%, #10B981 60%, #34D399 100%);
   color: #ffffff;
-  border: 1px solid rgba(117, 227, 162, 0.36);
+  border: 1px solid rgba(52, 211, 153, 0.40);
   box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
-    0 8px 22px -6px rgba(16, 160, 100, 0.50);
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.26),
+    0 8px 22px -6px rgba(16, 185, 129, 0.44);
 }
 
 /* Neutral Frosted Liquid Pill */
@@ -660,8 +681,8 @@ html.dark .pill-nutri-active {
   transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 400ms ease;
 }
 html.dark .dish-plate-wrap {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: #14221b;
+  border-color: rgba(240, 246, 252, 0.16);
+  background: #161B22;
 }
 .dish-plate-wrap img {
   width: 100%;
@@ -705,9 +726,9 @@ html.dark .dish-plate-wrap {
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 8px 18px -6px rgba(12, 149, 96, 0.48);
 }
 html.dark .staple-chip.active {
-  background: linear-gradient(145deg, #35C978 0%, #0C9560 100%);
-  color: #062118 !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 8px 18px -6px rgba(53, 201, 120, 0.45);
+  background: linear-gradient(145deg, #34D399 0%, #10B981 100%);
+  color: #062019 !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.40), 0 8px 18px -6px rgba(16, 185, 129, 0.40);
 }
 
 /* Phone Mockup Liquid Frame */
@@ -745,7 +766,7 @@ html.dark .phone-shell {
   html.dark .liquid-glass-subtle,
   html.dark .btn-liquid-frosted,
   html.dark .phone-shell {
-    background: #13251d !important;
+    background: #161B22 !important;
   }
 }
 
@@ -796,7 +817,7 @@ html.dark .dashboard-recipe-card::after,
 html.dark .my-recipe-card::after {
   background: radial-gradient(
     280px circle at var(--mx, 50%) var(--my, 15%),
-    rgba(117, 227, 162, 0.14),
+    rgba(240, 246, 252, 0.09),
     transparent 65%
   );
 }
@@ -823,7 +844,7 @@ html.dark .my-recipe-card::after {
 html.dark .ing-card::after {
   background: radial-gradient(
     220px circle at var(--mx, 50%) var(--my, 20%),
-    rgba(117, 227, 162, 0.16),
+    rgba(240, 246, 252, 0.10),
     transparent 65%
   );
 }
@@ -898,11 +919,11 @@ html.dark .search-ambient-orb {
   background: radial-gradient(circle, rgba(117, 227, 162, 0.24) 0%, rgba(114, 201, 76, 0.08) 46%, transparent 72%);
 }
 html.dark .search-orb-1 {
-  background: radial-gradient(circle, rgba(12, 149, 96, 0.36) 0%, rgba(6, 75, 56, 0.14) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(16, 185, 129, 0.08) 45%, transparent 72%);
 }
 html.dark .search-orb-2 {
-  background: radial-gradient(circle, rgba(53, 201, 120, 0.20) 0%, rgba(117, 227, 162, 0.06) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.16) 0%, rgba(56, 189, 248, 0.06) 45%, transparent 72%);
 }
 html.dark .search-orb-3 {
-  background: radial-gradient(circle, rgba(114, 201, 76, 0.14) 0%, rgba(12, 149, 96, 0.08) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.14) 0%, rgba(52, 211, 153, 0.06) 45%, transparent 72%);
 }
