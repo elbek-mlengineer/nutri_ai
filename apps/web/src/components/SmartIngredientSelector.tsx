@@ -9,8 +9,6 @@ import {
   Check,
   Camera,
   Loader2,
-  ChevronDown,
-  ChevronUp,
   Trash2,
   Clock,
   Sparkles,
@@ -32,6 +30,8 @@ import {
 } from './VisionScanModal.js';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const INGREDIENTS_BATCH_SIZE = 9;
 
 interface SmartIngredientSelectorProps {
   categories: IngredientCategoryDto[];
@@ -149,10 +149,14 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
   const stickyBarRef = useRef<HTMLDivElement | null>(null);
   const basketCountRef = useRef<HTMLSpanElement | null>(null);
   const mobileDockRef = useRef<HTMLDivElement | null>(null);
+  const ingredientsGridRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+  const prevVisibleCountRef = useRef<number>(INGREDIENTS_BATCH_SIZE);
+  const lastRevealAtRef = useRef<number>(0);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [showAllIngredients, setShowAllIngredients] = useState(false);
+  const [visibleCount, setVisibleCount] = useState<number>(INGREDIENTS_BATCH_SIZE);
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const [isBarStuck, setIsBarStuck] = useState(false);
 
@@ -401,12 +405,74 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     return sortIngredientsForGrid(matched, popularIdSet);
   }, [allIngredients, searchQuery, selectedCategory, popularIdSet]);
 
-  const isDefaultAllView = !selectedCategory && !searchQuery.trim();
-  const visibleIngredients =
-    isDefaultAllView && !showAllIngredients
-      ? filteredIngredients.slice(0, 12)
-      : filteredIngredients;
-  const hiddenCount = Math.max(0, filteredIngredients.length - visibleIngredients.length);
+  // Reset infinite scroll batch to 9 whenever search or category filter changes
+  useEffect(() => {
+    prevVisibleCountRef.current = INGREDIENTS_BATCH_SIZE;
+    setVisibleCount(INGREDIENTS_BATCH_SIZE);
+  }, [searchQuery, selectedCategory]);
+
+  const visibleIngredients = useMemo(
+    () => filteredIngredients.slice(0, visibleCount),
+    [filteredIngredients, visibleCount],
+  );
+  const hasMoreIngredients = visibleCount < filteredIngredients.length;
+
+  // Automatic scroll reveal: load +9 ingredients when user scrolls near grid bottom (no button)
+  useEffect(() => {
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || !hasMoreIngredients) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry?.isIntersecting) return;
+        const now = performance.now();
+        if (now - lastRevealAtRef.current < 160) return;
+        lastRevealAtRef.current = now;
+        setVisibleCount((prev) => Math.min(prev + INGREDIENTS_BATCH_SIZE, filteredIngredients.length));
+      },
+      { root: null, rootMargin: '0px 0px 140px 0px', threshold: 0.01 },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreIngredients, visibleCount, filteredIngredients.length]);
+
+  // Smooth Apple-style GSAP entrance for newly revealed +9 ingredient cards only
+  useEffect(() => {
+    const prevCount = prevVisibleCountRef.current;
+    prevVisibleCountRef.current = visibleIngredients.length;
+
+    if (visibleIngredients.length <= prevCount) return;
+    const grid = ingredientsGridRef.current;
+    if (!grid) return;
+
+    ScrollTrigger.refresh();
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const newCards = Array.from(grid.children).slice(prevCount);
+    if (newCards.length === 0) return;
+
+    const tween = gsap.fromTo(
+      newCards,
+      { y: 16, opacity: 0, scale: 0.97 },
+      {
+        y: 0,
+        opacity: 1,
+        scale: 1,
+        duration: 0.36,
+        stagger: 0.03,
+        ease: 'power3.out',
+        overwrite: 'auto',
+        clearProps: 'transform,opacity',
+      },
+    );
+
+    return () => {
+      tween.kill();
+    };
+  }, [visibleIngredients.length]);
 
   // Selected ingredient objects (newest first)
   const selectedIngredients = useMemo(() => {
@@ -521,18 +587,6 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
       locale === Locale.UZ ? 'ta taom' : locale === Locale.RU ? 'блюд' : 'dishes',
     readyBadge:
       locale === Locale.UZ ? 'AI tayyor' : locale === Locale.RU ? 'AI готов' : 'AI ready',
-    showMore:
-      locale === Locale.UZ
-        ? `Yana ${hiddenCount} ta masalliqni ko'rsatish`
-        : locale === Locale.RU
-        ? `Показать ещё ${hiddenCount}`
-        : `Show ${hiddenCount} more`,
-    showLess:
-      locale === Locale.UZ
-        ? 'Asosiy 12 taga qaytish'
-        : locale === Locale.RU
-        ? 'Свернуть до 12'
-        : 'Show top 12',
     notFound:
       locale === Locale.UZ
         ? `"${searchQuery}" bo'yicha masalliq topilmadi`
@@ -729,7 +783,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div ref={ingredientsGridRef} className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {visibleIngredients.map((ing) => {
                 const isSelected = selectedSet.has(ing.id);
                 const visual = getIngredientVisual(ing);
@@ -804,28 +858,13 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
             </div>
           )}
 
-          {/* Expand / Collapse All 120 DB Ingredients Toggle */}
-          {isDefaultAllView && filteredIngredients.length > 12 && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() => setShowAllIngredients((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full liquid-glass-subtle text-xs font-semibold hover:opacity-85 transition active:scale-95"
-                style={{ color: 'var(--lg-ink-secondary)' }}
-              >
-                {showAllIngredients ? (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>{copy.showLess}</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span>{copy.showMore}</span>
-                  </>
-                )}
-              </button>
-            </div>
+          {/* Invisible Infinite Scroll Sentinel (+9 ingredients on scroll, no button) */}
+          {hasMoreIngredients && (
+            <div
+              ref={loadMoreSentinelRef}
+              aria-hidden="true"
+              className="h-2 w-full pointer-events-none"
+            />
           )}
 
           {/* Compact Suggest Ingredient Frosted Strip */}
