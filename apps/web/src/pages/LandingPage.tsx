@@ -947,10 +947,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     });
   };
 
+  const specularRafRef = useRef<number | null>(null);
   const handleSpecularMove = (e: React.PointerEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    const el = e.currentTarget;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (specularRafRef.current !== null) return;
+    specularRafRef.current = requestAnimationFrame(() => {
+      specularRafRef.current = null;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${clientX - rect.left}px`);
+      el.style.setProperty('--my', `${clientY - rect.top}px`);
+    });
   };
 
   const handleFooterSubmit = (e: React.FormEvent) => {
@@ -2005,8 +2013,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
 
-                {/* Floating Pop-Out Mini Glass Dish Cards */}
-                <div className="gsap-mini-card gsap-float-primary hidden sm:flex liquid-glass-strong rounded-2xl p-2.5 items-center gap-2.5 absolute -left-16 bottom-20 z-20 w-44">
+                {/* Floating Pop-Out Mini Glass Dish Cards (only on wide xl+ viewports so tablet phone mockup is never obscured) */}
+                <div className="gsap-mini-card gsap-float-primary hidden xl:flex liquid-glass-strong rounded-2xl p-2.5 items-center gap-2.5 absolute -left-24 bottom-16 z-20 w-44">
                   <div className="w-10 h-10 rounded-full overflow-hidden border border-white/60 shrink-0 shadow">
                     <img
                       src="/landing/soup.jpg"
@@ -2027,7 +2035,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
 
-                <div className="gsap-mini-card gsap-float-secondary hidden sm:flex liquid-glass-strong rounded-2xl p-2.5 items-center gap-2.5 absolute -right-12 top-24 z-20 w-40">
+                <div className="gsap-mini-card gsap-float-secondary hidden xl:flex liquid-glass-strong rounded-2xl p-2.5 items-center gap-2.5 absolute -right-20 top-20 z-20 w-40">
                   <div className="w-10 h-10 rounded-full overflow-hidden border border-white/60 shrink-0 shadow">
                     <img
                       src="/landing/manti.jpg"

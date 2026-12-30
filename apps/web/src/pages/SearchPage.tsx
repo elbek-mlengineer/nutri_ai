@@ -1,6 +1,9 @@
+import { resolveRecipeImageUrl } from '../lib/recipe-image-url.js';
 import React, { useState, useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+
+gsap.registerPlugin(useGSAP);
 import {
   SlidersHorizontal,
   AlertCircle,
@@ -211,16 +214,16 @@ export const SearchPage: React.FC<SearchPageProps> = ({
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from('.match-recipe-card', {
-          y: 16,
+          y: 14,
           opacity: 0,
-          duration: 0.42,
-          stagger: 0.05,
+          duration: 0.38,
+          stagger: 0.045,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
       });
     },
-    { scope: resultsGridRef, dependencies: [resultIdsSignature] },
+    { scope: resultsGridRef, dependencies: [resultIdsSignature], revertOnUpdate: true },
   );
 
   const copy = {
@@ -249,6 +252,12 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         : locale === Locale.RU
         ? 'Полное'
         : 'Full match',
+    matchedLabel:
+      locale === Locale.UZ
+        ? 'Mos:'
+        : locale === Locale.RU
+        ? 'Есть:'
+        : 'Matched:',
     missingLabel:
       locale === Locale.UZ
         ? 'Yetishmaydi:'
@@ -268,12 +277,6 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         : locale === Locale.RU
         ? 'По этому фильтру блюд не найдено — попробуйте добавить 1–2 ингредиента.'
         : 'No dishes match this filter — try adding 1–2 more ingredients.',
-  };
-
-  const handleResultCardPointerMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
   };
 
   return (
@@ -550,6 +553,21 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   const aiScore = computeDisplayScore(recipe);
                   const matchedCount = recipe.matchedRequiredCount ?? 0;
                   const totalReq = recipe.totalRequiredCount ?? 0;
+                  const matchedAllItems = recipe.matchedIngredientNames || [];
+                  const matchedRequiredNames = matchedAllItems
+                    .filter((m) => m.isRequired !== false)
+                    .map((m) =>
+                      locale === Locale.UZ ? m.uz : locale === Locale.RU ? m.ru : m.en,
+                    );
+                  const matchedOptionalNames = matchedAllItems
+                    .filter((m) => m.isRequired === false)
+                    .map((m) =>
+                      locale === Locale.UZ ? m.uz : locale === Locale.RU ? m.ru : m.en,
+                    );
+                  const matchedNames =
+                    matchedRequiredNames.length > 0
+                      ? matchedRequiredNames
+                      : matchedOptionalNames;
                   const missingNames = (recipe.missingIngredientNames || []).map((m) =>
                     locale === Locale.UZ ? m.uz : locale === Locale.RU ? m.ru : m.en,
                   );
@@ -560,15 +578,14 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   return (
                     <article
                       key={recipe.id}
-                      onMouseMove={handleResultCardPointerMove}
                       onClick={() => onSelectRecipe(recipe.id)}
-                      className="match-recipe-card my-recipe-card liquid-glass rounded-[28px] p-5 flex gap-4 sm:gap-5 items-center cursor-pointer group"
+                      className="match-recipe-card my-recipe-card liquid-glass rounded-[28px] p-5 flex gap-4 sm:gap-5 items-center cursor-pointer group active:scale-[0.985] transition-transform duration-100 ease-out"
                     >
                       {/* Circular Studio Plate */}
                       <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden shrink-0 border-2 border-white/80 dark:border-emerald-300/25 ring-4 ring-emerald-500/10 shadow-lg bg-white dark:bg-[#13251d] flex items-center justify-center">
                         {recipe.featuredImage ? (
                           <img
-                            src={recipe.featuredImage}
+                            src={resolveRecipeImageUrl(recipe.featuredImage)}
                             alt={title}
                             loading="lazy"
                             className="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform duration-500"
@@ -658,9 +675,27 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                           </div>
                         </div>
 
-                        {!isFull && (missingNames.length > 0 || firstSub) && (
+                        {(matchedNames.length > 0 || (!isFull && (missingNames.length > 0 || firstSub))) && (
                           <div className="space-y-1 pt-0.5 text-[11px]">
-                            {missingNames.length > 0 && (
+                            {matchedNames.length > 0 && (
+                              <div className="truncate font-medium text-emerald-700 dark:text-emerald-300">
+                                <span className="font-bold">✓ {copy.matchedLabel}</span>{' '}
+                                {matchedNames.slice(0, 3).join(', ')}
+                                {matchedNames.length > 3 ? ` +${matchedNames.length - 3}` : ''}
+                                {matchedRequiredNames.length > 0 && matchedOptionalNames.length > 0 && (
+                                  <span
+                                    className="font-normal opacity-80"
+                                    title={matchedOptionalNames.join(', ')}
+                                  >
+                                    {' '}
+                                    (+{matchedOptionalNames.length}{' '}
+                                    {t('optional').toLowerCase()})
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {!isFull && missingNames.length > 0 && (
                               <div
                                 className="truncate"
                                 style={{ color: 'var(--lg-ink-secondary)' }}
@@ -671,7 +706,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                               </div>
                             )}
 
-                            {firstSub && (
+                            {!isFull && firstSub && (
                               <div
                                 className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-medium max-w-full truncate"
                                 style={{

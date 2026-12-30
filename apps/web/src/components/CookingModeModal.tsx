@@ -282,6 +282,7 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
       const updated = await api.completeCookingSession(initialSession.id);
       onSessionUpdate?.(updated);
       setIsCompleted(true);
+      toast.success(t('cookingCompletedTitle'));
     }
   };
 
@@ -316,7 +317,12 @@ export const CookingModeModal: React.FC<CookingModeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900 text-white flex flex-col justify-between overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Kitchen Cooking Mode"
+      className="fixed inset-0 z-50 bg-stone-900 text-white flex flex-col justify-between overflow-y-auto"
+    >
       {/* Top Bar */}
       <div className="px-6 py-4 bg-stone-800/90 border-b border-stone-700 flex items-center justify-between shrink-0">
         <div>

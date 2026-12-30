@@ -141,24 +141,25 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     return raw || 'http://localhost:3000';
   }
 
+  private isLocalWebUrl(): boolean {
+    try {
+      const parsed = new URL(this.getWebBaseUrl());
+      const host = parsed.hostname.toLowerCase();
+      return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+    } catch {
+      return true;
+    }
+  }
+
   private buildMagicButtonUrl(rawMagicToken: string): string {
     const webBase = this.getWebBaseUrl();
     const directUrl = `${webBase}/auth/telegram/magic?token=${rawMagicToken}`;
 
+    if (!this.isLocalWebUrl()) {
+      return directUrl;
+    }
+
     try {
-      const parsed = new URL(webBase);
-      const host = parsed.hostname.toLowerCase();
-      const isLocalHost =
-        host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
-
-      if (!isLocalHost) {
-        return directUrl;
-      }
-
-      // Telegram rejects `localhost` and raw `127.0.0.1` in inline_keyboard `url` buttons.
-      // Use public loopback alias `localtest.me` (resolves to 127.0.0.1) pointing to our
-      // API GET /api/v1/auth/telegram/magic redirector, which 302-redirects the browser
-      // directly to `${WEB_URL}/auth/telegram/magic?token=...` (preserving exact localhost:3000 origin).
       const apiBase = (
         process.env.API_URL || `http://localhost:${process.env.PORT || 4000}`
       ).trim();
@@ -1192,17 +1193,28 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
+    const isLocal = this.isLocalWebUrl();
     const buttonUrl = this.buildMagicButtonUrl(rawMagicToken);
 
     const loginMsg =
       `<blockquote><code>${otpCode}</code></blockquote>\n\n` +
       `⏳ Kod <b>5 daqiqa</b> amal qiladi. Saytga kodni kiriting yoki quyidagi tugma orqali 1 bosishda kiring.`;
 
+    // On localhost, use callback_data quick_login so 1-click works from BOTH phone and desktop Telegram
+    // (http://localtest.me:4000 fails on mobile devices because it resolves to the phone's own 127.0.0.1).
+    // On a real public HTTPS domain, offer both 1-click callback and direct magic link.
+    const inlineKeyboard: Array<Array<{ text: string; callback_data?: string; url?: string }>> = isLocal
+      ? [[{ text: '⚡ 1 bosishda kirish', callback_data: `${CALLBACK_QUICK_LOGIN_PREFIX}${resolvedSessionCode}` }]]
+      : [
+          [{ text: '⚡ 1 bosishda kirish ↗', url: buttonUrl }],
+          [{ text: '✅ Ochiq brauzerda tasdiqlash', callback_data: `${CALLBACK_QUICK_LOGIN_PREFIX}${resolvedSessionCode}` }],
+        ];
+
     const extra: Record<string, any> = {
       parse_mode: 'HTML',
       disable_web_page_preview: true,
       reply_markup: {
-        inline_keyboard: [[{ text: '⚡ 1 bosishda kirish ↗', url: buttonUrl }]],
+        inline_keyboard: inlineKeyboard,
       },
     };
 

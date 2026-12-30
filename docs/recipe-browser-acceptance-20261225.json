@@ -1,0 +1,176 @@
+{
+  "dashboard": 162,
+  "cardImages": 162,
+  "detailImages": 162,
+  "firstDetailText": 162,
+  "creditAndLabel": 162,
+  "locale": {
+    "en": 162,
+    "uz": 162,
+    "ru": 162
+  },
+  "localeErrors": 0,
+  "recipeCount": 162,
+  "jsErrors": 0,
+  "requestErrors": 0,
+  "ingredientCount": 125,
+  "regressions": 16,
+  "manualItems": 5,
+  "unitTests": 10,
+  "updatedSourceRecipes": [
+    "Uzbek Hasip",
+    "Tashkent Beef and Radish Salad",
+    "Berry Panna Cotta",
+    "Philadelphia Sushi Rolls",
+    "Fluffy American Pancakes",
+    "Moist Banana Bread",
+    "Russian Honey Cake Medovik"
+  ],
+  "ingredientLinks": 9,
+  "newIngredients": [
+    "sausage-casing",
+    "gelatin",
+    "rice-vinegar",
+    "baking-powder",
+    "baking-soda"
+  ],
+  "oldIngredientIDsUnchanged": 120,
+  "dbRowsPreserved": 166,
+  "apiRegressions": [
+    {
+      "recipe": "Uzbek Hasip",
+      "without": null,
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "mlScore": 99.4
+    },
+    {
+      "recipe": "Uzbek Hasip",
+      "without": "sausage-casing",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 79.8
+    },
+    {
+      "recipe": "Tashkent Beef and Radish Salad",
+      "without": null,
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "mlScore": 99.4
+    },
+    {
+      "recipe": "Tashkent Beef and Radish Salad",
+      "without": "cooking-oil",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 97.1
+    },
+    {
+      "recipe": "Berry Panna Cotta",
+      "without": null,
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "mlScore": 62.9
+    },
+    {
+      "recipe": "Berry Panna Cotta",
+      "without": "gelatin",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 76
+    },
+    {
+      "recipe": "Philadelphia Sushi Rolls",
+      "without": null,
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "mlScore": 99.4
+    },
+    {
+      "recipe": "Philadelphia Sushi Rolls",
+      "without": "rice-vinegar",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 83.8
+    },
+    {
+      "recipe": "Philadelphia Sushi Rolls",
+      "without": "sugar",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 98.1
+    },
+    {
+      "recipe": "Philadelphia Sushi Rolls",
+      "without": "salt",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 97.9
+    },
+    {
+      "recipe": "Fluffy American Pancakes",
+      "without": null,
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "mlScore": 99.4
+    },
+    {
+      "recipe": "Fluffy American Pancakes",
+      "without": "baking-powder",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 78.1
+    },
+    {
+      "recipe": "Moist Banana Bread",
+      "without": null,
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "mlScore": 99.4
+    },
+    {
+      "recipe": "Moist Banana Bread",
+      "without": "baking-powder",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 77.9
+    },
+    {
+      "recipe": "Russian Honey Cake Medovik",
+      "without": null,
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "mlScore": 99.4
+    },
+    {
+      "recipe": "Russian Honey Cake Medovik",
+      "without": "baking-soda",
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "mlScore": 77.8
+    }
+  ],
+  "manualBrowser": {
+    "manualIngredientSearchAndSelection": [
+      "Cleaned edible sausage casing",
+      "Gelatin",
+      "Rice vinegar",
+      "Baking powder",
+      "Baking soda"
+    ],
+    "partial": {
+      "status": "PARTIAL_MATCH",
+      "missing": 1,
+      "body": "✦ 78% AI\n7/8\nFluffy American Pancakes\nInternational\n•\n25 min\n•\n4.8\nMissing: Baking powder"
+    },
+    "full": {
+      "status": "FULL_MATCH",
+      "missing": 0,
+      "body": "✦ 99% AI\nFull match\nFluffy American Pancakes\nInternational\n•\n25 min\n•\n4.8"
+    },
+    "blockedWrites": [],
+    "jsErrors": [],
+    "pubErrors": []
+  },
+  "limitations": "Fresh isolated browser auth fixture; real public API; no real login or physical cooking. Images skipped only in repeated text-only check."
+}

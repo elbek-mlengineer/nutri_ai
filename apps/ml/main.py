@@ -2,15 +2,18 @@
 
 Exposes:
   - GET  /health   : service & model status + evaluation metrics
-  - POST /predict  : ranks candidate recipes using the trained LightGBM model
+  - POST /predict  : ranks candidate recipes using the trained LightGBM v2 model
+  - POST /detect   : YOLO ingredient vision detection
 """
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+import asyncio
 import json
 import threading
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Annotated, AsyncIterator, Dict, List, Optional
 
 import joblib
 import numpy as np
@@ -22,12 +25,14 @@ from features import (
     RecipeRecord,
     extract_pair_features,
     find_category_substitutions,
+    get_hero_primary_ingredients,
 )
 from vision import detector
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATASET_PATH = ROOT_DIR / "datasets" / "recipes_dataset.json"
 ARTIFACT_PATH = Path(__file__).resolve().parent / "artifacts" / "recipe_ranker.joblib"
+MODEL_VERSION = "lgbm-ranker-v2"
 
 
 class IngredientInput(BaseModel):
@@ -51,7 +56,7 @@ class RecipeInput(BaseModel):
 class PredictRequest(BaseModel):
     ingredientSlugs: List[str] = Field(default_factory=list)
     recipes: Optional[List[RecipeInput]] = None
-    minScore: float = Field(default=0.25, ge=0.0, le=1.0)
+    minScore: float = Field(default=0.15, ge=0.0, le=1.0)
     limit: int = Field(default=50, ge=1, le=500)
 
 
@@ -68,6 +73,7 @@ class RankedRecipeResult(BaseModel):
     mlScore: float  # 0..100 percentage
     rawScore: float  # 0..1
     matchedSlugs: List[str]
+    matchedPrimarySlugs: List[str] = Field(default_factory=list)
     missingRequiredSlugs: List[str]
     substitutions: List[SubstitutionSuggestion]
 
@@ -76,6 +82,16 @@ class PredictResponse(BaseModel):
     modelVersion: str
     totalEvaluated: int
     results: List[RankedRecipeResult]
+
+
+class HealthResponse(BaseModel):
+    status: str
+    modelLoaded: bool
+    modelVersion: str
+    visionLoaded: bool
+    visionModel: str
+    artifactPath: str
+    metrics: Dict[str, object]
 
 
 class VisionDetectionItem(BaseModel):
@@ -96,9 +112,10 @@ class VisionDetectResponse(BaseModel):
 
 class ModelState:
     def __init__(self) -> None:
-        self.bundle = None
+        self.bundle: Optional[Dict[str, object]] = None
         self.default_recipes: List[RecipeRecord] = []
         self.default_recipe_vecs: Optional[np.ndarray] = None
+        self.recipe_vec_cache: Dict[tuple[str, ...], np.ndarray] = {}
 
     def load(self) -> None:
         if not ARTIFACT_PATH.exists():
@@ -136,46 +153,52 @@ class ModelState:
 
 
 state = ModelState()
-app = FastAPI(
-    title="Recipe Finder ML Service",
-    description="LightGBM + TF-IDF + Category Substitution Recipe Ranker",
-    version="1.0.0",
-)
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    if ARTIFACT_PATH.exists():
-        state.load()
-    # Warm up YOLO detector in a background thread so first /detect call is instant
-    threading.Thread(target=_warmup_vision, daemon=True).start()
 
 
 def _warmup_vision() -> None:
     try:
-        detector._ensure_loaded()
+        detector.warmup_primary()
     except Exception:
         pass
 
 
-@app.get("/health")
-def health() -> Dict[str, object]:
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    if ARTIFACT_PATH.exists():
+        state.load()
+    # Warm up YOLO detector in a background thread so first /detect call is instant
+    threading.Thread(target=_warmup_vision, daemon=True).start()
+    yield
+
+
+app = FastAPI(
+    title="Recipe Finder ML Service",
+    description="LightGBM v2 + Primary Prominence + TF-IDF + Culinary Substitution Recipe Ranker",
+    version="2.0.0",
+    lifespan=lifespan,
+)
+
+
+@app.get("/health", response_model=HealthResponse)
+def health() -> HealthResponse:
     loaded = state.bundle is not None
-    return {
-        "status": "ok" if loaded else "model_not_loaded",
-        "modelLoaded": loaded,
-        "visionLoaded": detector.is_loaded,
-        "visionModel": detector.model_name,
-        "artifactPath": str(ARTIFACT_PATH),
-        "metrics": state.bundle.get("metrics", {}) if loaded else {},
-    }
+    version = str(state.bundle.get("model_version", MODEL_VERSION)) if loaded else MODEL_VERSION
+    return HealthResponse(
+        status="ok" if loaded else "model_not_loaded",
+        modelLoaded=loaded,
+        modelVersion=version,
+        visionLoaded=detector.is_loaded,
+        visionModel=detector.model_name,
+        artifactPath=str(ARTIFACT_PATH),
+        metrics=dict(state.bundle.get("metrics", {})) if loaded else {},
+    )
 
 
 @app.post("/detect", response_model=VisionDetectResponse)
 async def detect_ingredients(
-    file: UploadFile = File(...),
-    conf: float = Query(default=0.30, ge=0.05, le=0.95),
-    sliced: bool = Query(default=True),
+    file: Annotated[UploadFile, File(...)],
+    conf: Annotated[float, Query(ge=0.05, le=0.95)] = 0.30,
+    sliced: Annotated[bool, Query()] = True,
 ) -> VisionDetectResponse:
     if file.content_type and not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Only image files are supported.")
@@ -187,7 +210,9 @@ async def detect_ingredients(
         raise HTTPException(status_code=413, detail="Image size must not exceed 10 MB.")
 
     try:
-        result = detector.detect_bytes(image_bytes, conf=conf, sliced=sliced)
+        result = await asyncio.to_thread(
+            detector.detect_bytes, image_bytes, conf=conf, sliced=sliced
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -208,12 +233,13 @@ def predict(req: PredictRequest) -> PredictResponse:
                 detail="ML model is not trained yet. Run train.py first.",
             )
 
+    model_version = str(state.bundle.get("model_version", MODEL_VERSION))
     user_slugs = sorted({s.strip().lower() for s in req.ingredientSlugs if s and s.strip()})
     user_set = set(user_slugs)
 
     if not user_slugs:
         return PredictResponse(
-            modelVersion="lgbm-ranker-v1",
+            modelVersion=model_version,
             totalEvaluated=0,
             results=[],
         )
@@ -225,12 +251,16 @@ def predict(req: PredictRequest) -> PredictResponse:
 
     # Determine candidate recipes
     if req.recipes is not None:
-        candidates = []
+        candidates: List[RecipeRecord] = []
         for r in req.recipes:
             ings = []
             for i in r.ingredients:
                 slug = i.slug.strip().lower()
-                cat = i.category.strip().lower() if i.category else ingredient_categories.get(slug, "other")
+                cat = (
+                    i.category.strip().lower()
+                    if i.category
+                    else ingredient_categories.get(slug, "other")
+                )
                 if slug and cat != "other":
                     ingredient_categories.setdefault(slug, cat)
                 ings.append(
@@ -254,15 +284,46 @@ def predict(req: PredictRequest) -> PredictResponse:
                 )
             )
         if not candidates:
-            return PredictResponse(modelVersion="lgbm-ranker-v1", totalEvaluated=0, results=[])
-        rec_corpus = [[ing.slug for ing in r.ingredients] for r in candidates]
-        rec_vecs = vectorizer.transform(rec_corpus).toarray()
+            return PredictResponse(
+                modelVersion=model_version,
+                totalEvaluated=0,
+                results=[],
+            )
+        # Reuse cached TF-IDF vectors per ingredient slug tuple to avoid rebuilding matrices every request
+        missing_indices: List[int] = []
+        missing_corpus: List[List[str]] = []
+        rec_vec_list: List[Optional[np.ndarray]] = [None] * len(candidates)
+
+        for idx, r in enumerate(candidates):
+            key = tuple(ing.slug for ing in r.ingredients)
+            cached = state.recipe_vec_cache.get(key)
+            if cached is not None:
+                rec_vec_list[idx] = cached
+            else:
+                missing_indices.append(idx)
+                missing_corpus.append(list(key))
+
+        if missing_corpus:
+            computed = vectorizer.transform(missing_corpus).toarray()
+            if len(state.recipe_vec_cache) > 2000:
+                state.recipe_vec_cache.clear()
+            for pos, idx in enumerate(missing_indices):
+                key = tuple(ing.slug for ing in candidates[idx].ingredients)
+                vec = computed[pos]
+                state.recipe_vec_cache[key] = vec
+                rec_vec_list[idx] = vec
+
+        rec_vecs = np.vstack(rec_vec_list)  # type: ignore[arg-type]
     else:
         candidates = state.default_recipes
         rec_vecs = state.default_recipe_vecs
 
     if not candidates or rec_vecs is None:
-        return PredictResponse(modelVersion="lgbm-ranker-v1", totalEvaluated=0, results=[])
+        return PredictResponse(
+            modelVersion=model_version,
+            totalEvaluated=0,
+            results=[],
+        )
 
     u_vec = vectorizer.transform([user_slugs]).toarray()[0]
 
@@ -281,15 +342,29 @@ def predict(req: PredictRequest) -> PredictResponse:
     X = np.vstack(feature_rows)
     raw_preds = np.clip(model.predict(X), 0.0, 1.0)
 
+    # Hard zero-match guardrail: never assign a positive score to a recipe that shares
+    # zero exact ingredients with the user's selected ingredients.
+    for idx, recipe in enumerate(candidates):
+        if not any(ing.slug in user_set for ing in recipe.ingredients):
+            raw_preds[idx] = 0.0
+
     ranked_indices = np.argsort(-raw_preds)
     results: List[RankedRecipeResult] = []
 
     for idx in ranked_indices:
         score = float(raw_preds[idx])
-        if score < req.minScore:
+        if score <= 0.0 or score < req.minScore:
             break
         recipe = candidates[idx]
         matched = [ing.slug for ing in recipe.ingredients if ing.slug in user_set]
+        if not matched:
+            continue
+        hero_primary_slugs = {ing.slug for ing in get_hero_primary_ingredients(recipe.ingredients)}
+        matched_primary = [
+            ing.slug
+            for ing in recipe.ingredients
+            if ing.slug in hero_primary_slugs and ing.slug in user_set
+        ]
         missing_req = [
             ing.slug
             for ing in recipe.ingredients
@@ -305,6 +380,7 @@ def predict(req: PredictRequest) -> PredictResponse:
                 mlScore=round(score * 100.0, 1),
                 rawScore=round(score, 4),
                 matchedSlugs=matched,
+                matchedPrimarySlugs=matched_primary,
                 missingRequiredSlugs=missing_req,
                 substitutions=[SubstitutionSuggestion(**s) for s in subs],
             )
@@ -313,7 +389,7 @@ def predict(req: PredictRequest) -> PredictResponse:
             break
 
     return PredictResponse(
-        modelVersion="lgbm-ranker-v1",
+        modelVersion=model_version,
         totalEvaluated=len(candidates),
         results=results,
     )

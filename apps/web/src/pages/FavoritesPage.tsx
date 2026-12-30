@@ -1,3 +1,4 @@
+import { resolveRecipeImageUrl } from '../lib/recipe-image-url.js';
 import React, { useState, useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -161,12 +162,6 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
     { scope: gridRef, dependencies: [cardsSignature] },
   );
 
-  const handleCardPointerMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
-
   const copy = {
     eyebrow:
       locale === Locale.UZ
@@ -248,7 +243,7 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
              ============================================================ */}
         <section className="fav-hero-reveal favorites-hero rounded-[28px] px-6 py-7 sm:px-9 sm:py-8 text-white">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
+            <div className="space-y-2 max-w-xl min-w-0 flex-1">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-[#C5F36A]">
                 <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
                 <span>{copy.eyebrow}</span>
@@ -261,32 +256,32 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
               </p>
             </div>
 
-            {/* Right: Compact Frosted Translucent KPI Pills */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              <div className="fav-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[76px]">
+            {/* Right: Compact Frosted Translucent KPI Pills (single row, never wraps awkwardly) */}
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <div className="fav-stat-pill px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 text-center min-w-[74px]">
                 <div className="text-lg font-bold tabular-nums leading-none text-white flex items-center justify-center gap-1">
                   <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
                   <span>{favorites.length}</span>
                 </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-white/90 mt-1">
                   {copy.statTotal}
                 </div>
               </div>
 
-              <div className="fav-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[76px]">
-                <div className="text-lg font-bold tabular-nums leading-none text-[#C5F36A]">
+              <div className="fav-stat-pill px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 text-center min-w-[74px]">
+                <div className="text-lg font-bold tabular-nums leading-none text-[#D9FF8A]">
                   {uzbekCount}
                 </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-white/90 mt-1">
                   {copy.statUzbek}
                 </div>
               </div>
 
-              <div className="fav-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[76px]">
+              <div className="fav-stat-pill px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 text-center min-w-[82px]">
                 <div className="text-lg font-bold tabular-nums leading-none text-emerald-200">
                   {intlCount}
                 </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-white/90 mt-1">
                   {copy.statIntl}
                 </div>
               </div>
@@ -450,7 +445,6 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
                 return (
                   <article
                     key={recipe.id}
-                    onMouseMove={handleCardPointerMove}
                     onClick={() => onSelectRecipe(recipe.id)}
                     className="fav-card-item dashboard-recipe-card liquid-glass rounded-[24px] flex flex-col cursor-pointer group"
                   >
@@ -458,7 +452,7 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
                     <div className="relative aspect-[1.52] w-full overflow-hidden bg-gradient-to-br from-[#064B38] via-[#0C7C52] to-[#35C978]">
                       {recipe.featuredImage ? (
                         <img
-                          src={recipe.featuredImage}
+                          src={resolveRecipeImageUrl(recipe.featuredImage)}
                           alt={title}
                           loading="lazy"
                           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"

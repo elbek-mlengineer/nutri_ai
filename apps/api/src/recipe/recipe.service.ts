@@ -19,33 +19,51 @@ export class RecipeService {
   ) {}
 
   async matchRecipes(dto: RecipeMatchRequestDto, userId?: string): Promise<RecipeMatchResponseDto> {
-    // If user has search history enabled and search contained ingredients, log it
-    if (userId && dto.ingredientIds && dto.ingredientIds.length > 0) {
+    // Log new ingredient searches on page 1 (deduplicated against latest entry so filter/sort tweaks never spam history)
+    const isFirstPage = (dto.page ?? 1) <= 1;
+    if (userId && isFirstPage && dto.ingredientIds && dto.ingredientIds.length > 0) {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
         include: { preferences: true },
       });
       if (user?.preferences?.historyEnabled) {
-        await this.prisma.searchHistory.create({
-          data: {
-            userId,
-            ingredientIds: dto.ingredientIds,
-            filters: (dto.filters as any) || {},
-          },
+        const normalizedIds = Array.from(new Set(dto.ingredientIds)).sort();
+        const latest = await this.prisma.searchHistory.findFirst({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, ingredientIds: true, queryText: true },
         });
 
-        // Cap to last 100 entries per spec
-        const count = await this.prisma.searchHistory.count({ where: { userId } });
-        if (count > 100) {
-          const oldest = await this.prisma.searchHistory.findMany({
-            where: { userId },
-            orderBy: { createdAt: 'asc' },
-            take: count - 100,
-            select: { id: true },
+        const latestSortedIds = Array.isArray(latest?.ingredientIds)
+          ? Array.from(new Set((latest.ingredientIds as unknown[]).map((v) => String(v)))).sort()
+          : [];
+        const isDuplicateLatest =
+          !latest?.queryText &&
+          latestSortedIds.length === normalizedIds.length &&
+          latestSortedIds.every((id, idx) => id === normalizedIds[idx]);
+
+        if (!isDuplicateLatest) {
+          await this.prisma.searchHistory.create({
+            data: {
+              userId,
+              ingredientIds: dto.ingredientIds,
+              filters: (dto.filters as any) || {},
+            },
           });
-          await this.prisma.searchHistory.deleteMany({
-            where: { id: { in: oldest.map((o) => o.id) } },
-          });
+
+          // Cap to last 100 entries per spec
+          const count = await this.prisma.searchHistory.count({ where: { userId } });
+          if (count > 100) {
+            const oldest = await this.prisma.searchHistory.findMany({
+              where: { userId },
+              orderBy: { createdAt: 'asc' },
+              take: count - 100,
+              select: { id: true },
+            });
+            await this.prisma.searchHistory.deleteMany({
+              where: { id: { in: oldest.map((o) => o.id) } },
+            });
+          }
         }
       }
     }

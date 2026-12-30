@@ -26,7 +26,15 @@ pnpm-debug.log*
 *.sqlite
 *.sqlite3
 pgdata/
-apps/api/uploads/
+apps/api/uploads/*
+!apps/api/uploads/recipes/
+apps/api/uploads/recipes/*
+!apps/api/uploads/recipes/generated/
+apps/api/uploads/recipes/generated/*
+!apps/api/uploads/recipes/generated/*.jpg
+!apps/api/uploads/recipes/generated/*.jpeg
+!apps/api/uploads/recipes/generated/*.png
+!apps/api/uploads/recipes/generated/*.webp
 
 # OS files
 .DS_Store
@@ -52,3 +60,4 @@ __pycache__/
 weights/
 apps/ml/weights/
 apps/ml/artifacts/*.pt
+datasets/nv*/

@@ -144,7 +144,9 @@ export const Header: React.FC<HeaderProps> = ({
             />
             <input
               ref={searchInputRef}
-              type="search"
+              type="text"
+              inputMode="search"
+              role="searchbox"
               value={dishSearchQuery}
               onChange={(e) => onDishSearchChange(e.target.value)}
               placeholder={dishSearchPlaceholder}

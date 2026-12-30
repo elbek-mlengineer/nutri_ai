@@ -1,3 +1,4 @@
+import { resolveRecipeImageUrl } from './recipe-image-url.js';
 import { CuisineType, Locale, RecipeDetailDto } from '@recipe-finder/contracts';
 import { AppTab, buildRoutePath, localeToPathSegment } from './router.js';
 
@@ -169,7 +170,7 @@ function upsertRecipeJsonLd(recipe: RecipeDetailDto, locale: Locale, canonicalUr
   };
 
   if (recipe.featuredImage) {
-    payload.image = [recipe.featuredImage];
+    payload.image = [resolveRecipeImageUrl(recipe.featuredImage) || recipe.featuredImage];
   }
 
   if (recipe.ratingCount > 0) {
@@ -234,7 +235,7 @@ export function applySeoMetadata(params: {
       'home',
       locale === Locale.UZ ? recipe.slugUz : locale === Locale.RU ? recipe.slugRu : recipe.slugEn,
     );
-    imageUrl = recipe.featuredImage || '';
+    imageUrl = resolveRecipeImageUrl(recipe.featuredImage) || '';
     ogType = 'article';
   } else {
     const meta = PAGE_SEO_META[locale][tab];

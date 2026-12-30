@@ -15,6 +15,7 @@ import {
   LogIn,
 } from 'lucide-react';
 import {
+  createIngredientSearchIndex,
   DetectedIngredientItemDto,
   IngredientCategoryDto,
   IngredientDto,
@@ -149,6 +150,7 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
   const stickyBarRef = useRef<HTMLDivElement | null>(null);
   const basketCountRef = useRef<HTMLSpanElement | null>(null);
   const mobileDockRef = useRef<HTMLDivElement | null>(null);
+  const ingredientsScrollRef = useRef<HTMLDivElement | null>(null);
   const ingredientsGridRef = useRef<HTMLDivElement | null>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const prevVisibleCountRef = useRef<number>(INGREDIENTS_BATCH_SIZE);
@@ -387,28 +389,80 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     return cat.nameEn;
   };
 
-  // Curated & filtered ingredients list
-  const filteredIngredients = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    const matched = allIngredients.filter((ing) => {
-      if (selectedCategory && ing.categoryId !== selectedCategory) return false;
-      if (query) {
-        const matchesName =
-          ing.nameUz.toLowerCase().includes(query) ||
-          ing.nameRu.toLowerCase().includes(query) ||
-          ing.nameEn.toLowerCase().includes(query);
-        const matchesAlias = ing.aliases?.some((a) => a.alias.toLowerCase().includes(query));
-        return matchesName || matchesAlias;
+  // Pre-build zero-dependency fuzzy + multilingual search index once (~0.5ms for ~130 ingredients)
+  const ingredientSearchIndex = useMemo(
+    () => createIngredientSearchIndex(allIngredients),
+    [allIngredients],
+  );
+
+  // Curated & smart fuzzy-filtered ingredients list (<1ms per keystroke)
+  const searchResult = useMemo(() => {
+    const query = searchQuery.trim();
+    if (!query) {
+      const matched = selectedCategory
+        ? allIngredients.filter((ing) => ing.categoryId === selectedCategory)
+        : allIngredients;
+      return {
+        items: sortIngredientsForGrid(matched, popularIdSet),
+        isMultiToken: false,
+        tokenHighlights: [],
+      };
+    }
+    return ingredientSearchIndex.search(query, { categoryId: selectedCategory });
+  }, [allIngredients, ingredientSearchIndex, searchQuery, selectedCategory, popularIdSet]);
+
+  const filteredIngredients = searchResult.items;
+  const multiTokenUnselected = useMemo(
+    () =>
+      searchResult.tokenHighlights
+        .map((h) => h.ingredient)
+        .filter((ing) => !selectedSet.has(ing.id)),
+    [searchResult.tokenHighlights, selectedSet],
+  );
+
+  const handleQuickAddMultiMatches = () => {
+    if (multiTokenUnselected.length === 0) return;
+    for (const ing of multiTokenUnselected) {
+      onToggleIngredient(ing.id);
+    }
+    setSearchQuery('');
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && searchQuery) {
+      e.preventDefault();
+      setSearchQuery('');
+      return;
+    }
+    if (e.key !== 'Enter') return;
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    e.preventDefault();
+
+    if (searchResult.isMultiToken && multiTokenUnselected.length > 0) {
+      handleQuickAddMultiMatches();
+      return;
+    }
+
+    const topMatch = filteredIngredients[0];
+    if (topMatch) {
+      if (!selectedSet.has(topMatch.id)) {
+        onToggleIngredient(topMatch.id);
       }
-      return true;
-    });
-    return sortIngredientsForGrid(matched, popularIdSet);
-  }, [allIngredients, searchQuery, selectedCategory, popularIdSet]);
+      setSearchQuery('');
+    }
+  };
 
   // Reset infinite scroll batch to 9 whenever search or category filter changes
   useEffect(() => {
     prevVisibleCountRef.current = INGREDIENTS_BATCH_SIZE;
     setVisibleCount(INGREDIENTS_BATCH_SIZE);
+    if (ingredientsScrollRef.current) {
+      ingredientsScrollRef.current.scrollTop = 0;
+    }
+    if (ingredientsGridRef.current) {
+      gsap.set(ingredientsGridRef.current.children, { clearProps: 'transform,opacity' });
+    }
   }, [searchQuery, selectedCategory]);
 
   const visibleIngredients = useMemo(
@@ -417,61 +471,94 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
   );
   const hasMoreIngredients = visibleCount < filteredIngredients.length;
 
-  // Automatic scroll reveal: load +9 ingredients when user scrolls near grid bottom (no button)
+  // Dedicated container infinite scroll: ONLY triggers when scrolling INSIDE the ingredients box.
+  // Clicking "Taomlarni topish" scrolls the outer page to results without touching or expanding the ingredients grid!
   useEffect(() => {
+    const scrollBox = ingredientsScrollRef.current;
     const sentinel = loadMoreSentinelRef.current;
-    if (!sentinel || !hasMoreIngredients) return;
+    if (!scrollBox || !sentinel || !hasMoreIngredients) return;
+
+    const tryLoadMore = () => {
+      const now = performance.now();
+      if (now - lastRevealAtRef.current < 200) return;
+
+      // Require actual scroll inside the ingredients box if the box is already scrollable
+      const isBoxScrollable = scrollBox.scrollHeight > scrollBox.clientHeight + 24;
+      if (isBoxScrollable && scrollBox.scrollTop < 16) return;
+
+      lastRevealAtRef.current = now;
+      setVisibleCount((prev) => Math.min(prev + INGREDIENTS_BATCH_SIZE, filteredIngredients.length));
+    };
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        if (!entry?.isIntersecting) return;
-        const now = performance.now();
-        if (now - lastRevealAtRef.current < 160) return;
-        lastRevealAtRef.current = now;
-        setVisibleCount((prev) => Math.min(prev + INGREDIENTS_BATCH_SIZE, filteredIngredients.length));
+        if (entries[0]?.isIntersecting) {
+          tryLoadMore();
+        }
       },
-      { root: null, rootMargin: '0px 0px 140px 0px', threshold: 0.01 },
+      { root: scrollBox, rootMargin: '0px 0px 100px 0px', threshold: 0.01 },
     );
 
+    const handleBoxScroll = () => {
+      const distanceToBottom =
+        scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight;
+      if (distanceToBottom <= 100) {
+        tryLoadMore();
+      }
+    };
+
     observer.observe(sentinel);
-    return () => observer.disconnect();
+    scrollBox.addEventListener('scroll', handleBoxScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      scrollBox.removeEventListener('scroll', handleBoxScroll);
+    };
   }, [hasMoreIngredients, visibleCount, filteredIngredients.length]);
 
-  // Smooth Apple-style GSAP entrance for newly revealed +9 ingredient cards only
-  useEffect(() => {
-    const prevCount = prevVisibleCountRef.current;
-    prevVisibleCountRef.current = visibleIngredients.length;
+  const animateNewCards = contextSafe((cards: Element[]) => {
+    if (cards.length === 0) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.set(cards, { clearProps: 'transform,opacity' });
+      return;
+    }
 
-    if (visibleIngredients.length <= prevCount) return;
-    const grid = ingredientsGridRef.current;
-    if (!grid) return;
-
-    ScrollTrigger.refresh();
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const newCards = Array.from(grid.children).slice(prevCount);
-    if (newCards.length === 0) return;
-
-    const tween = gsap.fromTo(
-      newCards,
-      { y: 16, opacity: 0, scale: 0.97 },
+    gsap.fromTo(
+      cards,
+      { y: 14, opacity: 0, scale: 0.97 },
       {
         y: 0,
         opacity: 1,
         scale: 1,
-        duration: 0.36,
-        stagger: 0.03,
+        duration: 0.34,
+        stagger: 0.025,
         ease: 'power3.out',
         overwrite: 'auto',
         clearProps: 'transform,opacity',
       },
     );
+  });
 
-    return () => {
-      tween.kill();
-    };
+  // Smooth Apple-style GSAP entrance for newly revealed +9 ingredient cards only.
+  // Runs via contextSafe so subsequent batches NEVER kill an in-progress batch mid-fade.
+  useEffect(() => {
+    const prevCount = prevVisibleCountRef.current;
+    prevVisibleCountRef.current = visibleIngredients.length;
+
+    const grid = ingredientsGridRef.current;
+    if (!grid) return;
+
+    if (visibleIngredients.length < prevCount) {
+      gsap.set(grid.children, { clearProps: 'transform,opacity' });
+      return;
+    }
+
+    if (visibleIngredients.length === prevCount) return;
+
+    ScrollTrigger.refresh();
+
+    const newCards = Array.from(grid.children).slice(prevCount);
+    animateNewCards(newCards);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleIngredients.length]);
 
   // Selected ingredient objects (newest first)
@@ -504,12 +591,6 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
     }
     onClearAll();
     ids.forEach((id) => onToggleIngredient(id));
-  };
-
-  const handleCardPointerMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
   };
 
   const copy = {
@@ -654,9 +735,26 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
               placeholder={copy.searchPlaceholder}
+              autoComplete="off"
+              spellCheck={false}
               className="w-full bg-transparent text-sm text-emerald-950 dark:text-emerald-50 placeholder:text-emerald-900/50 dark:placeholder:text-emerald-200/55 focus:outline-none"
             />
+            {searchQuery.trim() && filteredIngredients.length > 0 && (
+              <kbd
+                className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-950/5 dark:bg-white/10 text-emerald-900/60 dark:text-emerald-200/70 shrink-0 select-none"
+                title={
+                  locale === Locale.UZ
+                    ? 'Enter — tezkor tanlash'
+                    : locale === Locale.RU
+                    ? 'Enter — быстро выбрать'
+                    : 'Enter — quick select'
+                }
+              >
+                ↵
+              </kbd>
+            )}
             {searchQuery && (
               <button
                 type="button"
@@ -763,6 +861,32 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
             })}
           </div>
 
+          {/* Multi-word quick-add suggestion bar (e.g., "pyoz katshka" -> 1-click add both!) */}
+          {searchResult.isMultiToken && multiTokenUnselected.length > 0 && (
+            <div className="liquid-glass-strong rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border border-emerald-500/25">
+              <div className="flex items-center gap-2 min-w-0 text-xs">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="truncate font-medium" style={{ color: 'var(--lg-ink-secondary)' }}>
+                  {multiTokenUnselected.map((ing) => getName(ing)).join(' + ')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleQuickAddMultiMatches}
+                className="btn-liquid-nutri rounded-full px-3 py-1 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
+              >
+                <Plus className="w-3 h-3 stroke-[2.6]" />
+                <span>
+                  {locale === Locale.UZ
+                    ? `Hammasini qo'shish (${multiTokenUnselected.length})`
+                    : locale === Locale.RU
+                    ? `Добавить все (${multiTokenUnselected.length})`
+                    : `Add all (${multiTokenUnselected.length})`}
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* Visual Ingredient Cards Grid */}
           {visibleIngredients.length === 0 ? (
             <div
@@ -783,88 +907,94 @@ export const SmartIngredientSelector: React.FC<SmartIngredientSelectorProps> = (
               </button>
             </div>
           ) : (
-            <div ref={ingredientsGridRef} className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {visibleIngredients.map((ing) => {
-                const isSelected = selectedSet.has(ing.id);
-                const visual = getIngredientVisual(ing);
-                const label = getName(ing);
+            <div className="relative">
+              <div
+                ref={ingredientsScrollRef}
+                className="max-h-[390px] sm:max-h-[430px] overflow-y-auto pr-1 pb-2 overscroll-contain"
+              >
+                <div ref={ingredientsGridRef} className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-0.5">
+                  {visibleIngredients.map((ing) => {
+                    const isSelected = selectedSet.has(ing.id);
+                    const visual = getIngredientVisual(ing);
+                    const label = getName(ing);
 
-                return (
-                  <button
-                    key={ing.id}
-                    type="button"
-                    onMouseMove={handleCardPointerMove}
-                    onClick={(e) => {
-                      pulseCard(e.currentTarget);
-                      onToggleIngredient(ing.id);
-                    }}
-                    aria-pressed={isSelected}
-                    className={`ing-card liquid-glass ${
-                      isSelected ? 'is-selected' : ''
-                    } rounded-[22px] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-2.5 text-center`}
-                  >
-                    {/* Top-right Check / Plus Glass Badge */}
-                    <span
-                      className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition ${
-                        isSelected ? 'pill-nutri-active' : ''
-                      }`}
-                      style={
-                        !isSelected
-                          ? {
-                              background: 'var(--lg-badge-soft-bg)',
-                              color: 'var(--color-secondary)',
-                            }
-                          : undefined
-                      }
-                    >
-                      {isSelected ? (
-                        <Check className="w-3 h-3 stroke-[3]" />
-                      ) : (
-                        <Plus className="w-3 h-3 stroke-[2.6]" />
-                      )}
-                    </span>
-
-                    {/* Studio Ingredient Circular Medallion */}
-                    <div className="ing-photo-ring w-16 h-16 sm:w-20 sm:h-20 rounded-full p-2 flex items-center justify-center overflow-hidden">
-                      {visual.imageUrl ? (
-                        <img
-                          src={visual.imageUrl}
-                          alt={label}
-                          loading="lazy"
-                          className="w-full h-full object-contain"
-                        />
-                      ) : (
+                    return (
+                      <button
+                        key={ing.id}
+                        type="button"
+                        onClick={(e) => {
+                          pulseCard(e.currentTarget);
+                          onToggleIngredient(ing.id);
+                        }}
+                        aria-pressed={isSelected}
+                        className={`ing-card liquid-glass ${
+                          isSelected ? 'is-selected' : ''
+                        } rounded-[22px] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-2.5 text-center`}
+                      >
+                        {/* Top-right Check / Plus Glass Badge */}
                         <span
-                          className="text-3xl sm:text-4xl leading-none select-none"
-                          aria-hidden="true"
+                          className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition ${
+                            isSelected ? 'pill-nutri-active' : ''
+                          }`}
+                          style={
+                            !isSelected
+                              ? {
+                                  background: 'var(--lg-badge-soft-bg)',
+                                  color: 'var(--color-secondary)',
+                                }
+                              : undefined
+                          }
                         >
-                          {visual.emoji}
+                          {isSelected ? (
+                            <Check className="w-3 h-3 stroke-[3]" />
+                          ) : (
+                            <Plus className="w-3 h-3 stroke-[2.6]" />
+                          )}
                         </span>
-                      )}
-                    </div>
 
-                    {/* Localized Name */}
-                    <span
-                      className="text-[13px] sm:text-sm font-semibold tracking-tight leading-snug line-clamp-2"
-                      style={{
-                        color: isSelected ? 'var(--color-primary)' : 'var(--lg-ink-primary)',
-                      }}
-                    >
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
+                        {/* Studio Ingredient Circular Medallion */}
+                        <div className="ing-photo-ring w-16 h-16 sm:w-20 sm:h-20 rounded-full p-2 flex items-center justify-center overflow-hidden">
+                          {visual.imageUrl ? (
+                            <img
+                              src={visual.imageUrl}
+                              alt={label}
+                              loading="lazy"
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span
+                              className="text-3xl sm:text-4xl leading-none select-none"
+                              aria-hidden="true"
+                            >
+                              {visual.emoji}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Localized Name */}
+                        <span
+                          className="text-[13px] sm:text-sm font-semibold tracking-tight leading-snug line-clamp-2"
+                          style={{
+                            color: isSelected ? 'var(--color-primary)' : 'var(--lg-ink-primary)',
+                          }}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Invisible Infinite Scroll Sentinel inside the ingredients box (+9 on box scroll) */}
+                {hasMoreIngredients && (
+                  <div
+                    ref={loadMoreSentinelRef}
+                    aria-hidden="true"
+                    className="h-3 w-full pointer-events-none"
+                  />
+                )}
+              </div>
             </div>
-          )}
-
-          {/* Invisible Infinite Scroll Sentinel (+9 ingredients on scroll, no button) */}
-          {hasMoreIngredients && (
-            <div
-              ref={loadMoreSentinelRef}
-              aria-hidden="true"
-              className="h-2 w-full pointer-events-none"
-            />
           )}
 
           {/* Compact Suggest Ingredient Frosted Strip */}

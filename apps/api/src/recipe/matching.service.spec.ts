@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { MatchingService } from './matching.service.js';
 import { CuisineType, Difficulty, MatchType, SortOption } from '@recipe-finder/contracts';
 
-describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
+describe('MatchingService (Hybrid Rule + ML Matching Engine)', () => {
   let matchingService: MatchingService;
   let mockPrisma: any;
 
@@ -46,7 +46,7 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
           ingredientId: 'ing-oil',
           isRequired: true,
           isPrimary: false,
-          ingredient: { id: 'ing-oil', slug: 'cooking-oil', nameUz: 'Yog\'', nameRu: 'Масло', nameEn: 'Oil', isStaple: true },
+          ingredient: { id: 'ing-oil', slug: 'cooking-oil', nameUz: "Yog'", nameRu: 'Масло', nameEn: 'Oil', isStaple: true },
         },
         {
           id: 'ri-4',
@@ -82,7 +82,7 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
           ingredientId: 'ing-beef',
           isRequired: true,
           isPrimary: true,
-          ingredient: { id: 'ing-beef', slug: 'beef', nameUz: 'Go\'sht', nameRu: 'Мясо', nameEn: 'Beef', isStaple: false },
+          ingredient: { id: 'ing-beef', slug: 'beef', nameUz: "Go'sht", nameRu: 'Мясо', nameEn: 'Beef', isStaple: false },
         },
         {
           id: 'ri-p2',
@@ -110,13 +110,171 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
           ingredientId: 'ing-oil',
           isRequired: true,
           isPrimary: false,
-          ingredient: { id: 'ing-oil', slug: 'cooking-oil', nameUz: 'Yog\'', nameRu: 'Масло', nameEn: 'Oil', isStaple: true },
+          ingredient: { id: 'ing-oil', slug: 'cooking-oil', nameUz: "Yog'", nameRu: 'Масло', nameEn: 'Oil', isStaple: true },
+        },
+      ],
+    },
+    {
+      id: 'recipe-kompot',
+      slugUz: 'olchali-kompot',
+      slugRu: 'vishnevyj-kompot',
+      slugEn: 'cherry-compote',
+      titleUz: 'Olchali kompot',
+      titleRu: 'Вишнёвый компот',
+      titleEn: 'Cherry Compote',
+      descriptionUz: '',
+      descriptionRu: '',
+      descriptionEn: '',
+      cuisine: CuisineType.UZBEK,
+      difficulty: Difficulty.EASY,
+      prepTimeMinutes: 5,
+      cookTimeMinutes: 15,
+      totalTimeMinutes: 20,
+      featuredImage: null,
+      averageRating: 4.9,
+      ratingCount: 120,
+      ingredients: [
+        {
+          id: 'ri-k1',
+          ingredientId: 'ing-cherry',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-cherry', slug: 'cherry', nameUz: 'Olcha', nameRu: 'Вишня', nameEn: 'Cherry', isStaple: false },
+        },
+        {
+          id: 'ri-k2',
+          ingredientId: 'ing-sugar',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-sugar', slug: 'sugar', nameUz: 'Shakar', nameRu: 'Сахар', nameEn: 'Sugar', isStaple: true },
+        },
+      ],
+    },
+    {
+      id: 'recipe-achichuk',
+      slugUz: 'achchiq-chuchuk',
+      slugRu: 'achichuk',
+      slugEn: 'achichuk-salad',
+      titleUz: 'Achchiq-chuchuk salati',
+      titleRu: 'Салат Ачичук',
+      titleEn: 'Achichuk Tomato Salad',
+      descriptionUz: '',
+      descriptionRu: '',
+      descriptionEn: '',
+      cuisine: CuisineType.UZBEK,
+      difficulty: Difficulty.EASY,
+      prepTimeMinutes: 10,
+      cookTimeMinutes: 0,
+      totalTimeMinutes: 10,
+      featuredImage: null,
+      averageRating: 4.7,
+      ratingCount: 80,
+      ingredients: [
+        {
+          id: 'ri-a1',
+          ingredientId: 'ing-tomato',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-tomato', slug: 'tomato', nameUz: 'Pomidor', nameRu: 'Помидор', nameEn: 'Tomato', isStaple: false },
+        },
+        {
+          id: 'ri-a2',
+          ingredientId: 'ing-onion',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-onion', slug: 'onion', nameUz: 'Piyoz', nameRu: 'Лук', nameEn: 'Onion', isStaple: true },
+        },
+        {
+          id: 'ri-a3',
+          ingredientId: 'ing-basil',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-basil', slug: 'basil', nameUz: 'Rayhon', nameRu: 'Базилик', nameEn: 'Basil', isStaple: false },
+        },
+        {
+          id: 'ri-a4',
+          ingredientId: 'ing-chili',
+          isRequired: true,
+          isPrimary: false,
+          ingredient: { id: 'ing-chili', slug: 'chili-pepper', nameUz: 'Achchiq qalampir', nameRu: 'Перец чили', nameEn: 'Chili', isStaple: false },
+        },
+        {
+          id: 'ri-a5',
+          ingredientId: 'ing-salt',
+          isRequired: true,
+          isPrimary: false,
+          ingredient: { id: 'ing-salt', slug: 'salt', nameUz: 'Tuz', nameRu: 'Соль', nameEn: 'Salt', isStaple: true },
+        },
+      ],
+    },
+    {
+      id: 'recipe-dimlama',
+      slugUz: 'dimlama',
+      slugRu: 'dimlama',
+      slugEn: 'dimlama',
+      titleUz: 'Dimlama',
+      titleRu: 'Димлама',
+      titleEn: 'Dimlama',
+      descriptionUz: '',
+      descriptionRu: '',
+      descriptionEn: '',
+      cuisine: CuisineType.UZBEK,
+      difficulty: Difficulty.MEDIUM,
+      prepTimeMinutes: 20,
+      cookTimeMinutes: 70,
+      totalTimeMinutes: 90,
+      featuredImage: null,
+      averageRating: 4.9,
+      ratingCount: 95,
+      ingredients: [
+        {
+          id: 'ri-d1',
+          ingredientId: 'ing-beef',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-beef', slug: 'beef', nameUz: "Go'sht", nameRu: 'Мясо', nameEn: 'Beef', isStaple: false },
+        },
+        {
+          id: 'ri-d2',
+          ingredientId: 'ing-cabbage',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-cabbage', slug: 'cabbage', nameUz: 'Karam', nameRu: 'Капуста', nameEn: 'Cabbage', isStaple: false },
+        },
+        {
+          id: 'ri-d3',
+          ingredientId: 'ing-potato',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-potato', slug: 'potato', nameUz: 'Kartoshka', nameRu: 'Картофель', nameEn: 'Potato', isStaple: true },
+        },
+        {
+          id: 'ri-d4',
+          ingredientId: 'ing-carrot',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-carrot', slug: 'carrot', nameUz: 'Sabzi', nameRu: 'Морковь', nameEn: 'Carrot', isStaple: false },
+        },
+        {
+          id: 'ri-d5',
+          ingredientId: 'ing-onion',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-onion', slug: 'onion', nameUz: 'Piyoz', nameRu: 'Лук', nameEn: 'Onion', isStaple: true },
+        },
+        {
+          id: 'ri-d6',
+          ingredientId: 'ing-tomato',
+          isRequired: true,
+          isPrimary: true,
+          ingredient: { id: 'ing-tomato', slug: 'tomato', nameUz: 'Pomidor', nameRu: 'Помидор', nameEn: 'Tomato', isStaple: false },
         },
       ],
     },
   ];
 
   beforeEach(() => {
+    process.env.ML_SERVICE_ENABLED = 'false';
     mockPrisma = {
       publicRecipe: {
         findMany: async () => mockRecipes,
@@ -132,7 +290,6 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
   });
 
   it('identifies Full Match when all required ingredients are provided', async () => {
-    // User selected: egg, tomato, oil (missing optional pepper)
     const result = await matchingService.matchRecipes({
       ingredientIds: ['ing-egg', 'ing-tomato', 'ing-oil'],
     });
@@ -141,11 +298,10 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
     expect(result.fullMatches.items[0].id).toBe('recipe-omelette');
     expect(result.fullMatches.items[0].matchType).toBe(MatchType.FULL_MATCH);
     expect(result.fullMatches.items[0].missingRequiredCount).toBe(0);
-    // Missing optional ingredient does not downgrade full match
+    expect(result.fullMatches.items[0].matchedPrimaryCount).toBe(2);
   });
 
   it('identifies Partial Match when missing 1 required ingredient', async () => {
-    // For Plov (requires beef, rice, carrot, onion, oil), user has: beef, rice, carrot, oil (missing onion)
     const result = await matchingService.matchRecipes({
       ingredientIds: ['ing-beef', 'ing-rice', 'ing-carrot', 'ing-oil'],
     });
@@ -159,7 +315,6 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
   });
 
   it('identifies Partial Match when missing exactly 2 required ingredients', async () => {
-    // User has beef, rice, oil (missing carrot and onion)
     const result = await matchingService.matchRecipes({
       ingredientIds: ['ing-beef', 'ing-rice', 'ing-oil'],
     });
@@ -170,18 +325,55 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
     expect(plovMatch?.missingIngredientIds).toEqual(['ing-carrot', 'ing-onion']);
   });
 
-  it('excludes recipes missing more than 2 required ingredients', async () => {
-    // User only has oil. Plov misses beef, rice, carrot, onion (4 missing)
+  it('excludes recipes missing more than 2 required ingredients when only background staple oil matches', async () => {
     const result = await matchingService.matchRecipes({
       ingredientIds: ['ing-oil'],
     });
 
     const plovMatch = result.partialMatches.items.find((r) => r.id === 'recipe-plov');
     expect(plovMatch).toBeUndefined();
+    const kompotMatch = result.partialMatches.items.find((r) => r.id === 'recipe-kompot');
+    expect(kompotMatch).toBeUndefined();
+  });
+
+  it('never leaks unrelated 2-ingredient recipes (e.g. Olchali kompot) for potato + egg + tomato', async () => {
+    const result = await matchingService.matchRecipes({
+      ingredientIds: ['ing-potato', 'ing-egg', 'ing-tomato'],
+    });
+
+    const allReturned = [...result.fullMatches.items, ...result.partialMatches.items];
+    expect(allReturned.find((r) => r.id === 'recipe-kompot')).toBeUndefined();
+    expect(allReturned.find((r) => r.id === 'recipe-plov')).toBeUndefined();
+    // Omelette (2/2 primary: egg + tomato) should rank #1
+    expect(allReturned[0]?.id).toBe('recipe-omelette');
+    expect(allReturned[0]?.matchedIngredientNames?.map((i) => i.en)).toEqual(['Egg', 'Tomato']);
+  });
+
+  it('returns tomato-focused dishes first when only tomato is selected, excluding non-tomato dishes', async () => {
+    const result = await matchingService.matchRecipes({
+      ingredientIds: ['ing-tomato'],
+    });
+
+    const allReturned = [...result.fullMatches.items, ...result.partialMatches.items];
+    expect(allReturned.length).toBeGreaterThanOrEqual(2);
+    expect(allReturned.find((r) => r.id === 'recipe-kompot')).toBeUndefined();
+    expect(allReturned.find((r) => r.id === 'recipe-plov')).toBeUndefined();
+    // Tomato-centric Omelette / Achichuk must outrank 6-primary Dimlama
+    const achichukIdx = allReturned.findIndex((r) => r.id === 'recipe-achichuk');
+    const dimlamaIdx = allReturned.findIndex((r) => r.id === 'recipe-dimlama');
+    expect(achichukIdx).toBeGreaterThanOrEqual(0);
+    expect(dimlamaIdx).toBeGreaterThan(achichukIdx);
+  });
+
+  it('returns empty results when no ingredients are selected', async () => {
+    const result = await matchingService.matchRecipes({
+      ingredientIds: [],
+    });
+    expect(result.fullMatches.total).toBe(0);
+    expect(result.partialMatches.total).toBe(0);
   });
 
   it('respects cuisine filter', async () => {
-    // Filter by UZBEK cuisine only
     const result = await matchingService.matchRecipes({
       ingredientIds: ['ing-egg', 'ing-tomato', 'ing-oil', 'ing-beef', 'ing-rice', 'ing-carrot'],
       filters: {
@@ -189,7 +381,6 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
       },
     });
 
-    // Omelette (International) should not appear even though user has its ingredients
     const omelette = [...result.fullMatches.items, ...result.partialMatches.items].find(
       (r) => r.id === 'recipe-omelette',
     );
@@ -202,7 +393,6 @@ describe('MatchingService (Deterministic Rule-Based Matching Engine)', () => {
       sort: SortOption.TIME,
     });
 
-    // Both Omelette (15m) and Plov (90m) are full matches. Omelette should be first.
     expect(result.fullMatches.items[0].id).toBe('recipe-omelette');
     expect(result.fullMatches.items[1].id).toBe('recipe-plov');
   });

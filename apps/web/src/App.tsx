@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { Play, X, Flame, Loader2, AlertCircle, LogOut } from 'lucide-react';
 import {
   AuthProvider,
@@ -38,19 +38,52 @@ import {
 import { Navigation } from './components/Navigation.js';
 import { Header } from './components/Header.js';
 import { NutriLogo } from './components/NutriLogo.js';
-import { LandingPage, LoginIntent } from './pages/LandingPage.js';
-import { HomePage } from './pages/HomePage.js';
-import { SearchPage } from './pages/SearchPage.js';
-import { RecipeDetailPage } from './pages/RecipeDetailPage.js';
-import { MyRecipesPage, DeletedPrivateRecipeDto } from './pages/MyRecipesPage.js';
-import { FavoritesPage } from './pages/FavoritesPage.js';
-import { ProfilePage } from './pages/ProfilePage.js';
-import { CookingModeModal } from './components/CookingModeModal.js';
-import { RecipeWizardModal } from './components/RecipeWizardModal.js';
-import { ErrorReportModal } from './components/ErrorReportModal.js';
-import { SuggestionModal } from './components/SuggestionModal.js';
-import { TelegramLoginModal } from './components/TelegramLoginModal.js';
+import type { LoginIntent } from './pages/LandingPage.js';
+import type { DeletedPrivateRecipeDto } from './pages/MyRecipesPage.js';
+
+const LandingPage = lazy(() =>
+  import('./pages/LandingPage.js').then((m) => ({ default: m.LandingPage })),
+);
+const HomePage = lazy(() =>
+  import('./pages/HomePage.js').then((m) => ({ default: m.HomePage })),
+);
+const SearchPage = lazy(() =>
+  import('./pages/SearchPage.js').then((m) => ({ default: m.SearchPage })),
+);
+const RecipeDetailPage = lazy(() =>
+  import('./pages/RecipeDetailPage.js').then((m) => ({ default: m.RecipeDetailPage })),
+);
+const MyRecipesPage = lazy(() =>
+  import('./pages/MyRecipesPage.js').then((m) => ({ default: m.MyRecipesPage })),
+);
+const FavoritesPage = lazy(() =>
+  import('./pages/FavoritesPage.js').then((m) => ({ default: m.FavoritesPage })),
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage.js').then((m) => ({ default: m.ProfilePage })),
+);
+const CookingModeModal = lazy(() =>
+  import('./components/CookingModeModal.js').then((m) => ({ default: m.CookingModeModal })),
+);
+const RecipeWizardModal = lazy(() =>
+  import('./components/RecipeWizardModal.js').then((m) => ({ default: m.RecipeWizardModal })),
+);
+const ErrorReportModal = lazy(() =>
+  import('./components/ErrorReportModal.js').then((m) => ({ default: m.ErrorReportModal })),
+);
+const SuggestionModal = lazy(() =>
+  import('./components/SuggestionModal.js').then((m) => ({ default: m.SuggestionModal })),
+);
+const TelegramLoginModal = lazy(() =>
+  import('./components/TelegramLoginModal.js').then((m) => ({ default: m.TelegramLoginModal })),
+);
 import { useToast } from './components/ToastProvider.js';
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-[45vh] flex items-center justify-center">
+    <Loader2 className="w-7 h-7 animate-spin text-emerald-600 dark:text-emerald-400" />
+  </div>
+);
 
 // Deduplicate one-time magic link verification across React StrictMode double-mounts
 const magicLinkRequests = new Map<string, Promise<AuthTokensDto>>();
@@ -110,6 +143,7 @@ export const App: React.FC = () => {
   // Recipe Detail & Cooking Mode State
   const [currentRecipeDetail, setCurrentRecipeDetail] = useState<RecipeDetailDto | null>(null);
   const [activeCookingSession, setActiveCookingSession] = useState<CookingSessionDto | null>(null);
+  const [cookingModalSession, setCookingModalSession] = useState<CookingSessionDto | null>(null);
   const [cookingRecipeDetail, setCookingRecipeDetail] = useState<RecipeDetailDto | null>(null);
   const [showCookingModal, setShowCookingModal] = useState<boolean>(false);
 
@@ -333,6 +367,23 @@ export const App: React.FC = () => {
   };
 
   const loadInitialData = async () => {
+    // Fire public catalog fetches immediately in parallel with session/auth checks
+    const catalogPromise = Promise.all([
+      api.getCategories(),
+      api.getPopularIngredients(),
+      api.searchIngredients(),
+      api.getFeaturedRecipes(),
+    ])
+      .then(([cats, popular, allIngs, featured]) => {
+        setCategories(cats);
+        setPopularIngredients(popular);
+        setAllIngredients(allIngs);
+        setFeaturedRecipes(featured);
+      })
+      .catch((err) => {
+        console.error('Catalog load error:', err);
+      });
+
     try {
       // 1. Auto-login via one-time Telegram magic link (/auth/telegram/magic?token=...)
       if (initialMagicToken) {
@@ -382,18 +433,7 @@ export const App: React.FC = () => {
         setIsAuthChecking(false);
       }
 
-      // Public Catalog data (used on both Landing Page preview and Dashboard)
-      const [cats, popular, allIngs, featured] = await Promise.all([
-        api.getCategories(),
-        api.getPopularIngredients(),
-        api.searchIngredients(),
-        api.getFeaturedRecipes(),
-      ]);
-
-      setCategories(cats);
-      setPopularIngredients(popular);
-      setAllIngredients(allIngs);
-      setFeaturedRecipes(featured);
+      await catalogPromise;
     } catch (err) {
       console.error('Initial load error:', err);
       setIsAuthChecking(false);
@@ -471,7 +511,16 @@ export const App: React.FC = () => {
     setTotalPartialMatches(0);
   };
 
-  // Run Matching Engine
+  const matchReqSeqRef = useRef(0);
+  const filterDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (filterDebounceRef.current) clearTimeout(filterDebounceRef.current);
+    };
+  }, []);
+
+  // Run Matching Engine (with stale-response race guard)
   const handleFindRecipes = async (
     currentPage = 1,
     override?: {
@@ -486,6 +535,7 @@ export const App: React.FC = () => {
     const activeIngredientIds = override?.ingredientIds ?? selectedIngredientIds;
     if (activeIngredientIds.length === 0) return;
 
+    const reqSeq = ++matchReqSeqRef.current;
     const activeMatchType = override?.matchType ?? matchTypeFilter;
     const activeCuisine = override?.cuisine ?? cuisineFilter;
     const activeMaxTime =
@@ -509,6 +559,9 @@ export const App: React.FC = () => {
         limit: 6,
       });
 
+      // Ignore superseded in-flight responses
+      if (reqSeq !== matchReqSeqRef.current) return;
+
       if (currentPage === 1) {
         setFullMatches(res.fullMatches.items);
         setPartialMatches(res.partialMatches.items);
@@ -526,10 +579,21 @@ export const App: React.FC = () => {
         api.getSearchHistory().then(setSearchHistory).catch(() => {});
       }
     } catch (err: any) {
-      toast.error(err.message || 'Qidiruvda xatolik');
+      if (reqSeq === matchReqSeqRef.current) {
+        toast.error(err.message || 'Qidiruvda xatolik');
+      }
     } finally {
-      setIsMatchingLoading(false);
+      if (reqSeq === matchReqSeqRef.current) {
+        setIsMatchingLoading(false);
+      }
     }
+  };
+
+  const scheduleDebouncedMatch = (override: Parameters<typeof handleFindRecipes>[1]) => {
+    if (filterDebounceRef.current) clearTimeout(filterDebounceRef.current);
+    filterDebounceRef.current = setTimeout(() => {
+      handleFindRecipes(1, override);
+    }, 180);
   };
 
   const handleApplyIngredientPreset = async (ids: string[]) => {
@@ -732,6 +796,7 @@ export const App: React.FC = () => {
     }
     const sess = await api.startCookingSession(currentRecipeDetail.id, currentRecipeDetail.baseServings);
     setActiveCookingSession(sess);
+    setCookingModalSession(sess);
     setCookingRecipeDetail(currentRecipeDetail);
     setShowCookingModal(true);
   };
@@ -743,6 +808,7 @@ export const App: React.FC = () => {
         currentRecipeDetail?.id === activeCookingSession.recipeId
           ? currentRecipeDetail
           : await api.getRecipe(activeCookingSession.recipeId, activeCookingSession.servings);
+      setCookingModalSession(activeCookingSession);
       setCookingRecipeDetail(detail);
       setShowCookingModal(true);
     } catch (err) {
@@ -827,24 +893,30 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        <LandingPage
-          locale={locale}
-          onChangeLocale={handleChangeLocale}
-          isDark={isDark}
-          onToggleDarkMode={handleToggleDarkMode}
-          onOpenLogin={(intent) => {
-            pendingLoginIntentRef.current = intent ?? null;
-            setShowAuthModal(true);
-          }}
-          featuredRecipes={featuredRecipes}
-        />
+        <Suspense fallback={<RouteFallback />}>
+          <LandingPage
+            locale={locale}
+            onChangeLocale={handleChangeLocale}
+            isDark={isDark}
+            onToggleDarkMode={handleToggleDarkMode}
+            onOpenLogin={(intent) => {
+              pendingLoginIntentRef.current = intent ?? null;
+              setShowAuthModal(true);
+            }}
+            featuredRecipes={featuredRecipes}
+          />
+        </Suspense>
 
-        <TelegramLoginModal
-          isOpen={showAuthModal}
-          onClose={() => setShowAuthModal(false)}
-          locale={locale}
-          onSuccess={(user) => handleAuthenticatedUser(user, { showWelcomeToast: true })}
-        />
+        {showAuthModal && (
+          <Suspense fallback={null}>
+            <TelegramLoginModal
+              isOpen={showAuthModal}
+              onClose={() => setShowAuthModal(false)}
+              locale={locale}
+              onSuccess={(user) => handleAuthenticatedUser(user, { showWelcomeToast: true })}
+            />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -882,6 +954,7 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
+          <Suspense fallback={<RouteFallback />}>
           {/* If Recipe Detail is Open */}
           {selectedRecipeId && currentRecipeDetail ? (
             <RecipeDetailPage
@@ -945,27 +1018,27 @@ export const App: React.FC = () => {
                   matchTypeFilter={matchTypeFilter}
                   setMatchTypeFilter={(val) => {
                     setMatchTypeFilter(val);
-                    handleFindRecipes(1, { matchType: val });
+                    scheduleDebouncedMatch({ matchType: val });
                   }}
                   cuisineFilter={cuisineFilter}
                   setCuisineFilter={(val) => {
                     setCuisineFilter(val);
-                    handleFindRecipes(1, { cuisine: val });
+                    scheduleDebouncedMatch({ cuisine: val });
                   }}
                   maxTimeFilter={maxTimeFilter}
                   setMaxTimeFilter={(val) => {
                     setMaxTimeFilter(val);
-                    handleFindRecipes(1, { maxTimeMinutes: val });
+                    scheduleDebouncedMatch({ maxTimeMinutes: val });
                   }}
                   difficultyFilter={difficultyFilter}
                   setDifficultyFilter={(val) => {
                     setDifficultyFilter(val);
-                    handleFindRecipes(1, { difficulty: val });
+                    scheduleDebouncedMatch({ difficulty: val });
                   }}
                   sortBy={sortBy}
                   setSortBy={(val) => {
                     setSortBy(val);
-                    handleFindRecipes(1, { sort: val });
+                    scheduleDebouncedMatch({ sort: val });
                   }}
                   onLoadMore={() => handleFindRecipes(page + 1)}
                   hasMore={fullMatches.length + partialMatches.length < totalFullMatches + totalPartialMatches}
@@ -1073,6 +1146,7 @@ export const App: React.FC = () => {
               )}
             </>
           )}
+          </Suspense>
         </main>
       </div>
 
@@ -1118,19 +1192,26 @@ export const App: React.FC = () => {
         )}
 
       {/* Modals */}
-      {showCookingModal && (cookingRecipeDetail || currentRecipeDetail) && activeCookingSession && (
+      <Suspense fallback={null}>
+      {showCookingModal && (cookingRecipeDetail || currentRecipeDetail) && (cookingModalSession || activeCookingSession) && (
         <CookingModeModal
           recipe={(cookingRecipeDetail || currentRecipeDetail)!}
-          session={activeCookingSession}
-          onClose={() => setShowCookingModal(false)}
+          session={(cookingModalSession || activeCookingSession)!}
+          onClose={() => {
+            setShowCookingModal(false);
+            setCookingModalSession(null);
+          }}
           onSessionUpdate={(updated) => {
+            setCookingModalSession(updated);
             setActiveCookingSession(
               updated.status === CookingSessionStatus.ACTIVE ? updated : null,
             );
           }}
           onComplete={async () => {
             setActiveCookingSession(null);
+            setCookingModalSession(null);
             setCookingRecipeDetail(null);
+            setShowCookingModal(false);
             if (currentRecipeDetail) {
               await handleSelectRecipe(currentRecipeDetail.id);
             }
@@ -1154,14 +1235,20 @@ export const App: React.FC = () => {
       {showReportModal && currentRecipeDetail && (
         <ErrorReportModal
           recipeId={currentRecipeDetail.id}
-          recipeTitle={currentRecipeDetail.titleUz}
+          recipeTitle={
+            locale === Locale.RU
+              ? currentRecipeDetail.titleRu
+              : locale === Locale.EN
+              ? currentRecipeDetail.titleEn
+              : currentRecipeDetail.titleUz
+          }
           onClose={() => setShowReportModal(false)}
           locale={locale}
         />
       )}
 
       {showSuggestionModal && (
-        <SuggestionModal onClose={() => setShowSuggestionModal(false)} />
+        <SuggestionModal onClose={() => setShowSuggestionModal(false)} locale={locale} />
       )}
 
       {showAuthModal && (
@@ -1172,6 +1259,7 @@ export const App: React.FC = () => {
           onSuccess={(user) => handleAuthenticatedUser(user)}
         />
       )}
+      </Suspense>
 
       {/* Apple Liquid Glass Logout Confirmation Modal */}
       {showLogoutConfirm && (

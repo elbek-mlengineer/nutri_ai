@@ -222,7 +222,16 @@ export interface RecipeCardDto {
   matchType?: MatchType;
   matchedRequiredCount?: number;
   totalRequiredCount?: number;
+  matchedPrimaryCount?: number;
+  totalPrimaryCount?: number;
   missingRequiredCount?: number;
+  matchedIngredientNames?: {
+    uz: string;
+    ru: string;
+    en: string;
+    isPrimary: boolean;
+    isRequired?: boolean;
+  }[];
   missingIngredientIds?: string[];
   missingIngredientNames?: {
     uz: string;
@@ -519,3 +528,5 @@ export interface NotificationDto {
   isRead: boolean;
   createdAt: string;
 }
+
+export * from './ingredient-search.js';

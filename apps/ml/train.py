@@ -1,9 +1,11 @@
-"""Train and evaluate the LightGBM Recipe Ranker model.
+"""Train and evaluate the LightGBM Recipe Ranker model (v2).
 
 Reads datasets/recipes_dataset.json, generates realistic synthetic user pantry
-scenarios (full match, missing staples, category substitutions, partial matches,
-hard negatives), trains a LightGBM regressor, evaluates RMSE / NDCG@5 / Top-1
-on held-out unseen recipes, and saves the artifact bundle to:
+scenarios (full match, missing staples, single/few primary discovery queries,
+culinary substitutions, partial matches, staple-only negatives, zero-match hard
+negatives), trains a LightGBM regressor, evaluates RMSE / NDCG@5 / Top-1 /
+single-ingredient precision on held-out unseen recipes, and saves the artifact
+bundle to:
   apps/ml/artifacts/recipe_ranker.joblib
 """
 
@@ -21,12 +23,16 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 from features import (
     FEATURE_NAMES,
+    SLUG_TO_SUB_GROUP,
     RecipeIngredientInfo,
     RecipeRecord,
     build_ingredient_category_map,
     build_tfidf_vectorizer,
+    compute_primary_prominence,
     extract_pair_features,
     find_category_substitutions,
+    get_core_required_ingredients,
+    get_hero_primary_ingredients,
 )
 
 
@@ -70,65 +76,87 @@ def compute_ground_truth_relevance(
     recipe: RecipeRecord,
     ingredient_categories: Dict[str, str],
 ) -> float:
-    """Smooth ground-truth culinary feasibility score in [0.0, 1.0].
+    """Smooth ground-truth culinary feasibility & ingredient-focus score in [0.0, 1.0].
 
-    Used to label synthetic pantry scenarios consistently so LightGBM learns
-    the nonlinear interaction between primary/required/staple coverage,
-    category substitutions, and TF-IDF distinctiveness.
+    Handles both:
+    - Full-pantry queries (4+ ingredients): emphasizes recipe completeness and
+      low missing core ingredients.
+    - Focused discovery queries (1-3 ingredients, e.g. 'tomato' or 'potato, egg, tomato'):
+      strongly prioritizes dishes where the selected ingredients are primary star
+      ingredients, while strictly scoring zero-overlap dishes as 0.0.
     """
     required = [ing for ing in recipe.ingredients if ing.is_required]
-    primary = [ing for ing in recipe.ingredients if ing.is_primary]
-    non_staple_req = [ing for ing in required if not ing.is_staple]
+    primary = get_hero_primary_ingredients(recipe.ingredients)
+    core_req = get_core_required_ingredients(recipe.ingredients)
     optional = [ing for ing in recipe.ingredients if not ing.is_required]
 
-    if not required:
+    if not required or not user_set:
+        return 0.0
+
+    matched_all = [ing for ing in recipe.ingredients if ing.slug in user_set]
+    if not matched_all:
         return 0.0
 
     matched_req = [ing for ing in required if ing.slug in user_set]
     matched_prim = [ing for ing in primary if ing.slug in user_set]
-    matched_non_staple = [ing for ing in non_staple_req if ing.slug in user_set]
+    matched_core = [ing for ing in core_req if ing.slug in user_set]
     matched_opt = [ing for ing in optional if ing.slug in user_set]
 
     req_cov = len(matched_req) / len(required)
     prim_cov = len(matched_prim) / len(primary) if primary else req_cov
-    non_staple_cov = (
-        len(matched_non_staple) / len(non_staple_req) if non_staple_req else req_cov
-    )
+    prim_prominence = compute_primary_prominence(user_set, primary, req_cov)
+    core_cov = len(matched_core) / len(core_req) if core_req else req_cov
     opt_cov = len(matched_opt) / len(optional) if optional else 1.0
+
+    selected_in_prim = len(matched_prim) / len(user_set)
+    user_util = len(matched_all) / len(user_set)
 
     subs = find_category_substitutions(user_set, recipe.ingredients, ingredient_categories)
     sub_bonus = 0.0
-    if subs:
-        # Category substitution recovers ~65% of a missing required non-staple ingredient
-        sub_bonus = min(0.22, (0.65 * len(subs)) / max(len(non_staple_req), 1) * 0.45)
+    if subs and (len(matched_prim) >= 1 or len(matched_core) >= 1):
+        sub_bonus = min(0.18, (0.60 * len(subs)) / max(len(core_req), 1) * 0.42)
 
-    missing_non_staple = len(non_staple_req) - len(matched_non_staple)
-    missing_primary = len(primary) - len(matched_prim)
-
-    # Core weighted score
-    score = (
-        0.38 * prim_cov
-        + 0.32 * non_staple_cov
-        + 0.22 * req_cov
-        + 0.08 * opt_cov
+    completeness = (
+        0.34 * prim_prominence
+        + 0.28 * core_cov
+        + 0.24 * req_cov
+        + 0.08 * prim_cov
+        + 0.06 * opt_cov
         + sub_bonus
     )
 
-    # Sharp penalty if too many non-staple or primary ingredients are missing (unsubstituted)
-    effective_missing_ns = max(0, missing_non_staple - len(subs))
-    if effective_missing_ns >= 3:
-        score *= 0.45
-    elif effective_missing_ns == 2:
-        score *= 0.78
-    elif effective_missing_ns == 1:
-        score *= 0.90
+    query_focus = 0.68 * selected_in_prim + 0.32 * user_util
 
-    if missing_primary >= 2 and len(subs) == 0:
-        score *= 0.55
+    if len(user_set) <= 3:
+        score = 0.70 * completeness + 0.30 * query_focus * (0.42 + 0.58 * prim_prominence)
+    else:
+        score = 0.88 * completeness + 0.12 * query_focus
 
-    # If user has none of the non-staple ingredients, dish cannot be made
-    if len(matched_non_staple) == 0 and len(subs) == 0:
-        score = min(score, 0.08)
+    missing_core = len(core_req) - len(matched_core)
+    effective_missing_core = max(0, missing_core - len(subs))
+
+    if len(user_set) >= 4:
+        if effective_missing_core >= 3:
+            score *= 0.50
+        elif effective_missing_core == 2:
+            score *= 0.80
+        elif effective_missing_core == 1:
+            score *= 0.92
+    else:
+        if effective_missing_core >= 4:
+            score *= 0.68
+        elif effective_missing_core == 3:
+            score *= 0.82
+        elif effective_missing_core == 2:
+            score *= 0.92
+
+    # Demote dishes where none of the dish's primary ingredients matched
+    if primary and len(matched_prim) == 0:
+        score *= 0.40
+
+    # If none of the core ingredients matched (e.g., only salt/oil matched), cap very low
+    if len(matched_core) == 0:
+        score = min(score, 0.10)
 
     return float(np.clip(score, 0.0, 1.0))
 
@@ -136,10 +164,9 @@ def compute_ground_truth_relevance(
 def generate_training_pairs(
     recipes: Sequence[RecipeRecord],
     all_slugs: Sequence[str],
-    cat_to_slugs: Dict[str, List[str]],
     ingredient_categories: Dict[str, str],
     rng: random.Random,
-    samples_per_recipe: int = 120,
+    samples_per_recipe: int = 160,
 ) -> Tuple[List[Set[str]], List[RecipeRecord], List[float]]:
     """Generate diverse, realistic (user_pantry, recipe, target_score) triplets."""
     user_sets: List[Set[str]] = []
@@ -148,11 +175,13 @@ def generate_training_pairs(
 
     for recipe in recipes:
         req = [i for i in recipe.ingredients if i.is_required]
-        non_staple_req = [i for i in req if not i.is_staple]
-        staple_req = [i for i in req if i.is_staple]
-        prim = [i for i in recipe.ingredients if i.is_primary]
+        core_req = get_core_required_ingredients(recipe.ingredients)
+        core_slugs = {i.slug for i in core_req}
+        non_primary_staples = [i for i in req if i.slug not in core_slugs]
+        prim = get_hero_primary_ingredients(recipe.ingredients)
         opt = [i for i in recipe.ingredients if not i.is_required]
         recipe_slugs = {i.slug for i in recipe.ingredients}
+        unrelated_slugs = [s for s in all_slugs if s not in recipe_slugs]
 
         for _ in range(samples_per_recipe):
             scenario = rng.choices(
@@ -162,11 +191,14 @@ def generate_training_pairs(
                     "missing_1_req",
                     "category_sub",
                     "missing_2_req",
+                    "single_primary",
+                    "few_primaries",
                     "partial_low",
+                    "staple_only",
                     "hard_negative",
-                    "random_negative",
+                    "zero_match_negative",
                 ],
-                weights=[16, 12, 16, 14, 12, 10, 12, 8],
+                weights=[14, 10, 13, 12, 10, 11, 12, 7, 5, 8, 8],
                 k=1,
             )[0]
 
@@ -177,62 +209,93 @@ def generate_training_pairs(
                 for o in opt:
                     if rng.random() < 0.5:
                         pantry.add(o.slug)
-                # Add 0-5 random extra fridge items
-                extras = rng.sample(all_slugs, k=rng.randint(0, 5))
-                pantry.update(extras)
+                pantry.update(rng.sample(all_slugs, k=rng.randint(0, 5)))
 
             elif scenario == "missing_staples":
-                pantry.update(i.slug for i in non_staple_req)
-                if staple_req:
-                    keep = rng.sample(staple_req, k=rng.randint(0, max(0, len(staple_req) - 1)))
+                pantry.update(i.slug for i in core_req)
+                if non_primary_staples:
+                    keep = rng.sample(
+                        non_primary_staples,
+                        k=rng.randint(0, max(0, len(non_primary_staples) - 1)),
+                    )
                     pantry.update(i.slug for i in keep)
                 pantry.update(rng.sample(all_slugs, k=rng.randint(0, 4)))
 
             elif scenario == "missing_1_req":
                 pantry.update(i.slug for i in req)
-                if non_staple_req:
-                    drop = rng.choice(non_staple_req)
+                if core_req:
+                    drop = rng.choice(core_req)
                     pantry.discard(drop.slug)
                 pantry.update(rng.sample(all_slugs, k=rng.randint(0, 4)))
 
             elif scenario == "category_sub":
                 pantry.update(i.slug for i in req)
-                candidates = [i for i in non_staple_req if len(cat_to_slugs.get(i.category, [])) > 1]
+                candidates = [i for i in core_req if i.slug in SLUG_TO_SUB_GROUP]
                 if candidates:
                     drop = rng.choice(candidates)
                     pantry.discard(drop.slug)
-                    alt_pool = [s for s in cat_to_slugs[drop.category] if s not in recipe_slugs]
+                    _, members = SLUG_TO_SUB_GROUP[drop.slug]
+                    alt_pool = [s for s in members if s not in recipe_slugs]
                     if alt_pool:
                         pantry.add(rng.choice(alt_pool))
                 pantry.update(rng.sample(all_slugs, k=rng.randint(0, 3)))
 
             elif scenario == "missing_2_req":
                 pantry.update(i.slug for i in req)
-                k_drop = min(2, len(non_staple_req))
+                k_drop = min(2, len(core_req))
                 if k_drop > 0:
-                    for drop in rng.sample(non_staple_req, k=k_drop):
+                    for drop in rng.sample(core_req, k=k_drop):
                         pantry.discard(drop.slug)
                 pantry.update(rng.sample(all_slugs, k=rng.randint(0, 4)))
+
+            elif scenario == "single_primary":
+                # Simulates a user selecting just 1 ingredient (e.g., "tomato")
+                pool = prim if prim else req
+                if pool:
+                    pantry.add(rng.choice(pool).slug)
+
+            elif scenario == "few_primaries":
+                # Simulates a user selecting 2-3 ingredients (e.g., "potato, egg, tomato")
+                pool = prim if prim else req
+                if pool:
+                    k_take = rng.randint(1, min(3, len(pool)))
+                    pantry.update(i.slug for i in rng.sample(pool, k=k_take))
+                if unrelated_slugs and rng.random() < 0.7:
+                    pantry.update(rng.sample(unrelated_slugs, k=rng.randint(1, 2)))
 
             elif scenario == "partial_low":
                 k_keep = max(1, int(len(req) * rng.uniform(0.25, 0.55)))
                 for keep in rng.sample(req, k=min(k_keep, len(req))):
                     pantry.add(keep.slug)
-                pantry.update(rng.sample(all_slugs, k=rng.randint(1, 5)))
+                pantry.update(rng.sample(all_slugs, k=rng.randint(1, 4)))
+
+            elif scenario == "staple_only":
+                if non_primary_staples:
+                    k_take = rng.randint(1, len(non_primary_staples))
+                    pantry.update(i.slug for i in rng.sample(non_primary_staples, k=k_take))
+                if unrelated_slugs:
+                    pantry.update(rng.sample(unrelated_slugs, k=rng.randint(0, 2)))
 
             elif scenario == "hard_negative":
-                # Pantry from a different random recipe (often shares salt/onion/oil)
                 other = rng.choice(recipes)
                 if other.recipe_id == recipe.recipe_id and len(recipes) > 1:
                     other = recipes[(recipes.index(recipe) + 1) % len(recipes)]
                 pantry.update(i.slug for i in other.ingredients if i.is_required)
 
-            else:  # random_negative
-                pantry.update(rng.sample(all_slugs, k=rng.randint(2, 8)))
+            else:  # zero_match_negative
+                if unrelated_slugs:
+                    k_pick = min(len(unrelated_slugs), rng.randint(1, 6))
+                    pantry.update(rng.sample(unrelated_slugs, k=k_pick))
+
+            if not pantry:
+                continue
 
             label = compute_ground_truth_relevance(pantry, recipe, ingredient_categories)
-            # Small realistic noise to prevent brittle step-functions
-            noisy_label = float(np.clip(label + rng.gauss(0.0, 0.015), 0.0, 1.0))
+            # Zero-match examples stay strictly 0.0 so the model learns a sharp boundary
+            if label == 0.0:
+                noisy_label = 0.0
+            else:
+                noisy_label = float(np.clip(label + rng.gauss(0.0, 0.012), 0.0, 1.0))
 
             user_sets.append(pantry)
             target_recipes.append(recipe)
@@ -248,7 +311,6 @@ def build_feature_matrix(
     idf_map: Dict[str, float],
     ingredient_categories: Dict[str, str],
 ) -> np.ndarray:
-    # Precompute recipe TF-IDF vectors for speed
     unique_recipes = {r.recipe_id: r for r in recipes}
     recipe_vecs: Dict[str, np.ndarray] = {}
     rec_ids = list(unique_recipes.keys())
@@ -284,7 +346,7 @@ def evaluate_ranking_metrics(
     ingredient_categories: Dict[str, str],
     rng: random.Random,
 ) -> Dict[str, float]:
-    """Simulate real pantry queries for held-out test recipes and compute Top-1, Hit@5, NDCG@5."""
+    """Simulate full-pantry and single-ingredient queries on held-out recipes."""
     rec_corpus = [[ing.slug for ing in r.ingredients] for r in all_recipes]
     rec_vecs = vectorizer.transform(rec_corpus).toarray()
 
@@ -293,7 +355,6 @@ def evaluate_ranking_metrics(
     ndcg_at_5_scores: List[float] = []
 
     for target in test_recipes:
-        # Simulate a user who has all required ingredients of target + 2 random extras
         pantry = {i.slug for i in target.ingredients if i.is_required}
         pantry.update(rng.sample(all_slugs, k=2))
         u_vec = vectorizer.transform([sorted(pantry)]).toarray()[0]
@@ -312,7 +373,12 @@ def evaluate_ranking_metrics(
                 for idx, r in enumerate(all_recipes)
             ]
         )
-        preds = model.predict(feats)
+        preds = np.clip(model.predict(feats), 0.0, 1.0)
+        # Apply same zero-match guardrail as serving
+        for idx, r in enumerate(all_recipes):
+            if not any(ing.slug in pantry for ing in r.ingredients):
+                preds[idx] = 0.0
+
         ranked_indices = np.argsort(-preds)
         top5_ids = [all_recipes[i].recipe_id for i in ranked_indices[:5]]
 
@@ -321,7 +387,6 @@ def evaluate_ranking_metrics(
         if target.recipe_id in top5_ids:
             hit_at_5 += 1
 
-        # Compute NDCG@5 against ground truth relevance
         gt_rels = np.array(
             [
                 compute_ground_truth_relevance(pantry, r, ingredient_categories)
@@ -335,11 +400,47 @@ def evaluate_ranking_metrics(
         idcg = float(np.sum(ideal_rels / discounts))
         ndcg_at_5_scores.append(dcg / idcg if idcg > 0 else 1.0)
 
+    # Single-ingredient primary precision@5 across common primary ingredients
+    probe_slugs = ["tomato", "potato", "egg", "chicken", "beef", "rice", "apple", "cherry"]
+    single_p5_scores: List[float] = []
+    for slug in probe_slugs:
+        pantry = {slug}
+        u_vec = vectorizer.transform([[slug]]).toarray()[0]
+        feats = np.vstack(
+            [
+                extract_pair_features(
+                    user_slugs=pantry,
+                    recipe=r,
+                    vectorizer=vectorizer,
+                    idf_map=idf_map,
+                    ingredient_categories=ingredient_categories,
+                    user_tfidf_vec=u_vec,
+                    recipe_tfidf_vec=rec_vecs[idx],
+                )
+                for idx, r in enumerate(all_recipes)
+            ]
+        )
+        preds = np.clip(model.predict(feats), 0.0, 1.0)
+        for idx, r in enumerate(all_recipes):
+            if not any(ing.slug in pantry for ing in r.ingredients):
+                preds[idx] = 0.0
+        ranked = [i for i in np.argsort(-preds) if preds[i] > 0.0][:5]
+        if ranked:
+            hits = sum(
+                1
+                for i in ranked
+                if any(ing.slug == slug and ing.is_primary for ing in all_recipes[i].ingredients)
+            )
+            single_p5_scores.append(hits / len(ranked))
+
     n = max(len(test_recipes), 1)
     return {
         "top1_accuracy": round(top1_hits / n, 4),
         "hit_at_5": round(hit_at_5 / n, 4),
         "ndcg_at_5": round(float(np.mean(ndcg_at_5_scores)), 4),
+        "single_ingredient_primary_p5": round(float(np.mean(single_p5_scores)), 4)
+        if single_p5_scores
+        else 1.0,
     }
 
 
@@ -352,10 +453,6 @@ def main() -> None:
     ingredient_categories = build_ingredient_category_map(recipes)
     all_slugs = sorted(ingredient_categories.keys())
 
-    cat_to_slugs: Dict[str, List[str]] = {}
-    for slug, cat in ingredient_categories.items():
-        cat_to_slugs.setdefault(cat, []).append(slug)
-
     # Split recipes 80/20 so test evaluation is on completely UNSEEN recipes
     shuffled = list(recipes)
     rng.shuffle(shuffled)
@@ -364,12 +461,11 @@ def main() -> None:
     test_recipes = shuffled[split_idx:]
     print(f"Split: {len(train_recipes)} train recipes, {len(test_recipes)} held-out test recipes")
 
-    # Generate synthetic training & test pairs
     train_u, train_r, train_y = generate_training_pairs(
-        train_recipes, all_slugs, cat_to_slugs, ingredient_categories, rng, samples_per_recipe=150
+        train_recipes, all_slugs, ingredient_categories, rng, samples_per_recipe=180
     )
     test_u, test_r, test_y = generate_training_pairs(
-        test_recipes, all_slugs, cat_to_slugs, ingredient_categories, rng, samples_per_recipe=80
+        test_recipes, all_slugs, ingredient_categories, rng, samples_per_recipe=90
     )
 
     print(f"Building feature matrices ({len(train_y)} train pairs, {len(test_y)} test pairs)...")
@@ -380,7 +476,7 @@ def main() -> None:
     y_test = np.array(test_y, dtype=np.float32)
 
     model = lgb.LGBMRegressor(
-        n_estimators=300,
+        n_estimators=400,
         learning_rate=0.05,
         num_leaves=31,
         subsample_for_bin=50000,
@@ -432,12 +528,13 @@ def main() -> None:
         zip(FEATURE_NAMES, model.feature_importances_),
         key=lambda x: -x[1],
     )
-    for name, imp in importances[:8]:
+    for name, imp in importances[:10]:
         print(f"  {name}: {imp}")
 
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     bundle = {
         "model": model,
+        "model_version": "lgbm-ranker-v2",
         "vectorizer": vectorizer,
         "idf_map": idf_map,
         "ingredient_categories": ingredient_categories,

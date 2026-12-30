@@ -1,3 +1,4 @@
+import { resolveRecipeImageUrl } from '../lib/recipe-image-url.js';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   BookOpen,
@@ -350,7 +351,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
                         <div className="flex items-center gap-3 min-w-0">
                           {r.featuredImage ? (
                             <img
-                              src={r.featuredImage}
+                              src={resolveRecipeImageUrl(r.featuredImage)}
                               alt={r.titleUz}
                               loading="lazy"
                               className="w-10 h-10 rounded-xl object-cover shrink-0 border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800"
@@ -492,7 +493,7 @@ export const AdminRecipesPage: React.FC<AdminRecipesPageProps> = ({
             {selectedRecipe.featuredImage ? (
               <div className="relative rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-800 h-48">
                 <img
-                  src={selectedRecipe.featuredImage}
+                  src={resolveRecipeImageUrl(selectedRecipe.featuredImage)}
                   alt={selectedRecipe.titleUz}
                   className="w-full h-full object-cover"
                 />

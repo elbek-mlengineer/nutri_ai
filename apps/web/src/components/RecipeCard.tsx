@@ -1,3 +1,4 @@
+import { resolveRecipeImageUrl } from '../lib/recipe-image-url.js';
 import React from 'react';
 import { Clock, Star, Heart, Flame, Sparkles } from 'lucide-react';
 import { MatchType, RecipeCardDto, Locale } from '@recipe-finder/contracts';
@@ -53,7 +54,7 @@ export const RecipeCard: React.FC<RecipeCardProps> = ({
       >
         {recipe.featuredImage ? (
           <img
-            src={recipe.featuredImage}
+            src={resolveRecipeImageUrl(recipe.featuredImage)}
             alt={title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             loading="lazy"

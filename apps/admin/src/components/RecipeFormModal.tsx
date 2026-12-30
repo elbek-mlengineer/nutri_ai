@@ -1,3 +1,4 @@
+import { isManagedRecipeImagePath, resolveRecipeImageUrl } from '../lib/recipe-image-url.js';
 import React, { useState, useEffect } from 'react';
 import {
   X,
@@ -563,7 +564,7 @@ export const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
-                      type="url"
+                      type={isManagedRecipeImagePath(featuredImage) ? "text" : "url"}
                       value={featuredImage}
                       onChange={(e) => setFeaturedImage(e.target.value)}
                       placeholder="https://images.unsplash.com/... yoki fayl yuklang"
@@ -593,7 +594,7 @@ export const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
                   {featuredImage.trim() && (
                     <div className="flex items-center gap-3 pt-1">
                       <img
-                        src={featuredImage}
+                        src={resolveRecipeImageUrl(featuredImage)}
                         alt="Preview"
                         className="w-28 h-20 object-cover rounded-xl border border-stone-200 dark:border-stone-700 bg-white"
                         onError={(e) => {

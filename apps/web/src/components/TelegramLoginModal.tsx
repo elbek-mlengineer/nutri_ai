@@ -139,10 +139,18 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const verifyingRef = useRef(false);
+  const hasAutoFocusedOnApproveRef = useRef(false);
+  const onSuccessRef = useRef(onSuccess);
+  const onCloseRef = useRef(onClose);
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const stepPanelRef = useRef<HTMLDivElement>(null);
   const otpRowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onCloseRef.current = onClose;
+  }, [onSuccess, onClose]);
 
   // Modal materialize entrance animation (Apple spring-like power3.out)
   useGSAP(
@@ -220,6 +228,7 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
       setShowHelp(false);
       setError(null);
       verifyingRef.current = false;
+      hasAutoFocusedOnApproveRef.current = false;
     }
   }, [isOpen]);
 
@@ -277,8 +286,8 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
           try {
             const loginRes = await api.pollTelegramBotAuth(session.code);
             if (!cancelled && loginRes.status === 'APPROVED' && loginRes.user) {
-              onSuccess(loginRes.user);
-              onClose();
+              onSuccessRef.current(loginRes.user);
+              onCloseRef.current();
               return;
             }
           } catch (err: any) {
@@ -293,8 +302,13 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
           }
           return;
         }
-        if (res.status === 'APPROVED') {
-          inputRefs.current[0]?.focus();
+        if (res.status === 'APPROVED' && !hasAutoFocusedOnApproveRef.current) {
+          hasAutoFocusedOnApproveRef.current = true;
+          const activeEl = document.activeElement;
+          const alreadyFocusedInOtp = inputRefs.current.some((el) => el && el === activeEl);
+          if (!alreadyFocusedInOtp) {
+            inputRefs.current[0]?.focus();
+          }
         }
       } catch {
         // Ignore transient network errors while polling
@@ -306,7 +320,7 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [isOpen, step, session, sessionStatus, onSuccess, onClose, copy.errInvalidCode]);
+  }, [isOpen, step, session, sessionStatus, copy.errInvalidCode]);
 
   if (!isOpen) return null;
 
@@ -326,6 +340,7 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
       setPhoneMasked(undefined);
       setOtpDigits(['', '', '', '', '', '']);
       setSecondsLeft(init.expiresInSeconds);
+      hasAutoFocusedOnApproveRef.current = false;
       setStep('verify');
 
       // Open Telegram bot in a new tab/app while keeping this tab on Step 2 (6-digit code entry)
@@ -361,22 +376,35 @@ export const TelegramLoginModal: React.FC<TelegramLoginModalProps> = ({
     const digits = raw.replace(/\D/g, '');
     setError(null);
 
-    if (digits.length > 1) {
+    // Handle full 6-digit autofill / multi-digit paste cleanly without wiping when overwriting a single digit
+    if (digits.length >= 6) {
       const next = Array.from({ length: 6 }, (_, i) => digits[i] || '');
       setOtpDigits(next);
-      inputRefs.current[Math.min(digits.length, 5)]?.focus();
-      const joined = next.join('');
-      if (joined.length === 6) {
-        void submitOtp(joined);
-      }
+      inputRefs.current[5]?.focus();
+      void submitOtp(next.join(''));
       return;
     }
 
+    const prevDigit = otpDigits[index];
+    let singleDigit = '';
+    if (digits.length === 1) {
+      singleDigit = digits;
+    } else if (digits.length > 1) {
+      // User typed a new digit while a digit was already in this box
+      if (prevDigit && digits.startsWith(prevDigit)) {
+        singleDigit = digits.slice(1, 2);
+      } else if (prevDigit && digits.endsWith(prevDigit)) {
+        singleDigit = digits.slice(0, 1);
+      } else {
+        singleDigit = digits.slice(-1);
+      }
+    }
+
     const next = [...otpDigits];
-    next[index] = digits.slice(-1);
+    next[index] = singleDigit;
     setOtpDigits(next);
 
-    if (digits && index < 5) {
+    if (singleDigit && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
 

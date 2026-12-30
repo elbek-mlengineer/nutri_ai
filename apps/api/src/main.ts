@@ -32,8 +32,14 @@ async function bootstrap() {
   app.use(json({ limit: '10mb' }));
   app.use(urlencoded({ extended: true, limit: '10mb' }));
 
-  // Serve locally uploaded images (e.g. /uploads/recipes/<uuid>.jpg)
-  app.use('/uploads', express.static(UPLOADS_ROOT_DIR));
+  // Serve locally uploaded images with long browser caching (e.g. /uploads/recipes/<uuid>.jpg)
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_ROOT_DIR, {
+      maxAge: '30d',
+      etag: true,
+    }),
+  );
 
   // Global prefix
   app.setGlobalPrefix('api/v1');
@@ -62,9 +68,26 @@ async function bootstrap() {
       : [];
 
   const allowedOrigins = Array.from(new Set([...envOrigins, ...devFallbackOrigins]));
+  const isDev = process.env.NODE_ENV !== 'production';
 
   app.enableCors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const cleanOrigin = normalizeOrigin(origin);
+      if (allowedOrigins.includes(cleanOrigin)) {
+        callback(null, true);
+        return;
+      }
+      // In local development, allow any localhost / 127.0.0.1 port (e.g. Vite fallback 3002, 3003)
+      if (isDev && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleanOrigin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`CORS blocked for origin: ${origin}`), false);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],

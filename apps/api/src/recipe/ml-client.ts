@@ -8,6 +8,8 @@ export interface MlRankedRecipe {
   recipeId: string;
   mlScore: number;
   rawScore: number;
+  matchedSlugs?: string[];
+  matchedPrimarySlugs?: string[];
   substitutions: MlSubstitutionDto[];
 }
 

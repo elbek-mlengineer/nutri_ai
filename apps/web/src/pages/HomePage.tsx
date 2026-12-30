@@ -1,3 +1,4 @@
+import { resolveRecipeImageUrl } from '../lib/recipe-image-url.js';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -93,15 +94,8 @@ const DashboardRecipeCard: React.FC<{
   const difficultyLabel = getDifficultyLabel(recipe.difficulty, locale);
   const cuisineLabel = getCuisineBadgeLabel(recipe.cuisine, locale);
 
-  const handlePointerMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
-
   return (
     <article
-      onMouseMove={handlePointerMove}
       onClick={() => onSelect(recipe.id)}
       className="dash-recipe-card dashboard-recipe-card liquid-glass rounded-[24px] flex flex-col cursor-pointer group"
     >
@@ -109,7 +103,7 @@ const DashboardRecipeCard: React.FC<{
       <div className="relative aspect-[1.52] w-full overflow-hidden bg-gradient-to-br from-[#064B38] via-[#0C7C52] to-[#35C978]">
         {recipe.featuredImage ? (
           <img
-            src={recipe.featuredImage}
+            src={resolveRecipeImageUrl(recipe.featuredImage)}
             alt={title}
             loading="lazy"
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
@@ -610,12 +604,6 @@ export const HomePage: React.FC<HomePageProps> = ({
     intlList.length > 0 ? intlList : recipes.filter((r) => r.cuisine === CuisineType.INTERNATIONAL),
   );
 
-  const handleCardPointerMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
-
   const getIngName = (ing: IngredientDto) => {
     if (locale === Locale.UZ) return ing.nameUz;
     if (locale === Locale.RU) return ing.nameRu;
@@ -932,7 +920,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <button
                         key={ing.id}
                         type="button"
-                        onMouseMove={handleCardPointerMove}
                         onClick={(e) => {
                           pulseQuickCard(e.currentTarget);
                           if (onToggleIngredient) {

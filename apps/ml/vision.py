@@ -23,6 +23,7 @@ from PIL import Image
 ARTIFACT_DIR = Path(__file__).resolve().parent / "artifacts"
 YOLOE_PF_MODEL_PATH = ARTIFACT_DIR / "yoloe-11l-seg-pf.pt"
 CUSTOM_MODEL_PATH = ARTIFACT_DIR / "yolo_ingredients.pt"
+CUSTOM_ONNX_PATH = ARTIFACT_DIR / "yolo_ingredients.onnx"
 
 # Exact YOLOE-11m Prompt-Free class names -> Nutri AI canonical DB slugs.
 # Only labels present here are returned (all non-food objects & non-halal items are filtered out).
@@ -149,6 +150,11 @@ CUSTOM_CLASS_ALIASES: Dict[str, str] = {
     "small_pepper": "chili-pepper",
     "cauliflower": "cabbage",
     "mushroom": "mushrooms",
+    "minced-meat": "minced-beef",
+    "minced_meat": "minced-beef",
+    "minced meat": "minced-beef",
+    "sausage": "pepperoni",
+    "pasta": "spaghetti",
     "eggs": "egg",
     "tomatoes": "tomato",
     "potatoes": "potato",
@@ -182,16 +188,22 @@ class IngredientVisionDetector:
     def load_error(self) -> Optional[str]:
         return self._load_error
 
-    def _ensure_loaded(self) -> None:
-        if self.is_loaded:
+    def warmup_primary(self) -> None:
+        """Warm up only the lightweight primary custom detector on startup to keep RAM low."""
+        self._ensure_loaded(include_secondary=False)
+
+    def _ensure_loaded(self, include_secondary: bool = True) -> None:
+        if self._custom_model is not None and (not include_secondary or self._mode == "custom" or self._yoloe_model is not None):
+            return
+        if self._mode == "yoloe" and self._yoloe_model is not None:
             return
         with self._lock:
-            if self.is_loaded:
-                return
             try:
                 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
                 requested_mode = os.environ.get("VISION_MODEL_MODE", "ensemble").strip().lower()
-                has_custom = CUSTOM_MODEL_PATH.exists()
+                has_onnx = CUSTOM_ONNX_PATH.exists()
+                has_pt = CUSTOM_MODEL_PATH.exists()
+                has_custom = has_onnx or has_pt
                 has_yoloe = YOLOE_PF_MODEL_PATH.exists()
 
                 if requested_mode == "custom" and has_custom:
@@ -205,10 +217,24 @@ class IngredientVisionDetector:
                 else:
                     self._mode = "yoloe"
 
-                if self._mode in ("custom", "ensemble") and has_custom:
+                if self._mode in ("custom", "ensemble") and has_custom and self._custom_model is None:
                     from ultralytics import YOLO
 
-                    c_model = YOLO(str(CUSTOM_MODEL_PATH))
+                    use_onnx = False
+                    if has_onnx:
+                        try:
+                            import onnxruntime  # noqa: F401
+                            use_onnx = True
+                        except ImportError:
+                            use_onnx = False
+
+                    if use_onnx:
+                        c_model = YOLO(str(CUSTOM_ONNX_PATH), task="detect")
+                        self._custom_backend = "onnx"
+                    else:
+                        c_model = YOLO(str(CUSTOM_MODEL_PATH))
+                        self._custom_backend = "pt"
+
                     self._custom_model = c_model
                     self._custom_class_to_slug = {
                         str(name).strip().lower(): CUSTOM_CLASS_ALIASES.get(
@@ -218,16 +244,17 @@ class IngredientVisionDetector:
                         for name in c_model.names.values()
                     }
 
-                if self._mode in ("yoloe", "ensemble"):
+                if include_secondary and self._mode in ("yoloe", "ensemble") and self._yoloe_model is None:
                     from ultralytics import YOLOE
 
                     self._yoloe_model = YOLOE(str(YOLOE_PF_MODEL_PATH))
 
+                backend_tag = getattr(self, "_custom_backend", "pt")
                 if self._mode == "ensemble" and self._custom_model and self._yoloe_model:
-                    self._model_name = f"ensemble-yolo11m-{len(self._custom_model.names)}cls+yoloe11l"
+                    self._model_name = f"ensemble-yolo11m-{backend_tag}-{len(self._custom_model.names)}cls+yoloe11l"
                 elif self._custom_model:
-                    self._model_name = f"custom-yolo11m-{len(self._custom_model.names)}cls"
-                else:
+                    self._model_name = f"custom-yolo11m-{backend_tag}-{len(self._custom_model.names)}cls"
+                elif self._yoloe_model:
                     self._model_name = "yoloe-11l-pf"
 
                 self._load_error = None
@@ -284,14 +311,18 @@ class IngredientVisionDetector:
         conf: float,
         iou: float,
         max_detections: int,
+        imgsz: int = 640,
+        retina_masks: bool = False,
     ) -> List[Dict[str, object]]:
         results = model.predict(
             source=[v[0] for v in views],
+            imgsz=imgsz,
             conf=conf,
             iou=iou,
             # Keep agnostic_nms=False before whitelist filtering so non-food boxes
             # (tray, bowl, plate) never suppress real food boxes.
             agnostic_nms=False,
+            retina_masks=retina_masks,
             max_det=max_detections,
             verbose=False,
         )
@@ -384,6 +415,10 @@ class IngredientVisionDetector:
         self._ensure_loaded()
 
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        # Cap oversized phone photos to max 1024px (YOLO input is 640px; 2x2 tiles stay >600px)
+        max_dim = 1024
+        if max(image.size) > max_dim:
+            image.thumbnail((max_dim, max_dim), Image.Resampling.BILINEAR)
         width, height = image.size
 
         # Build views: full image + 2x2 overlapping zoomed quadrants (SAHI-style)
@@ -425,16 +460,21 @@ class IngredientVisionDetector:
             )
 
         if self._yoloe_model is not None:
-            # Slightly higher confidence for secondary open-vocab YOLOE to keep precision high
+            # Slightly higher confidence for secondary open-vocab YOLOE to keep precision high.
+            # Evaluate YOLOE-11L-seg at imgsz=512 on the full image only (skipping retina masks)
+            # to fill rare missed ingredients while keeping CPU inference fast.
             yoloe_conf = max(conf + 0.05, 0.35) if self._custom_model is not None else conf
+            yoloe_views = views[:1] if self._custom_model is not None else views
             secondary_dets = self._run_model_on_views(
                 model=self._yoloe_model,
-                views=views,
+                views=yoloe_views,
                 class_to_slug=YOLOE_PF_TO_SLUG,
                 strict_whitelist=True,
                 conf=yoloe_conf,
                 iou=iou,
                 max_detections=max_detections,
+                imgsz=512,
+                retina_masks=False,
             )
 
         inference_ms = round((time.perf_counter() - t0) * 1000.0, 1)

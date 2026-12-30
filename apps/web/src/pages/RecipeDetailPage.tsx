@@ -1,3 +1,5 @@
+import { isManagedRecipeImagePath, resolveRecipeImageUrl } from '../lib/recipe-image-url.js';
+import recipeImageCredits from '../lib/recipe-image-credits.json';
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -36,6 +38,10 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
   locale,
 }) => {
   const t = getT(locale);
+  const generatedImage = isManagedRecipeImagePath(recipe.featuredImage);
+  const photoCredit = recipe.featuredImage
+    ? (recipeImageCredits as Record<string, { artist: string; source: string; license: string; licenseUrl: string; fileTitle: string }>)[recipe.featuredImage]
+    : undefined;
   const [copySuccess, setCopySuccess] = useState(false);
 
   const title =
@@ -72,6 +78,54 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
     return i.ingredientNameEn;
   };
 
+
+  const localizeUnit = (unit?: string | null, amountNumeric?: number | null) => {
+    if (!unit) return '';
+    const normalized = unit.trim().toLowerCase();
+    const isSingularEn = amountNumeric !== null && amountNumeric !== undefined && Math.abs(amountNumeric - 1) < 1e-6;
+
+    const unitMap: Record<string, { uz: string; ru: string; enSingular: string; enPlural: string }> = {
+      dona: { uz: 'dona', ru: 'шт.', enSingular: 'pc', enPlural: 'pcs' },
+      pc: { uz: 'dona', ru: 'шт.', enSingular: 'pc', enPlural: 'pcs' },
+      pcs: { uz: 'dona', ru: 'шт.', enSingular: 'pc', enPlural: 'pcs' },
+      piece: { uz: 'dona', ru: 'шт.', enSingular: 'piece', enPlural: 'pieces' },
+      pieces: { uz: 'dona', ru: 'шт.', enSingular: 'piece', enPlural: 'pieces' },
+      "bo'lak": { uz: "bo'lak", ru: 'кус.', enSingular: 'slice', enPlural: 'slices' },
+      slice: { uz: "bo'lak", ru: 'ломтик', enSingular: 'slice', enPlural: 'slices' },
+      slices: { uz: "bo'lak", ru: 'ломт.', enSingular: 'slice', enPlural: 'slices' },
+      'choy qoshiq': { uz: 'choy qoshiq', ru: 'ч. л.', enSingular: 'tsp', enPlural: 'tsp' },
+      tsp: { uz: 'choy qoshiq', ru: 'ч. л.', enSingular: 'tsp', enPlural: 'tsp' },
+      teaspoon: { uz: 'choy qoshiq', ru: 'ч. л.', enSingular: 'tsp', enPlural: 'tsp' },
+      'osh qoshiq': { uz: 'osh qoshiq', ru: 'ст. л.', enSingular: 'tbsp', enPlural: 'tbsp' },
+      tbsp: { uz: 'osh qoshiq', ru: 'ст. л.', enSingular: 'tbsp', enPlural: 'tbsp' },
+      tablespoon: { uz: 'osh qoshiq', ru: 'ст. л.', enSingular: 'tbsp', enPlural: 'tbsp' },
+      g: { uz: 'g', ru: 'г', enSingular: 'g', enPlural: 'g' },
+      gr: { uz: 'g', ru: 'г', enSingular: 'g', enPlural: 'g' },
+      gram: { uz: 'g', ru: 'г', enSingular: 'g', enPlural: 'g' },
+      grams: { uz: 'g', ru: 'г', enSingular: 'g', enPlural: 'g' },
+      kg: { uz: 'kg', ru: 'кг', enSingular: 'kg', enPlural: 'kg' },
+      ml: { uz: 'ml', ru: 'мл', enSingular: 'ml', enPlural: 'ml' },
+      l: { uz: 'l', ru: 'л', enSingular: 'l', enPlural: 'l' },
+      liter: { uz: 'l', ru: 'л', enSingular: 'l', enPlural: 'l' },
+      liters: { uz: 'l', ru: 'л', enSingular: 'l', enPlural: 'l' },
+      cup: { uz: 'stakan', ru: 'стакан', enSingular: 'cup', enPlural: 'cups' },
+      cups: { uz: 'stakan', ru: 'стак.', enSingular: 'cup', enPlural: 'cups' },
+      stakan: { uz: 'stakan', ru: 'стак.', enSingular: 'cup', enPlural: 'cups' },
+      clove: { uz: 'tish', ru: 'зубч.', enSingular: 'clove', enPlural: 'cloves' },
+      cloves: { uz: 'tish', ru: 'зубч.', enSingular: 'clove', enPlural: 'cloves' },
+      bunch: { uz: "bog'", ru: 'пучок', enSingular: 'bunch', enPlural: 'bunches' },
+      bunches: { uz: "bog'", ru: 'пуч.', enSingular: 'bunch', enPlural: 'bunches' },
+      pinch: { uz: 'chimdim', ru: 'щепотка', enSingular: 'pinch', enPlural: 'pinches' },
+      pinches: { uz: 'chimdim', ru: 'щеп.', enSingular: 'pinch', enPlural: 'pinches' },
+    };
+
+    const entry = unitMap[normalized];
+    if (!entry) return unit;
+    if (locale === Locale.UZ) return entry.uz;
+    if (locale === Locale.RU) return entry.ru;
+    return isSingularEn ? entry.enSingular : entry.enPlural;
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
       {/* Back Button & Action Bar */}
@@ -81,7 +135,7 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Ortga</span>
+          <span>{t('recipeBack')}</span>
         </button>
 
         <div className="flex items-center gap-2">
@@ -90,13 +144,13 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
             className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-stone-800 transition"
           >
             {copySuccess ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Share2 className="w-4 h-4" />}
-            <span>{copySuccess ? 'Nusxalandi!' : t('shareRecipe')}</span>
+            <span>{copySuccess ? t('recipeCopied') : t('shareRecipe')}</span>
           </button>
 
           <button
             onClick={() => onToggleFavorite(recipe.id)}
             className="p-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 transition"
-            aria-label="Favorite"
+            aria-label={t(recipe.isFavorited ? 'recipeUnfavorite' : 'recipeFavorite')}
           >
             <Heart
               className={`w-4 h-4 transition-transform duration-150 ${recipe.isFavorited ? 'fill-rose-500 text-rose-500 scale-110' : 'text-stone-600 dark:text-stone-300'}`}
@@ -118,17 +172,34 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
         {recipe.featuredImage && (
           <div className="relative h-64 md:h-80 w-full overflow-hidden">
             <img
-              src={recipe.featuredImage}
+              src={resolveRecipeImageUrl(recipe.featuredImage)}
               alt={title}
               className="w-full h-full object-cover"
             />
+          </div>
+        )}
+        {generatedImage && (
+          <div className="px-4 py-1.5 text-[11px] text-stone-500 dark:text-stone-400 bg-stone-50 dark:bg-stone-900">
+            {t('recipeAiImage')}
+          </div>
+        )}
+        {photoCredit && (
+          <div className="px-4 py-1.5 text-[11px] text-stone-500 dark:text-stone-400 bg-stone-50 dark:bg-stone-900 flex flex-wrap gap-x-2 gap-y-0.5">
+            <span>{t('recipeImageCredit')}: {photoCredit.artist}</span>
+            <a href={photoCredit.source} target="_blank" rel="noopener noreferrer" className="underline" title={photoCredit.fileTitle || undefined}>{t('recipeImageSource')}</a>
+            {photoCredit.licenseUrl ? (
+              <a href={photoCredit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{photoCredit.license}</a>
+            ) : (
+              <span>{photoCredit.license}</span>
+            )}
+            <span>{t('recipeImageUnmodified')}</span>
           </div>
         )}
 
         <div className="p-6 md:p-8">
           <div className="flex items-center gap-3 text-xs font-semibold text-stone-500 mb-3 flex-wrap">
             <span className="px-3 py-1 rounded-full bg-cream-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200">
-              {recipe.cuisine === 'UZBEK' ? "O'zbek milliy oshxonasi" : 'Xalqaro oshxona'}
+              {t(recipe.cuisine === 'UZBEK' ? 'recipeUzbekCuisine' : 'recipeInternationalCuisine')}
             </span>
             <span className="flex items-center gap-1">
               <Clock className="w-4 h-4" />
@@ -141,7 +212,7 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
             <span className="flex items-center gap-1 ml-auto text-stone-800 dark:text-stone-200">
               <Star className="w-4 h-4 fill-culinary-amber text-culinary-amber" />
               <span className="font-bold">{recipe.averageRating.toFixed(1)}</span>
-              {recipe.ratingCount > 0 && <span className="text-stone-400">({recipe.ratingCount} ta baho)</span>}
+              {recipe.ratingCount > 0 && <span className="text-stone-400">({recipe.ratingCount} {t('recipeRatingsUnit')})</span>}
             </span>
           </div>
 
@@ -174,7 +245,7 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
             <h2 className="text-base font-bold text-stone-900 dark:text-white mb-3 flex items-center justify-between">
               <span>{t('ingredientsTitle')}</span>
               <span className="text-xs font-normal text-stone-500">
-                ({recipe.ingredients.length} ta)
+                ({recipe.ingredients.length} {t('recipeIngredientCountUnit')})
               </span>
             </h2>
 
@@ -199,12 +270,13 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
                     </span>
                     {!item.isRequired && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-500">
-                        ixtiyoriy
+                        {t('optional')}
                       </span>
                     )}
                   </div>
                   <span className="font-bold text-stone-900 dark:text-white font-mono">
-                    {item.amountDisplay} {item.unit}
+                    {item.amountDisplay === 'yetarlicha' ? t('recipeAmountAsNeeded') : item.amountDisplay}{' '}
+                    {localizeUnit(item.unit, item.amountNumeric)}
                   </span>
                 </li>
               ))}
@@ -232,7 +304,7 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
                     {step.durationMinutes && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500">
                         <Clock className="w-3 h-3 text-culinary-amber" />
-                        <span>Taxminan {step.durationMinutes} daqiqa</span>
+                        <span>{t('recipeApproximately')} {step.durationMinutes} {t('min')}</span>
                       </span>
                     )}
                   </div>
@@ -263,7 +335,7 @@ export const RecipeDetailPage: React.FC<RecipeDetailPageProps> = ({
                 ))}
                 {recipe.userRating && (
                   <span className="text-xs text-stone-500 ml-2">
-                    (Sizning bahoingiz: {recipe.userRating} ⭐)
+                    ({t('recipeYourRating')}: {recipe.userRating} ⭐)
                   </span>
                 )}
               </div>

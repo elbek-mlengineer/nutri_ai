@@ -147,11 +147,18 @@ class ApiClient {
       headers.set('Authorization', `Bearer ${this.token}`);
     }
 
-    const res = await fetch(`${API_BASE}${endpoint}`, {
-      ...options,
-      credentials: 'include',
-      headers,
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        credentials: 'include',
+        headers,
+      });
+    } catch {
+      throw new Error(
+        `API serverga ulanib bo'lmadi (${API_BASE}). Backend server ishlayotganini tekshiring.`,
+      );
+    }
 
     if (res.status === 401 && !isRetry && !this.shouldSkipRefresh(endpoint)) {
       const newToken = await this.refreshAccessToken();
@@ -343,6 +350,8 @@ class ApiClient {
   async logout(): Promise<void> {
     try {
       await this.request('/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore expired/revoked access token errors on logout so client state always clears cleanly
     } finally {
       this.setToken(null);
     }

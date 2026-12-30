@@ -193,10 +193,9 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .ambient-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(88px);
   opacity: var(--lg-blob-opacity);
   transition: opacity 420ms ease;
-  will-change: transform;
+  contain: strict;
 }
 .blob-sage-tl {
   width: 560px;
@@ -263,25 +262,23 @@ html.dark .blob-sage-br {
 @layer components {
   .liquid-glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
-    -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
+    backdrop-filter: blur(12px) saturate(145%);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-highlight), var(--glass-shadow);
-    transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 240ms ease;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 200ms ease;
   }
   .liquid-glass-strong {
     background: var(--glass-bg-strong);
-    backdrop-filter: blur(34px) saturate(210%) brightness(1.04);
-    -webkit-backdrop-filter: blur(34px) saturate(210%) brightness(1.04);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-highlight), var(--glass-shadow);
   }
   .liquid-glass-subtle {
     background: var(--glass-bg-subtle);
-    backdrop-filter: blur(20px) saturate(175%);
-    -webkit-backdrop-filter: blur(20px) saturate(175%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-highlight);
   }
@@ -298,10 +295,11 @@ html.dark .blob-sage-br {
     cursor: pointer;
     user-select: none;
     overflow: hidden;
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 220ms ease,
-                background 260ms ease;
+    contain: layout paint style;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 180ms ease,
+                background 220ms ease;
   }
   .ing-card.is-selected {
     background: var(--lg-selected-bg);
@@ -389,20 +387,20 @@ html.dark .blob-sage-br {
 
   /* Refined Translucent Dashboard Chrome (Header & Sidebar) */
   .dashboard-header-glass {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 252, 248, 0.84) 100%);
-    backdrop-filter: blur(26px) saturate(185%);
-    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(245, 252, 248, 0.88) 100%);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
     border-bottom: 1px solid rgba(6, 75, 56, 0.08);
   }
   html.dark .dashboard-header-glass {
-    background: linear-gradient(180deg, rgba(13, 17, 23, 0.92) 0%, rgba(13, 17, 23, 0.84) 100%);
+    background: linear-gradient(180deg, rgba(13, 17, 23, 0.94) 0%, rgba(13, 17, 23, 0.88) 100%);
     border-bottom: 1px solid rgba(240, 246, 252, 0.08);
   }
 
   .dashboard-sidebar-glass {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 251, 247, 0.88) 100%);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 251, 247, 0.92) 100%);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
     border-right: 1px solid rgba(6, 75, 56, 0.08);
   }
   html.dark .dashboard-sidebar-glass {
@@ -414,9 +412,11 @@ html.dark .blob-sage-br {
   .dashboard-recipe-card {
     position: relative;
     overflow: hidden;
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 220ms ease;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 310px;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 200ms ease;
   }
   .dashboard-recipe-card:hover {
     transform: translateY(-4px);
@@ -557,9 +557,11 @@ html.dark .blob-sage-br {
   .my-recipe-card {
     position: relative;
     overflow: hidden;
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 220ms ease;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 200ms ease;
   }
   .my-recipe-card:hover {
     transform: translateY(-4px);
@@ -657,8 +659,8 @@ html.dark .pill-nutri-active {
   position: relative;
   background: var(--glass-bg-strong);
   color: var(--lg-ink-primary);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-highlight), 0 8px 20px -8px rgba(15, 25, 18, 0.14);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
@@ -735,8 +737,8 @@ html.dark .staple-chip.active {
 .phone-shell {
   border-radius: 38px;
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(36px) saturate(210%);
-  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
   border: 1.5px solid var(--glass-border);
   box-shadow:
     var(--glass-highlight),
@@ -864,18 +866,20 @@ html.dark .ing-card::after {
 
 @keyframes scanSweep {
   0% {
-    top: 4%;
+    transform: translate3d(0, 4%, 0);
     opacity: 0.22;
   }
   50% {
     opacity: 0.96;
   }
   100% {
-    top: 92%;
+    transform: translate3d(0, 920%, 0);
     opacity: 0.22;
   }
 }
 .scan-line {
+  top: 0;
+  will-change: transform, opacity;
   animation: scanSweep 1.3s ease-in-out infinite alternate;
 }
 
@@ -886,13 +890,14 @@ html.dark .ing-card::after {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
 }
 .search-ambient-orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(92px);
-  opacity: 0.65;
+  opacity: 0.72;
   transition: opacity 400ms ease;
+  contain: strict;
 }
 html.dark .search-ambient-orb {
   opacity: 0.38;

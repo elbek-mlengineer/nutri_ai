@@ -5,35 +5,51 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  createIngredientSearchIndex,
   DetectIngredientsResponseDto,
   DetectedIngredientItemDto,
   IngredientCategoryDto,
   IngredientDto,
+  IngredientSearchIndex,
   IngredientStatus,
   SuggestionStatus,
 } from '@recipe-finder/contracts';
 
 @Injectable()
 export class IngredientService {
+  private static readonly CATALOG_CACHE_TTL_MS = 60_000;
+  private allIngredientsCache: {
+    expiresAt: number;
+    data: IngredientDto[];
+    index: IngredientSearchIndex<IngredientDto>;
+  } | null = null;
+  private categoriesCache: { expiresAt: number; data: IngredientCategoryDto[] } | null = null;
+  private popularCache: { expiresAt: number; data: IngredientDto[] } | null = null;
+
   constructor(private readonly prisma: PrismaService) {}
 
-  async searchIngredients(query?: string, categoryId?: string): Promise<IngredientDto[]> {
-    const trimmed = query?.trim().toLowerCase();
+  private isCacheEnabled(): boolean {
+    return process.env.NODE_ENV !== 'test' && !process.env.VITEST;
+  }
+
+  private async getApprovedCatalog(): Promise<{
+    data: IngredientDto[];
+    index: IngredientSearchIndex<IngredientDto>;
+  }> {
+    if (
+      this.isCacheEnabled() &&
+      this.allIngredientsCache &&
+      Date.now() < this.allIngredientsCache.expiresAt
+    ) {
+      return {
+        data: this.allIngredientsCache.data,
+        index: this.allIngredientsCache.index,
+      };
+    }
 
     const ingredients = await this.prisma.ingredient.findMany({
       where: {
         status: IngredientStatus.APPROVED,
-        ...(categoryId ? { categoryId } : {}),
-        ...(trimmed
-          ? {
-              OR: [
-                { nameUz: { contains: trimmed, mode: 'insensitive' } },
-                { nameRu: { contains: trimmed, mode: 'insensitive' } },
-                { nameEn: { contains: trimmed, mode: 'insensitive' } },
-                { aliases: { some: { alias: { contains: trimmed, mode: 'insensitive' } } } },
-              ],
-            }
-          : {}),
       },
       include: {
         category: true,
@@ -42,7 +58,7 @@ export class IngredientService {
       orderBy: [{ isStaple: 'desc' }, { nameUz: 'asc' }],
     });
 
-    return ingredients.map((ing) => ({
+    const mapped: IngredientDto[] = ingredients.map((ing) => ({
       id: ing.id,
       slug: ing.slug,
       categoryId: ing.categoryId,
@@ -54,15 +70,59 @@ export class IngredientService {
       status: ing.status as IngredientStatus,
       aliases: ing.aliases,
     }));
+
+    const index = createIngredientSearchIndex(mapped);
+
+    if (this.isCacheEnabled()) {
+      this.allIngredientsCache = {
+        expiresAt: Date.now() + IngredientService.CATALOG_CACHE_TTL_MS,
+        data: mapped,
+        index,
+      };
+    }
+
+    return { data: mapped, index };
+  }
+
+  async searchIngredients(query?: string, categoryId?: string): Promise<IngredientDto[]> {
+    const trimmed = query?.trim();
+    const { data, index } = await this.getApprovedCatalog();
+
+    if (!trimmed) {
+      return categoryId ? data.filter((ing) => ing.categoryId === categoryId) : data;
+    }
+
+    return index.search(trimmed, { categoryId: categoryId || null }).items;
   }
 
   async getCategories(): Promise<IngredientCategoryDto[]> {
-    return this.prisma.ingredientCategory.findMany({
+    if (
+      this.isCacheEnabled() &&
+      this.categoriesCache &&
+      Date.now() < this.categoriesCache.expiresAt
+    ) {
+      return this.categoriesCache.data;
+    }
+    const data = await this.prisma.ingredientCategory.findMany({
       orderBy: { displayOrder: 'asc' },
     });
+    if (this.isCacheEnabled()) {
+      this.categoriesCache = {
+        expiresAt: Date.now() + IngredientService.CATALOG_CACHE_TTL_MS,
+        data,
+      };
+    }
+    return data;
   }
 
   async getPopularStaples(): Promise<IngredientDto[]> {
+    if (
+      this.isCacheEnabled() &&
+      this.popularCache &&
+      Date.now() < this.popularCache.expiresAt
+    ) {
+      return this.popularCache.data;
+    }
     const ingredients = await this.prisma.ingredient.findMany({
       where: {
         status: IngredientStatus.APPROVED,
@@ -72,7 +132,7 @@ export class IngredientService {
       take: 12,
     });
 
-    return ingredients.map((ing) => ({
+    const mapped = ingredients.map((ing) => ({
       id: ing.id,
       slug: ing.slug,
       categoryId: ing.categoryId,
@@ -83,6 +143,15 @@ export class IngredientService {
       isStaple: ing.isStaple,
       status: ing.status as IngredientStatus,
     }));
+
+    if (this.isCacheEnabled()) {
+      this.popularCache = {
+        expiresAt: Date.now() + IngredientService.CATALOG_CACHE_TTL_MS,
+        data: mapped,
+      };
+    }
+
+    return mapped;
   }
 
   async submitSuggestion(
@@ -135,7 +204,7 @@ export class IngredientService {
     form.append('file', blob, file.originalname || 'photo.jpg');
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 90000);
+    const timer = setTimeout(() => controller.abort(), 120000);
 
     let mlData: {
       modelName: string;
@@ -168,8 +237,12 @@ export class IngredientService {
       if (err instanceof ServiceUnavailableException) {
         throw err;
       }
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      console.error('[IngredientService.detectIngredientsFromImage] ML call failed:', err);
       throw new ServiceUnavailableException(
-        'YOLO vision service is offline or busy. Make sure the ML service (port 8000) is running.',
+        isTimeout
+          ? 'YOLO vision service timed out while analyzing the image. Please try again.'
+          : 'YOLO vision service is offline or busy. Make sure the ML service (port 8000) is running.',
       );
     } finally {
       clearTimeout(timer);

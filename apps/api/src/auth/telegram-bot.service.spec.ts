@@ -196,14 +196,12 @@ describe('TelegramBotService', () => {
     });
 
     const credentialsMsg = sentMessages[sentMessages.length - 1];
-    // On http://localhost:3000, inline URL button routes via localtest.me:4000 redirector so Telegram opens browser automatically!
+    // On http://localhost:3000, inline button uses callback_data quick_login so 1-click works from both mobile and desktop Telegram
     const quickBtn = credentialsMsg.reply_markup?.inline_keyboard?.[0]?.[0];
     expect(quickBtn?.text).toContain('1 bosishda kirish');
-    expect(quickBtn?.url).toMatch(
-      /^http:\/\/localtest\.me:4000\/api\/v1\/auth\/telegram\/magic\?token=[a-f0-9]{64}$/,
-    );
+    expect(quickBtn?.callback_data).toMatch(/^quick_login:[a-f0-9]{32}$/);
     const otpCode = credentialsMsg.text.match(/<code>(\d{6})<\/code>/)![1];
-    const magicToken = quickBtn.url.match(/token=([a-f0-9]{64})/)![1];
+    const sessionCode = quickBtn.callback_data.replace('quick_login:', '');
 
     // Login using 6-digit OTP code
     const otpResult = await service.consumeByOtpCode(otpCode);
@@ -218,8 +216,8 @@ describe('TelegramBotService', () => {
       },
     });
 
-    // After OTP is used, the magic link token is also strictly invalidated
-    expect(await service.consumeByMagicToken(magicToken)).toEqual({ status: 'EXPIRED' });
+    // After OTP is used, session is CONSUMED and quick_login callback cannot reuse it
+    expect(await service.getLoginSessionStatus(sessionCode)).toEqual({ status: 'CONSUMED' });
   });
 
   it('Telegram bot link sessiyasi faqat o‘z egasi (userId) tomonidan tasdiqlanishi kerak', async () => {

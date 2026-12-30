@@ -72,3 +72,11 @@ See `.env.example` in repository root for full list:
 - `GOOGLE_CLIENT_ID`: Google OAuth client ID (optional for test mock mode)
 - `TELEGRAM_BOT_TOKEN`: Telegram bot token for auth hash verification (optional for test mock mode)
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`: Cloudflare R2 credentials (optional for dev local mock storage)
+
+---
+
+## 4. Curated Recipe Image Assets
+
+- Curated AI-generated recipe illustrations are included in `apps/api/uploads/recipes/generated/`, and served by the existing API static route `/uploads/recipes/generated/`. Do not exclude this curated directory from deployment. Ordinary user/admin uploads elsewhere in `apps/api/uploads/` remain ignored by Git and should use the normal persistent upload storage.
+- The catalog stores portable relative URLs for curated illustrations, not local filesystem paths or hardcoded localhost URLs. Set `VITE_API_URL` in each frontend build to the reachable API origin (with or without `/api/v1`). Web and Admin resolve curated paths against it.
+- In same-origin deployments, ensure the reverse proxy forwards `/uploads/` to the API service. License information for externally sourced recipe photos is maintained in `docs/recipe-image-attributions-20261225.json` and displayed under the recipe hero photo in the consumer app; generated images show an AI illustration label.

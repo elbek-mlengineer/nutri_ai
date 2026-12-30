@@ -45,11 +45,11 @@ if (!existsSync(artifactPath)) {
 }
 
 const port = process.env.ML_PORT || '8000';
-const child = spawn(
-  python,
-  ['-m', 'uvicorn', 'main:app', '--host', '127.0.0.1', '--port', port, '--reload'],
-  { cwd: __dirname, stdio: 'inherit' },
-);
+const uvicornArgs = ['-m', 'uvicorn', 'main:app', '--host', '127.0.0.1', '--port', port];
+if (process.env.ML_RELOAD === 'true') {
+  uvicornArgs.push('--reload');
+}
+const child = spawn(python, uvicornArgs, { cwd: __dirname, stdio: 'inherit' });
 
 const shutdown = (signal) => {
   if (!child.killed) {

@@ -20,6 +20,9 @@ import {
   Pencil,
   AlertTriangle,
   User as UserIcon,
+  Bell,
+  Mail,
+  Send,
 } from 'lucide-react';
 import {
   AuthProvider,
@@ -75,6 +78,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [historyEnabled, setHistoryEnabled] = useState(
     user?.preferences?.historyEnabled ?? true,
   );
+  const [notifySuggestions, setNotifySuggestions] = useState(
+    user?.preferences?.notifySuggestions ?? true,
+  );
+  const [notifyReports, setNotifyReports] = useState(
+    user?.preferences?.notifyReports ?? true,
+  );
+  const [notifySecurity, setNotifySecurity] = useState(
+    user?.preferences?.notifySecurity ?? true,
+  );
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [savingAvatarUrl, setSavingAvatarUrl] = useState<string | null>(null);
@@ -99,12 +111,47 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     };
   } | null>(null);
 
-  // Sync local history toggle when user preferences refresh
+  // Sync local preference toggles when user preferences refresh
   useEffect(() => {
-    if (user?.preferences && typeof user.preferences.historyEnabled === 'boolean') {
+    if (!user?.preferences) return;
+    if (typeof user.preferences.historyEnabled === 'boolean') {
       setHistoryEnabled(user.preferences.historyEnabled);
     }
-  }, [user?.preferences?.historyEnabled]);
+    if (typeof user.preferences.notifySuggestions === 'boolean') {
+      setNotifySuggestions(user.preferences.notifySuggestions);
+    }
+    if (typeof user.preferences.notifyReports === 'boolean') {
+      setNotifyReports(user.preferences.notifyReports);
+    }
+    if (typeof user.preferences.notifySecurity === 'boolean') {
+      setNotifySecurity(user.preferences.notifySecurity);
+    }
+  }, [
+    user?.preferences?.historyEnabled,
+    user?.preferences?.notifySuggestions,
+    user?.preferences?.notifyReports,
+    user?.preferences?.notifySecurity,
+  ]);
+
+  const formatDeviceLabel = (raw?: string | null): string => {
+    if (!raw) return t('profileWebBrowser');
+    if (!raw.includes('Mozilla/') && raw.length <= 42) return raw;
+    let browser = t('profileWebBrowser');
+    if (/Edg\//i.test(raw)) browser = 'Edge';
+    else if (/OPR\/|Opera/i.test(raw)) browser = 'Opera';
+    else if (/Chrome\//i.test(raw) && !/Edg\//i.test(raw)) browser = 'Chrome';
+    else if (/Firefox\//i.test(raw)) browser = 'Firefox';
+    else if (/Safari\//i.test(raw) && !/Chrome\//i.test(raw)) browser = 'Safari';
+
+    let os = '';
+    if (/Windows/i.test(raw)) os = 'Windows';
+    else if (/iPhone|iPad|iOS/i.test(raw)) os = 'iOS';
+    else if (/Android/i.test(raw)) os = 'Android';
+    else if (/Macintosh|Mac OS/i.test(raw)) os = 'macOS';
+    else if (/Linux/i.test(raw)) os = 'Linux';
+
+    return os ? `${browser} • ${os}` : browser;
+  };
 
   // GSAP Page Entrance Choreography
   useGSAP(
@@ -750,6 +797,110 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <div className="w-5 h-5 rounded-full bg-white shadow-md" />
                   </button>
                 </div>
+
+                {/* Notification Preferences Toggles */}
+                <div
+                  className="mt-3 pt-3 border-t space-y-3"
+                  style={{ borderColor: 'var(--lg-divider)' }}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        background: 'var(--lg-badge-soft-bg)',
+                        color: 'var(--lg-badge-soft-ink)',
+                      }}
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                    </span>
+                    <span
+                      className="text-xs font-bold uppercase tracking-wider"
+                      style={{ color: 'var(--color-secondary)' }}
+                    >
+                      {locale === Locale.RU
+                        ? 'Уведомления'
+                        : locale === Locale.EN
+                        ? 'Notifications'
+                        : 'Bildirishnomalar'}
+                    </span>
+                  </div>
+
+                  {(
+                    [
+                      {
+                        key: 'notifySuggestions' as const,
+                        checked: notifySuggestions,
+                        setter: setNotifySuggestions,
+                        label:
+                          locale === Locale.RU
+                            ? 'Статус предложений ингредиентов'
+                            : locale === Locale.EN
+                            ? 'Ingredient suggestion updates'
+                            : "Masalliq takliflari holati",
+                      },
+                      {
+                        key: 'notifyReports' as const,
+                        checked: notifyReports,
+                        setter: setNotifyReports,
+                        label:
+                          locale === Locale.RU
+                            ? 'Ответы на сообщения об ошибках'
+                            : locale === Locale.EN
+                            ? 'Error report updates'
+                            : "Xatolik xabarlari bo'yicha javoblar",
+                      },
+                      {
+                        key: 'notifySecurity' as const,
+                        checked: notifySecurity,
+                        setter: setNotifySecurity,
+                        label:
+                          locale === Locale.RU
+                            ? 'Уведомления безопасности и входа'
+                            : locale === Locale.EN
+                            ? 'Security & sign-in alerts'
+                            : 'Xavfsizlik va kirish xabarlari',
+                      },
+                    ] as const
+                  ).map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <span
+                        className="text-xs font-medium"
+                        style={{ color: 'var(--lg-ink-primary)' }}
+                      >
+                        {item.label}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={item.checked}
+                        aria-label={item.label}
+                        onClick={() => {
+                          const nextVal = !item.checked;
+                          item.setter(nextVal);
+                          onUpdatePreferences({ [item.key]: nextVal });
+                        }}
+                        className={`w-11 h-6 flex items-center rounded-full p-0.5 transition-all duration-200 shrink-0 ${
+                          item.checked
+                            ? 'justify-end shadow-[0_4px_12px_-3px_rgba(12,149,96,0.5)]'
+                            : 'bg-stone-300 dark:bg-stone-700 justify-start'
+                        }`}
+                        style={
+                          item.checked
+                            ? {
+                                background:
+                                  'linear-gradient(120deg, #064B38 0%, #0C9560 55%, #35C978 100%)',
+                              }
+                            : undefined
+                        }
+                      >
+                        <div className="w-5 h-5 rounded-full bg-white shadow-md" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </section>
 
@@ -796,8 +947,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                           <span
                             className="font-semibold truncate"
                             style={{ color: 'var(--lg-ink-primary)' }}
+                            title={s.deviceInfo || undefined}
                           >
-                            {s.deviceInfo || t('profileWebBrowser')}
+                            {formatDeviceLabel(s.deviceInfo)}
                           </span>
                           {s.isCurrent && (
                             <span
@@ -915,24 +1067,39 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   [
                     {
                       provider: AuthProvider.LOCAL,
-                      label: 'Email va Parol',
-                      badge: '✉️',
+                      label:
+                        locale === Locale.RU
+                          ? 'Email и пароль'
+                          : locale === Locale.EN
+                          ? 'Email & Password'
+                          : 'Email va Parol',
+                      badge: <Mail className="w-4 h-4" />,
                       canLinkManually: false,
                       placeholder: '',
                     },
                     {
                       provider: AuthProvider.GOOGLE,
                       label: 'Google',
-                      badge: 'G',
+                      badge: <span className="font-extrabold text-sm">G</span>,
                       canLinkManually: true,
-                      placeholder: 'Google email (masalan: user@gmail.com)',
+                      placeholder:
+                        locale === Locale.RU
+                          ? 'Google email (например: user@gmail.com)'
+                          : locale === Locale.EN
+                          ? 'Google email (e.g. user@gmail.com)'
+                          : 'Google email (masalan: user@gmail.com)',
                     },
                     {
                       provider: AuthProvider.TELEGRAM,
                       label: 'Telegram',
-                      badge: '✈️',
+                      badge: <Send className="w-4 h-4" />,
                       canLinkManually: true,
-                      placeholder: 'Telegram username yoki ID (masalan: @username)',
+                      placeholder:
+                        locale === Locale.RU
+                          ? 'Telegram username или ID (например: @username)'
+                          : locale === Locale.EN
+                          ? 'Telegram username or ID (e.g. @username)'
+                          : 'Telegram username yoki ID (masalan: @username)',
                     },
                   ] as const
                 ).map((item) => {

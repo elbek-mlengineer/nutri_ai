@@ -1,0 +1,5279 @@
+{
+  "source": "datasets/recipes_dataset.json",
+  "reviewedRecipes": 160,
+  "stepCount": 614,
+  "changedRecipeCount": 157,
+  "changedStepCount": 378,
+  "verifiedImageReplacementCount": 106,
+  "sourceReferences": [
+    "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures",
+    "https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety",
+    "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-fresh-and-frozen-seafood-safely",
+    "https://www.smithsonianmag.com/travel/rich-or-poor-uzbeks-eat-plov-180983483/",
+    "https://corp.uzairways.com/assets/images/mag1/4_2016.pdf",
+    "https://dugonam.uz/recipes/buxoro-oshi"
+  ],
+  "limitations": [
+    "Desk review, not physical cooking tests. Recipe variations exist; no claim of single original authentic recipe.",
+    "No ingredient registry / ranker changes; missing essential ingredients explicitly flagged.",
+    "Existing preparation/cook time metadata kept unchanged; total-time estimates may need separate review, especially overnight soaking/chilling.",
+    "Previously mismatched source images now use visually checked licensed photos or AI-generated illustrations."
+  ],
+  "recipes": [
+    {
+      "index": 0,
+      "titleUz": "Toshkent to'y oshi",
+      "titleEn": "Tashkent Wedding Plov",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 1,
+      "titleUz": "Samarqand oshi",
+      "titleEn": "Samarkand Plov",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        5
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 2,
+      "titleUz": "Farg'ona devzira oshi",
+      "titleEn": "Fergana Devzira Plov",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r002-fergana-devzira-plov.jpg"
+    },
+    {
+      "index": 3,
+      "titleUz": "Buxoro oshi sofi",
+      "titleEn": "Bukhara Oshi Sofi",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": "Regional Oshi Sofi method verified against Bukhara culinary sources: separate cooking then layering; home kitchen adaptation.",
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r003-bukhara-oshi-sofi.jpg"
+    },
+    {
+      "index": 4,
+      "titleUz": "Xorazm oshi",
+      "titleEn": "Khorezm Plov",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        5
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r004-khorezm-plov.jpg"
+    },
+    {
+      "index": 5,
+      "titleUz": "Kovatok osh",
+      "titleEn": "Kovatok Plov",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": "Grape leaves and mince filling corrected; traditions vary.",
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r005-kovatok-plov.jpg"
+    },
+    {
+      "index": 6,
+      "titleUz": "Behili osh",
+      "titleEn": "Quince Plov",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 7,
+      "titleUz": "Qaynatma sho'rva",
+      "titleEn": "Uzbek Boiled Shurpa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 8,
+      "titleUz": "Qovurma sho'rva",
+      "titleEn": "Fried Meat Shurpa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r008-fried-meat-shurpa.jpg"
+    },
+    {
+      "index": 9,
+      "titleUz": "Mastava",
+      "titleEn": "Mastava Rice Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 10,
+      "titleUz": "Moshxo'rda",
+      "titleEn": "Moshkhurda Mung Bean Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r010-moshkhurda-mung-bean-soup.jpg"
+    },
+    {
+      "index": 11,
+      "titleUz": "Ugra osh",
+      "titleEn": "Ugra Osh Noodle Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r011-ugra-osh-noodle-soup.jpg"
+    },
+    {
+      "index": 12,
+      "titleUz": "Chuchvara",
+      "titleEn": "Uzbek Chuchvara Dumpling Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Optional yogurt as catalog; ensure beef reaches safe minimum.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 13,
+      "titleUz": "Lag'mon",
+      "titleEn": "Uzbek Lagman",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 14,
+      "titleUz": "Qovurma lag'mon",
+      "titleEn": "Stir-Fried Lagman",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r014-stir-fried-lagman.jpg"
+    },
+    {
+      "index": 15,
+      "titleUz": "No'xat sho'rva",
+      "titleEn": "Chickpea and Lamb Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r015-chickpea-and-lamb-soup.jpg"
+    },
+    {
+      "index": 16,
+      "titleUz": "Ko'za sho'rva",
+      "titleEn": "Clay Pot Shurpa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r016-clay-pot-shurpa.jpg"
+    },
+    {
+      "index": 17,
+      "titleUz": "Chalop",
+      "titleEn": "Chalop Cold Yogurt Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r017-chalop-cold-yogurt-soup.jpg"
+    },
+    {
+      "index": 18,
+      "titleUz": "Do'lma sho'rva",
+      "titleEn": "Stuffed Pepper Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r018-stuffed-pepper-soup.jpg"
+    },
+    {
+      "index": 19,
+      "titleUz": "Kiyma sho'rva",
+      "titleEn": "Meatball Shurpa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 20,
+      "titleUz": "Qozon kabob",
+      "titleEn": "Kazan Kabob",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 21,
+      "titleUz": "Dimlama",
+      "titleEn": "Uzbek Dimlama",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 22,
+      "titleUz": "Jiz-biz",
+      "titleEn": "Jizzakh Jiz-Biz",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r022-jizzakh-jiz-biz.jpg"
+    },
+    {
+      "index": 23,
+      "titleUz": "Norin",
+      "titleEn": "Uzbek Norin",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 24,
+      "titleUz": "Beshbarmoq",
+      "titleEn": "Beshbarmak",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 25,
+      "titleUz": "Go'shtli manti",
+      "titleEn": "Uzbek Beef Manti",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 26,
+      "titleUz": "Qovoqli manti",
+      "titleEn": "Pumpkin Manti",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r026-pumpkin-manti.jpg"
+    },
+    {
+      "index": 27,
+      "titleUz": "Xonim",
+      "titleEn": "Uzbek Khanum Steamed Roll",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 28,
+      "titleUz": "Shivit oshi",
+      "titleEn": "Khorezm Shivit Oshi",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 29,
+      "titleUz": "Tuxum barak",
+      "titleEn": "Tukhum Barak Egg Dumplings",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 30,
+      "titleUz": "Shovla",
+      "titleEn": "Uzbek Shavlya",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r030-uzbek-shavlya.jpg"
+    },
+    {
+      "index": 31,
+      "titleUz": "Moshkichiri",
+      "titleEn": "Moshkichiri Mung Bean Porridge",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r031-moshkichiri-mung-bean-porridge.jpg"
+    },
+    {
+      "index": 32,
+      "titleUz": "Tandir somsa",
+      "titleEn": "Tandoor Samsa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 33,
+      "titleUz": "Varaqa somsa",
+      "titleEn": "Flaky Puff Samsa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 34,
+      "titleUz": "Ko'k somsa",
+      "titleEn": "Herb Samsa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 35,
+      "titleUz": "Qovoqli somsa",
+      "titleEn": "Pumpkin Samsa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r035-pumpkin-samsa.jpg"
+    },
+    {
+      "index": 36,
+      "titleUz": "Gumma",
+      "titleEn": "Uzbek Fried Gumma",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r036-uzbek-fried-gumma.jpg"
+    },
+    {
+      "index": 37,
+      "titleUz": "Uzum bargli do'lma",
+      "titleEn": "Grape Leaf Dolma",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 38,
+      "titleUz": "Bulg'or qalampirli do'lma",
+      "titleEn": "Uzbek Stuffed Bell Peppers",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 39,
+      "titleUz": "Qovurdoq",
+      "titleEn": "Uzbek Qovurdoq",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r039-uzbek-qovurdoq.jpg"
+    },
+    {
+      "index": 40,
+      "titleUz": "Tovuq dimlama",
+      "titleEn": "Chicken Dimlama",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r040-chicken-dimlama.jpg"
+    },
+    {
+      "index": 41,
+      "titleUz": "Hasip",
+      "titleEn": "Uzbek Hasip",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Essential food-grade sausage casing is absent from ingredient registry; recipe list needs owner review. Instructions explicitly require it.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 42,
+      "titleUz": "Halim",
+      "titleEn": "Uzbek Halim",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 43,
+      "titleUz": "Tandir go'sht",
+      "titleEn": "Tandoor Roast Lamb",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 44,
+      "titleUz": "Go'shtli non",
+      "titleEn": "Uzbek Meat Flatbread",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r044-uzbek-meat-flatbread.jpg"
+    },
+    {
+      "index": 45,
+      "titleUz": "Qiyma shashlik",
+      "titleEn": "Uzbek Minced Beef Shashlik",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r045-uzbek-minced-beef-shashlik.jpg"
+    },
+    {
+      "index": 46,
+      "titleUz": "Jaz shashlik",
+      "titleEn": "Uzbek Chunk Lamb Shashlik",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 47,
+      "titleUz": "Tovuq shashlik",
+      "titleEn": "Marinated Chicken Shashlik",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 48,
+      "titleUz": "Jigar shashlik",
+      "titleEn": "Charcoal Grilled Liver Shashlik",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 49,
+      "titleUz": "Qovurilgan baliq",
+      "titleEn": "Uzbek Crispy Fried Fish",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 50,
+      "titleUz": "Pomidor-tuxum qovurma",
+      "titleEn": "Uzbek Tomato and Egg Skillet",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 51,
+      "titleUz": "Shirguruch",
+      "titleEn": "Uzbek Sweet Rice Milk Porridge",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 52,
+      "titleUz": "Shirchoy",
+      "titleEn": "Shirchoy Milk Tea",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r052-shirchoy-milk-tea.jpg"
+    },
+    {
+      "index": 53,
+      "titleUz": "Qatlama",
+      "titleEn": "Uzbek Flaky Qatlama",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r053-uzbek-flaky-qatlama.jpg"
+    },
+    {
+      "index": 54,
+      "titleUz": "Yupqa",
+      "titleEn": "Uzbek Yupqa Meat Layers",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r054-uzbek-yupqa-meat-layers.jpg"
+    },
+    {
+      "index": 55,
+      "titleUz": "Bo'g'irsoq",
+      "titleEn": "Uzbek Bogirsoq Fried Dough",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 56,
+      "titleUz": "Chak-chak",
+      "titleEn": "Honey Chak-Chak",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 57,
+      "titleUz": "Holvaytar",
+      "titleEn": "Uzbek Holvaytar",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 58,
+      "titleUz": "Achchiq-chuchuk salati",
+      "titleEn": "Achichuk Tomato Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 59,
+      "titleUz": "Toshkent salati",
+      "titleEn": "Tashkent Beef and Radish Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": "Small amount of cooking oil needed to fry onion; registry already has cooking oil but this recipe has none listed.",
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r059-tashkent-beef-and-radish-salad.jpg"
+    },
+    {
+      "index": 60,
+      "titleUz": "Bahor salati",
+      "titleEn": "Bahor Spring Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r060-bahor-spring-salad.jpg"
+    },
+    {
+      "index": 61,
+      "titleUz": "Qarsildoq baqlajonli salat",
+      "titleEn": "Crispy Eggplant and Tomato Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r061-crispy-eggplant-and-tomato-salad.jpg"
+    },
+    {
+      "index": 62,
+      "titleUz": "Turp va anor salati",
+      "titleEn": "Radish and Pomegranate Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r062-radish-and-pomegranate-salad.jpg"
+    },
+    {
+      "index": 63,
+      "titleUz": "Margarita pitsa",
+      "titleEn": "Margherita Pizza",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 64,
+      "titleUz": "Pepperoni pitsa",
+      "titleEn": "Pepperoni Pizza",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 65,
+      "titleUz": "To'rt pishloqli pitsa",
+      "titleEn": "Quattro Formaggi Pizza",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Four distinct cheeses required; generic cheese quantity split into two distinct varieties without registry change.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 66,
+      "titleUz": "Pasta Bolonyeze",
+      "titleEn": "Spaghetti Bolognese",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 67,
+      "titleUz": "Fettuchini Alfredo",
+      "titleEn": "Chicken Fettuccine Alfredo",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 68,
+      "titleUz": "Pasta Karbonara (halol)",
+      "titleEn": "Creamy Beef Carbonara",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": "Pasteurized eggs advised for off-heat pasta sauce; this is a beef adaptation.",
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r068-creamy-beef-carbonara.jpg"
+    },
+    {
+      "index": 69,
+      "titleUz": "Go'shtli lazanya",
+      "titleEn": "Classic Beef Lasagna",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 70,
+      "titleUz": "Qo'ziqorinli rizotto",
+      "titleEn": "Creamy Mushroom Risotto",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Use short-grain risotto rice; step explicitly gives hot salted water as alternative to optional vegetable broth.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 71,
+      "titleUz": "Minestrone sho'rvasi",
+      "titleEn": "Minestrone Vegetable Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 72,
+      "titleUz": "Kapreze salati",
+      "titleEn": "Caprese Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 73,
+      "titleUz": "Tiramisu deserti",
+      "titleEn": "Classic Tiramisu",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Pasteurized eggs required for raw dessert; cream-cheese version is an adaptation.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 74,
+      "titleUz": "Panna Kotta",
+      "titleEn": "Berry Panna Cotta",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Essential gelatin (8 g) not in catalog ingredient registry; instructions include it, list remains unresolved.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 75,
+      "titleUz": "Klassik borsh",
+      "titleEn": "Classic Beef Borscht",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 76,
+      "titleUz": "Solyanka sho'rvasi",
+      "titleEn": "Meat Solyanka Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 77,
+      "titleUz": "Befstroganov",
+      "titleEn": "Beef Stroganoff",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 78,
+      "titleUz": "Kiyevcha tovuq kotleti",
+      "titleEn": "Chicken Kiev",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 79,
+      "titleUz": "Vengercha gulyash",
+      "titleEn": "Hungarian Beef Goulash",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 80,
+      "titleUz": "Kartoshka pyure va kotlet",
+      "titleEn": "Beef Cutlets with Mashed Potatoes",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r080-beef-cutlets-with-mashed-potatoes.jpg"
+    },
+    {
+      "index": 81,
+      "titleUz": "Grechka go'shtli qayla bilan",
+      "titleEn": "Buckwheat with Beef Gravy",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 82,
+      "titleUz": "Fransuzcha go'sht",
+      "titleEn": "Baked Beef with Potatoes and Cheese",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r082-baked-beef-with-potatoes-and-cheese.jpg"
+    },
+    {
+      "index": 83,
+      "titleUz": "Ratatuy",
+      "titleEn": "French Ratatouille",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 84,
+      "titleUz": "Qo'ziqorinli krem-sho'rva",
+      "titleEn": "Cream of Mushroom Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 85,
+      "titleUz": "Qovoqli krem-sho'rva",
+      "titleEn": "Roasted Pumpkin Cream Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 86,
+      "titleUz": "Pishloqli krem-sho'rva",
+      "titleEn": "Cheesy Chicken Cream Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r086-cheesy-chicken-cream-soup.jpg"
+    },
+    {
+      "index": 87,
+      "titleUz": "Tovuqli Sezar salati",
+      "titleEn": "Chicken Caesar Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 88,
+      "titleUz": "Yunon salati",
+      "titleEn": "Greek Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 89,
+      "titleUz": "Olivye salati",
+      "titleEn": "Classic Olivier Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r089-classic-olivier-salad.jpg"
+    },
+    {
+      "index": 90,
+      "titleUz": "Go'shtli blinchiklar",
+      "titleEn": "Savory Meat Crepes",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 91,
+      "titleUz": "Tvorogli sirniki",
+      "titleEn": "Cottage Cheese Syrniki",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 92,
+      "titleUz": "Karamli golubtsi",
+      "titleEn": "Stuffed Cabbage Rolls",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 93,
+      "titleUz": "Tovuq frikase",
+      "titleEn": "Chicken Fricassee",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 94,
+      "titleUz": "Yasmiqli turk sho'rvasi (Mercimek)",
+      "titleEn": "Turkish Red Lentil Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 95,
+      "titleUz": "Iskandar kabob",
+      "titleEn": "Iskender Kebab",
+      "stepDisposition": "reviewed_no_required_change",
+      "changedSteps": [],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 96,
+      "titleUz": "Lahmajun",
+      "titleEn": "Turkish Lahmacun",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 97,
+      "titleUz": "Turkcha go'shtli pide",
+      "titleEn": "Turkish Beef and Cheese Pide",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r097-turkish-beef-and-cheese-pide.jpg"
+    },
+    {
+      "index": 98,
+      "titleUz": "Shaurma (Doner)",
+      "titleEn": "Chicken Shawarma Wrap",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 99,
+      "titleUz": "Menemen",
+      "titleEn": "Turkish Menemen",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 100,
+      "titleUz": "Ajaracha xachapuri",
+      "titleEn": "Adjarian Khachapuri",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 101,
+      "titleUz": "Gruzincha xinkali",
+      "titleEn": "Georgian Khinkali",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 102,
+      "titleUz": "Chaxoxbili",
+      "titleEn": "Georgian Chicken Chakhokhbili",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 103,
+      "titleUz": "Turkcha paxlava",
+      "titleEn": "Turkish Pistachio Baklava",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 104,
+      "titleUz": "Tovuq Teriyaki",
+      "titleEn": "Chicken Teriyaki Bowl",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 105,
+      "titleUz": "Shirin-nordon sousli tovuq",
+      "titleEn": "Sweet and Sour Chicken",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 106,
+      "titleUz": "Go'shtli udon lag'moni",
+      "titleEn": "Beef Stir-Fry Udon",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r106-beef-stir-fry-udon.jpg"
+    },
+    {
+      "index": 107,
+      "titleUz": "Mol go'shtli Ramen",
+      "titleEn": "Beef Ramen Noodle Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 108,
+      "titleUz": "Tom Yam sho'rvasi",
+      "titleEn": "Thai Tom Yum Soup",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": "Tom yum is a ginger/coconut-milk home adaptation; traditional lemongrass, galangal, lime leaves and fish sauce are absent from existing registry.",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 109,
+      "titleUz": "Tovuqli Pad Tay",
+      "titleEn": "Chicken Pad Thai",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Pad Thai is a simplified soy-sauce adaptation; fish sauce/tamarind not in registry.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 110,
+      "titleUz": "Koreyscha Bibimbap",
+      "titleEn": "Korean Bibimbap",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 111,
+      "titleUz": "Tuxum va sabzavotli qovurilgan guruch",
+      "titleEn": "Egg and Vegetable Fried Rice",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 112,
+      "titleUz": "Filadelfiya rollari",
+      "titleEn": "Philadelphia Sushi Rolls",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Rice vinegar needed to season sushi rice is absent from registry; instructions explicitly require it. Raw fish safety included.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 113,
+      "titleUz": "Qovurilgan Gyoza",
+      "titleEn": "Pan-Fried Gyoza Dumplings",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 114,
+      "titleUz": "Tovuq Karri",
+      "titleEn": "Indian Chicken Curry",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 115,
+      "titleUz": "Butter Chicken (Sariyog'li tovuq)",
+      "titleEn": "Butter Chicken",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 116,
+      "titleUz": "Tovuqli Biryani",
+      "titleEn": "Chicken Biryani",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 117,
+      "titleUz": "Klassik Chizburger",
+      "titleEn": "Classic Beef Cheeseburger",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 118,
+      "titleUz": "Qarsildoq tovuq burgeri",
+      "titleEn": "Crispy Chicken Burger",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 119,
+      "titleUz": "Klub sendvich",
+      "titleEn": "Club Sandwich",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r119-club-sandwich.jpg"
+    },
+    {
+      "index": 120,
+      "titleUz": "Uy sharoitida kartoshka fri",
+      "titleEn": "Homemade Crispy French Fries",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 121,
+      "titleUz": "Tovuq naggetslari",
+      "titleEn": "Crispy Chicken Nuggets",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 122,
+      "titleUz": "BBQ tovuq qanotchalari",
+      "titleEn": "BBQ Chicken Wings",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 123,
+      "titleUz": "Tovuqli kesadilya",
+      "titleEn": "Chicken Cheese Quesadilla",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 124,
+      "titleUz": "Mol go'shtli tako",
+      "titleEn": "Beef Tacos",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 125,
+      "titleUz": "Go'shtli burrito",
+      "titleEn": "Beef and Bean Burrito",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Actual image downloaded and visually reviewed; stock source confirms dish identity. Photo does not prove every ingredient in recipe.",
+      "imageLocation": "https://images.pexels.com/photos/27365296/pexels-photo-27365296/free-photo-of-mexican-restaurant.jpeg?auto=compress&dpr=1&h=750&w=1260"
+    },
+    {
+      "index": 126,
+      "titleUz": "Amerika pankeyklari",
+      "titleEn": "Fluffy American Pancakes",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Baking powder (2 tsp) is absent from registry; explicitly required for fluffy result.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 127,
+      "titleUz": "Belgiya vaflilari",
+      "titleEn": "Belgian Waffles",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 128,
+      "titleUz": "Shokoladli brauni",
+      "titleEn": "Fudgy Chocolate Brownie",
+      "stepDisposition": "reviewed_no_required_change",
+      "changedSteps": [],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 129,
+      "titleUz": "Nyu-York chizkeyki",
+      "titleEn": "New York Cheesecake",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 130,
+      "titleUz": "Steyk Ribay",
+      "titleEn": "Ribeye Beef Steak",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 131,
+      "titleUz": "Avokado va tuxumli tost",
+      "titleEn": "Avocado Toast with Poached Egg",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 132,
+      "titleUz": "Mevali suli yormasi bo'tqasi",
+      "titleEn": "Berry and Banana Oatmeal",
+      "stepDisposition": "reviewed_no_required_change",
+      "changedSteps": [],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 133,
+      "titleUz": "Gril losos va brokkoli",
+      "titleEn": "Grilled Salmon with Broccoli",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 134,
+      "titleUz": "Tovuq ko'kragi va kinoa bouli",
+      "titleEn": "Grilled Chicken and Quinoa Bowl",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Actual image downloaded and visually reviewed; stock source confirms dish identity. Photo does not prove every ingredient in recipe.",
+      "imageLocation": "https://images.pexels.com/photos/34227769/pexels-photo-34227769/free-photo-of-healthy-grilled-chicken-bowl-with-quinoa-and-vegetables.jpeg?auto=compress&dpr=1&h=750&w=1260"
+    },
+    {
+      "index": 135,
+      "titleUz": "Chia urug'li puding",
+      "titleEn": "Mango Chia Seed Pudding",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Actual image downloaded and visually reviewed; stock source confirms dish identity. Photo does not prove every ingredient in recipe.",
+      "imageLocation": "https://images.pexels.com/photos/2294137/pexels-photo-2294137.jpeg?auto=compress&dpr=1&h=750&w=1260"
+    },
+    {
+      "index": 136,
+      "titleUz": "Tunets va avokadoli salat",
+      "titleEn": "Tuna and Avocado Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 137,
+      "titleUz": "Sabzavotli ismaloqli omlet",
+      "titleEn": "Spinach and Tomato Omelette",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 138,
+      "titleUz": "Bulg'ur va sabzavotli pilaf",
+      "titleEn": "Vegetable Bulgur Pilaf",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r138-vegetable-bulgur-pilaf.jpg"
+    },
+    {
+      "index": 139,
+      "titleUz": "Bug'da pishgan kurka kotletlari",
+      "titleEn": "Steamed Turkey Patties",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r139-steamed-turkey-patties.jpg"
+    },
+    {
+      "index": 140,
+      "titleUz": "Duxovkada pishgan tovuq va sabzavotlar",
+      "titleEn": "Sheet Pan Chicken and Vegetables",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 141,
+      "titleUz": "Rezavor mevali smuzi boul",
+      "titleEn": "Berry Protein Smoothie Bowl",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Corrected contradictory warm-serving instruction; name Protein Smoothie Bowl is not a nutrition claim validated here.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 142,
+      "titleUz": "Humus va sabzavot tayoqchalari",
+      "titleEn": "Classic Chickpea Hummus",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 143,
+      "titleUz": "Falafel",
+      "titleEn": "Crispy Chickpea Falafel",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 144,
+      "titleUz": "Shakshuka",
+      "titleEn": "Middle Eastern Shakshuka",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 145,
+      "titleUz": "Tabbule salati",
+      "titleEn": "Lebanese Tabbouleh Salad",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 146,
+      "titleUz": "Duxovkada pishgan skumbriya",
+      "titleEn": "Baked Mackerel with Lemon",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r146-baked-mackerel-with-lemon.jpg"
+    },
+    {
+      "index": 147,
+      "titleUz": "Brokkoli va pishloqli zapekanka",
+      "titleEn": "Broccoli Cheese Bake",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "ai_generated_illustration",
+      "note": null,
+      "imageReason": "AI-generated realistic-looking food illustration; not a real dish photograph.",
+      "imageLocation": "/uploads/recipes/generated/r147-broccoli-cheese-bake.jpg"
+    },
+    {
+      "index": 148,
+      "titleUz": "Qovoqchali quymoqlar (Draniki)",
+      "titleEn": "Zucchini Fritters",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 149,
+      "titleUz": "Kartoshkali draniki",
+      "titleEn": "Crispy Potato Pancakes",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 150,
+      "titleUz": "Tvorogli zapekanka",
+      "titleEn": "Baked Cottage Cheese Casserole",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 151,
+      "titleUz": "Olmali sharlotka",
+      "titleEn": "Apple Sharlotka Cake",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 152,
+      "titleUz": "Bananli keks",
+      "titleEn": "Moist Banana Bread",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Baking powder (1.5 tsp) absent from registry; explicit requirement.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 153,
+      "titleUz": "Medovik torti",
+      "titleEn": "Russian Honey Cake Medovik",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": "Baking soda (1 tsp) absent from registry; explicit requirement.",
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 154,
+      "titleUz": "Napoleon torti",
+      "titleEn": "Napoleon Puff Pastry Cake",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 155,
+      "titleUz": "Moxito (alkogolsiz)",
+      "titleEn": "Virgin Mint Mojito",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 156,
+      "titleUz": "Qulupnayli limonad",
+      "titleEn": "Fresh Strawberry Lemonade",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "original_visually_matches",
+      "note": null,
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified."
+    },
+    {
+      "index": 157,
+      "titleUz": "Zanjabil va limonli choy",
+      "titleEn": "Ginger Lemon Honey Tea",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    },
+    {
+      "index": 158,
+      "titleUz": "Olchali kompot",
+      "titleEn": "Homemade Cherry Compote",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Visually reviewed actual cherry compote with cherries visible in sealed transparent preserving jar; exact source description, not a serving-glass photograph.",
+      "imageLocation": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/%D0%A2%D1%80%D0%B5%D1%85%D0%BB%D0%B8%D1%82%D1%80%D0%BE%D0%B2%D0%B0%D1%8F_%D0%B1%D0%B0%D0%BD%D0%BA%D0%B0.jpg/960px-%D0%A2%D1%80%D0%B5%D1%85%D0%BB%D0%B8%D1%82%D1%80%D0%BE%D0%B2%D0%B0%D1%8F_%D0%B1%D0%B0%D0%BD%D0%BA%D0%B0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "index": 159,
+      "titleUz": "Quruq mevali kompot",
+      "titleEn": "Dried Fruit Uzvar Compote",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "visually_verified_replacement",
+      "note": null,
+      "imageReason": "Reviewed actual image and source identity; replacement matches named dish visually. Photo does not prove every ingredient in recipe."
+    }
+  ],
+  "seedStepChanges": [
+    {
+      "slugEn": "traditional-uzbek-plov-palov",
+      "stepNumber": 3,
+      "before": {
+        "instructionUz": "Zirvak hosil qilish uchun 500 ml suv quyib, zira va tuz solib, 30 daqiqa past olovda miltillatib qaynating.",
+        "instructionRu": "Залейте 500 мл воды, добавьте зиру и соль, тушите зирвак на медленном огне 30 минут.",
+        "instructionEn": "Pour in 500 ml water to form the zirvak base, add crushed cumin seeds and salt, and simmer for 30 minutes.",
+        "durationMinutes": 30
+      },
+      "after": {
+        "instructionUz": "Go'sht va sabzini qoplaydigan qaynoq suv, zira, tuz va xohishga ko'ra butun sarimsoq boshini qo'shib, go'sht deyarli yumshaguncha past olovda pishiring.",
+        "instructionRu": "Влейте горячую воду до покрытия мяса и моркови, добавьте зиру, соль и по желанию целую головку чеснока. Томите почти до мягкости мяса.",
+        "instructionEn": "Add enough hot water to cover the meat and carrots, cumin, salt and the optional whole garlic head. Simmer gently until the beef is nearly tender.",
+        "durationMinutes": 30
+      }
+    },
+    {
+      "slugEn": "traditional-uzbek-plov-palov",
+      "stepNumber": 4,
+      "before": {
+        "instructionUz": "Yuvilgan guruchni zirvak ustiga tekis yoyib, guruch suvni tortib olgach, qopqog'ini yopib 20 daqiqa damlang.",
+        "instructionRu": "Выложите промытый рис ровным слоем, когда вода впитается, соберите горкой, накройте крышкой и томите 20 минут.",
+        "instructionEn": "Spread rinsed rice evenly over the zirvak. Once water is absorbed, mound the rice, seal tightly with lid, and steam on low for 20 minutes.",
+        "durationMinutes": 20
+      },
+      "after": {
+        "instructionUz": "Yaxshilab yuvilgan guruchni zirvak ustiga aralashtirmasdan yoying. Guruchni taxminan 1 sm qoplaydigan qaynoq suv soling, suv yuzadan tortilguncha ochiq pishiring. Qopqoqni mahkam yopib taxminan 20 daqiqa guruch yumshaguncha damlang.",
+        "instructionRu": "Промытый рис выложите на зирвак, не перемешивая. Долейте горячую воду примерно на 1 см выше риса, варите без крышки до исчезновения воды с поверхности. Плотно накройте и томите около 20 минут до готовности риса.",
+        "instructionEn": "Spread thoroughly rinsed rice over zirvak without stirring. Add enough hot water to cover rice by about 1 cm; simmer uncovered until surface water disappears. Cover tightly and steam over low heat until rice is tender, about 20 minutes.",
+        "durationMinutes": 30
+      }
+    },
+    {
+      "slugEn": "crispy-uzbek-meat-somsa",
+      "stepNumber": 4,
+      "before": {
+        "instructionUz": "200°C darajada qizdirilgan duxovkada 25-30 daqiqa qizarguncha pishiring.",
+        "instructionRu": "Выпекайте в разогретой до 200°C духовке 25-30 минут до золотистой корочки.",
+        "instructionEn": "Bake in an oven preheated to 200°C for 25–30 minutes until golden and crisp.",
+        "durationMinutes": 30
+      },
+      "after": {
+        "instructionUz": "200°C qizdirilgan duxovkada 30–35 daqiqa xamir tillarang bo'lib, go'shtli ichlik to'liq pishguncha pishiring. Biroz tindirib torting.",
+        "instructionRu": "Выпекайте при 200°C 30–35 минут до золотистой корочки и полной готовности мясной начинки. Дайте немного отдохнуть.",
+        "instructionEn": "Bake at 200°C for 30–35 minutes until the dough is golden and the meat filling is cooked through; rest briefly before serving.",
+        "durationMinutes": 35
+      }
+    },
+    {
+      "slugEn": "classic-egg-omelette",
+      "stepNumber": 3,
+      "before": {
+        "instructionUz": "Tuxum aralashmasini sabzavotlar ustiga quying va past olovda qopqog'i yopiq holda 5-7 daqiqa pishiring.",
+        "instructionRu": "Залейте овощи яичной смесью и готовьте на медленном огне под крышкой 5-7 минут.",
+        "instructionEn": "Pour beaten eggs over the sautéed vegetables, cover skillet with a lid, and cook on low heat for 5-7 minutes.",
+        "durationMinutes": 7
+      },
+      "after": {
+        "instructionUz": "Tuxum aralashmasini sabzavotlar ustiga quyib, qopqoq ostida past olovda taxminan 5–7 daqiqa tuxum to'liq qotguncha pishiring.",
+        "instructionRu": "Залейте овощи взбитыми яйцами, накройте и готовьте на слабом огне около 5–7 минут до полного схватывания.",
+        "instructionEn": "Pour beaten eggs over vegetables, cover and cook on low heat until the egg mixture is fully set, about 5–7 minutes.",
+        "durationMinutes": 7
+      }
+    },
+    {
+      "slugEn": "crispy-pan-fried-potatoes",
+      "stepNumber": 3,
+      "before": {
+        "instructionUz": "Ehtiyotkorlik bilan aralashtiring, to'g'ralgan piyozni qo'shing va yana 10-12 daqiqa qovuring.",
+        "instructionRu": "Аккуратно перемешайте, добавьте нарезанный лук и жарьте еще 10-12 минут до готовности.",
+        "instructionEn": "Gently turn potatoes over, stir in chopped onions and minced garlic, and continue cooking for 10-12 minutes.",
+        "durationMinutes": 12
+      },
+      "after": {
+        "instructionUz": "Kartoshkani ehtiyot ag'darib, piyoz qo'shing va kartoshka yumshab qarsildoq bo'lguncha qovuring. Sarimsoq kuymasligi uchun xohishga ko'ra oxirgi daqiqada maydalab soling.",
+        "instructionRu": "Аккуратно переверните картофель, добавьте лук и жарьте до мягкости и хрустящей корочки; по желанию в последнюю минуту добавьте измельчённый чеснок, чтобы не подгорел.",
+        "instructionEn": "Turn potatoes gently, add sliced onion and cook until potatoes are tender and crisp; add optional minced garlic in the last minute so it does not burn.",
+        "durationMinutes": 12
+      }
+    },
+    {
+      "slugEn": "tomato-garlic-pasta",
+      "stepNumber": 2,
+      "before": {
+        "instructionUz": "Tovada yog'da maydalangan sarimsoqni 1 daqiqa xushbo'y hid chiqquncha qovuring, so'ng to'g'ralgan pomidorni qo'shing.",
+        "instructionRu": "Обжарьте измельченный чеснок на масле 1 минуту, затем добавьте нарезанные томаты и тушите 8 минут.",
+        "instructionEn": "Warm cooking oil in a pan, sauté minced garlic for 1 minute, then add diced tomatoes and simmer for 8 minutes.",
+        "durationMinutes": 8
+      },
+      "after": {
+        "instructionUz": "Yog'ni o'rtacha olovda qizdiring, maydalangan sarimsoqni qizartirmasdan 1 daqiqa qovuring. Kubik pomidor, tuz va xohishga ko'ra qora murch qo'shib 8 daqiqa sous quyuqlashguncha dimlang.",
+        "instructionRu": "Разогрейте масло на среднем огне, обжарьте измельчённый чеснок около минуты без подрумянивания, добавьте нарезанные томаты, соль и по желанию перец, тушите около 8 минут до густоты соуса.",
+        "instructionEn": "Warm oil over medium heat, sauté minced garlic about 1 minute without browning, add diced tomatoes, salt and optional black pepper, and simmer about 8 minutes until saucy.",
+        "durationMinutes": 8
+      }
+    }
+  ],
+  "extraImageReview": {
+    "seed_and_db": [
+      {
+        "location": "db",
+        "id": "fb371377-c63d-4c32-8245-a0df77fa21e5",
+        "titleEn": "Crispy Pan-Fried Potatoes with Onions",
+        "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTsH5Ny4d8-J8fBOmzTWs8zkk8i7l-tcE13sYxVteZlw&s=10",
+        "status": "mismatch",
+        "reason": "Pale potato slices and raw onion; not golden pan-fried with sautéed onions."
+      },
+      {
+        "location": "db",
+        "id": "372b3d83-d8af-4893-81c9-9d1dab6ef8e2",
+        "titleEn": "Classic Tomato & Herb Omelette",
+        "image": "https://images.unsplash.com/photo-1510693206972-df098062cb71?w=800&q=80",
+        "status": "visually_matches",
+        "reason": "Photo visually matches named dish; original provenance not assessed."
+      },
+      {
+        "location": "db",
+        "id": "faf5320b-8511-4545-b87c-25e211943b18",
+        "titleEn": "Crispy Uzbek Meat Somsa",
+        "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT9l4r4GdUEcwmiKoJH0_8x95JsuImHwgPvWek5sv7an9SL52STLZH840s&s=10",
+        "status": "visually_matches",
+        "reason": "Photo visually matches named dish; original provenance not assessed."
+      },
+      {
+        "location": "db",
+        "id": "31e98612-4608-40e1-a201-c77cd04631a1",
+        "titleEn": "Traditional Uzbek Wedding Palov",
+        "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRj2drgwkDCRgDc4QsaOC2h8u88n_axIPNtCPIDNTXrDQ&s=10",
+        "status": "visually_matches",
+        "reason": "Photo visually matches named dish; original provenance not assessed."
+      },
+      {
+        "location": "seed",
+        "id": "",
+        "titleEn": "Crispy Pan-Fried Potatoes with Onions",
+        "image": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&q=80",
+        "status": "mismatch",
+        "reason": "Image shows Indian steamed idli cakes, not potatoes."
+      },
+      {
+        "location": "seed",
+        "id": "",
+        "titleEn": "Classic Tomato & Herb Omelette",
+        "image": "https://images.unsplash.com/photo-1510693206972-df098062cb71?w=800&q=80",
+        "status": "visually_matches",
+        "reason": "Photo visually matches named dish; original provenance not assessed."
+      },
+      {
+        "location": "seed",
+        "id": "",
+        "titleEn": "Crispy Uzbek Meat Somsa",
+        "image": "https://images.unsplash.com/photo-1608897013039-887f21d8c804?w=800&q=80",
+        "status": "mismatch",
+        "reason": "Image shows pasta, not somsa."
+      },
+      {
+        "location": "seed",
+        "id": "",
+        "titleEn": "Traditional Uzbek Wedding Palov",
+        "image": "https://www.themealdb.com/images/media/meals/zg2b9l1760524940.jpg",
+        "status": "mismatch",
+        "reason": "Image shows another rice dish, not Uzbek wedding palov."
+      },
+      {
+        "location": "seed",
+        "id": "",
+        "titleEn": "Classic Garlic & Fresh Tomato Pasta",
+        "image": "https://images.unsplash.com/photo-1621996346565-e3d5d628164b?w=800&q=80",
+        "status": "missing_broken_url",
+        "reason": "HTTP 404; seed-only recipe not found in current DB."
+      }
+    ],
+    "live_overrides": [
+      {
+        "index": 1,
+        "titleEn": "Samarkand Plov",
+        "liveImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHI4zS8W2e20BXphCDAMP6xUZyWPzN12RbzZCpIID5YVGVGO3uAO0pozg&s=10",
+        "status": "live_visually_matches",
+        "reason": "Live image visually matches broadly, but original rights/provenance unverified; CC alternative available in dataset mapping."
+      },
+      {
+        "index": 15,
+        "titleEn": "Chickpea and Lamb Soup",
+        "liveImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRrGH7qnu_Ulnhp2OTuSLbU1SfbG2H223bEnlfeK2TjUi-feNKxJ32Chc&s=10",
+        "status": "live_visually_matches",
+        "reason": "Visible chickpeas, meat chunks and vegetables in soup; unlike dataset source. Provenance unresolved."
+      },
+      {
+        "index": 24,
+        "titleEn": "Beshbarmak",
+        "liveImage": "https://cdn.zoomda.uz/products/2025/12/02/1764684401509054691.webp",
+        "status": "live_visually_matches",
+        "reason": "Live image visually matches broadly, but original rights/provenance unverified; CC alternative available in dataset mapping."
+      },
+      {
+        "index": 26,
+        "titleEn": "Pumpkin Manti",
+        "liveImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFyBpL4s1Jgy6MxSZtvKR8i673H6lEOVZrv7QjWIhnGFVyhY_O9HTdgLc&s=10",
+        "status": "live_visually_matches",
+        "reason": "Orange pumpkin filling visibly shown in manti; unlike dataset source. Provenance unresolved."
+      },
+      {
+        "index": 32,
+        "titleEn": "Tandoor Samsa",
+        "liveImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT9l4r4GdUEcwmiKoJH0_8x95JsuImHwgPvWek5sv7an9SL52STLZH840s&s=10",
+        "status": "live_visually_matches",
+        "reason": "Live image visually matches broadly, but original rights/provenance unverified; CC alternative available in dataset mapping."
+      },
+      {
+        "index": 35,
+        "titleEn": "Pumpkin Samsa",
+        "liveImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSa9WjIA0vzS9kHgFwGcb4M5Jn7HLhgxV3bcyggA9NyTBz_2WGGWfmNdBc&s=10",
+        "status": "variant_uncertain",
+        "reason": "Photo shows layered somsa, but filling cannot be established as pumpkin."
+      },
+      {
+        "index": 41,
+        "titleEn": "Uzbek Hasip",
+        "liveImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTvq4EN6_GBFUzrpwtYSQivbnhQC6AOeW_pVQs7v1sZwg&s=10",
+        "status": "live_visually_matches",
+        "reason": "Live image visually matches broadly, but original rights/provenance unverified; CC alternative available in dataset mapping."
+      }
+    ]
+  },
+  "publishedDbScope": "162 published rows: 158 dataset rows + 4 seed extras; 3 archived and 1 draft intentionally preserved.",
+  "unresolvedLiveSourceDivergence": [
+    {
+      "index": 15,
+      "titleEn": "Chickpea and Lamb Soup",
+      "decision": "Preserved visually matching current live photo; rights not verified. Source now uses AI-generated illustration."
+    },
+    {
+      "index": 26,
+      "titleEn": "Pumpkin Manti",
+      "decision": "Preserved visually matching current live photo; rights not verified. Source now uses AI-generated illustration."
+    },
+    {
+      "index": 35,
+      "titleEn": "Pumpkin Samsa",
+      "decision": "Uncertain live photo replaced with verified recipe-specific AI illustration."
+    }
+  ],
+  "liveDbResults": {
+    "stepsApplied": 379,
+    "recipesWithStepChanges": 159,
+    "imagesApplied": 146,
+    "verificationFailures": [],
+    "allRows": 166,
+    "statuses": {
+      "PUBLISHED": 162,
+      "DRAFT": 1,
+      "ARCHIVED": 3
+    },
+    "changedNonPublished": []
+  },
+  "serviceVerification": {
+    "servicePublishedCards": 162,
+    "detailRecipes": 162,
+    "allDbRows": 166,
+    "verifiedStepWrites": 378,
+    "verifiedImageWrites": 103,
+    "failures": []
+  },
+  "httpVerification": "Port 4000 connection refused: API server not currently running. Compiled RecipeService behind endpoints tested directly for all published rows, no failures.",
+  "typecheck": "pnpm --filter @recipe-finder/database typecheck passed.",
+  "liveDbPerRecipe": [
+    {
+      "id": "05d73c30-ddc7-4d5e-bc79-72a7f648b9f2",
+      "titleEn": "Samarkand Plov",
+      "titleUz": "Samarqand oshi",
+      "status": "PUBLISHED",
+      "slugEn": "samarkand-plov-en-1796322184367-1",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        5
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "4e15ebd4-1fc1-4c1e-bbd8-c83aa0d6c6f4",
+      "titleEn": "Fergana Devzira Plov",
+      "titleUz": "Farg'ona devzira oshi",
+      "status": "PUBLISHED",
+      "slugEn": "fergana-devzira-plov-en-1796322184377-2",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r002-fergana-devzira-plov.jpg"
+    },
+    {
+      "id": "9d30c66a-b7ec-438e-aae0-02f8e6240859",
+      "titleEn": "Uzbek Boiled Shurpa",
+      "titleUz": "Qaynatma sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-boiled-shurpa-en-1796322184437-7",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "fb371377-c63d-4c32-8245-a0df77fa21e5",
+      "titleEn": "Crispy Pan-Fried Potatoes with Onions",
+      "titleUz": "Piyozli Qarsildoq Qovurilgan Kartoshka",
+      "status": "PUBLISHED",
+      "slugEn": "crispy-pan-fried-potatoes",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "605c1ca5-fa47-4981-a881-8d82cc65b77c",
+      "titleEn": "Tashkent Wedding Plov",
+      "titleUz": "Toshkent to'y oshi",
+      "status": "PUBLISHED",
+      "slugEn": "tashkent-wedding-plov-en-1796322184348-0",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "372b3d83-d8af-4893-81c9-9d1dab6ef8e2",
+      "titleEn": "Classic Tomato & Herb Omelette",
+      "titleUz": "Klassik Pomidorli Quymoq (Omlet)",
+      "status": "PUBLISHED",
+      "slugEn": "classic-egg-omelette",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Photo visually matches named dish; original provenance not assessed.",
+      "note": null
+    },
+    {
+      "id": "faf5320b-8511-4545-b87c-25e211943b18",
+      "titleEn": "Crispy Uzbek Meat Somsa",
+      "titleUz": "Go'shtli Tandir Somsa",
+      "status": "PUBLISHED",
+      "slugEn": "crispy-uzbek-meat-somsa",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "53bafaa8-37c6-4993-bc70-11bfadad95b1",
+      "titleEn": "Khorezm Plov",
+      "titleUz": "Xorazm oshi",
+      "status": "PUBLISHED",
+      "slugEn": "khorezm-plov-en-1796322184403-4",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        5
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r004-khorezm-plov.jpg"
+    },
+    {
+      "id": "f29a2a4c-92e0-47d4-8da9-ea438938f9db",
+      "titleEn": "Kovatok Plov",
+      "titleUz": "Kovatok osh",
+      "status": "PUBLISHED",
+      "slugEn": "kovatok-plov-en-1796322184416-5",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": "Grape leaves and mince filling corrected; traditions vary.",
+      "imageLocation": "/uploads/recipes/generated/r005-kovatok-plov.jpg"
+    },
+    {
+      "id": "b8fd15a6-cb17-400f-99dd-1bd8852da2e5",
+      "titleEn": "Quince Plov",
+      "titleUz": "Behili osh",
+      "status": "PUBLISHED",
+      "slugEn": "quince-plov-en-1796322184428-6",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "56c09e5f-60eb-442e-8bdf-ef99d3d70e24",
+      "titleEn": "Fried Meat Shurpa",
+      "titleUz": "Qovurma sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "fried-meat-shurpa-en-1796322184447-8",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r008-fried-meat-shurpa.jpg"
+    },
+    {
+      "id": "7f8db49d-dda9-4983-a704-9a6f5b3545af",
+      "titleEn": "Mastava Rice Soup",
+      "titleUz": "Mastava",
+      "status": "PUBLISHED",
+      "slugEn": "mastava-rice-soup-en-1796322184456-9",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "6a7c3644-4659-4689-9a01-660a01162d8d",
+      "titleEn": "Moshkhurda Mung Bean Soup",
+      "titleUz": "Moshxo'rda",
+      "status": "PUBLISHED",
+      "slugEn": "moshkhurda-mung-bean-soup-en-1796322184467-10",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r010-moshkhurda-mung-bean-soup.jpg"
+    },
+    {
+      "id": "ddb85f64-a9a5-4a2b-867c-cbcf26ba2d5c",
+      "titleEn": "Ugra Osh Noodle Soup",
+      "titleUz": "Ugra osh",
+      "status": "PUBLISHED",
+      "slugEn": "ugra-osh-noodle-soup-en-1796322184476-11",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r011-ugra-osh-noodle-soup.jpg"
+    },
+    {
+      "id": "afb2245e-234b-464e-a3e7-360a8fce9ab5",
+      "titleEn": "Uzbek Chuchvara Dumpling Soup",
+      "titleUz": "Chuchvara",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-chuchvara-dumpling-soup-en-1796322184486-12",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Optional yogurt as catalog; ensure beef reaches safe minimum."
+    },
+    {
+      "id": "e898ab13-4037-4f6e-9ea9-51a8c51ec305",
+      "titleEn": "Uzbek Lagman",
+      "titleUz": "Lag'mon",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-lagman-en-1796322184496-13",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "70dab670-c275-498a-9a89-d9bddad26685",
+      "titleEn": "Stir-Fried Lagman",
+      "titleUz": "Qovurma lag'mon",
+      "status": "PUBLISHED",
+      "slugEn": "stir-fried-lagman-en-1796322184506-14",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r014-stir-fried-lagman.jpg"
+    },
+    {
+      "id": "d65d287e-456a-4541-b659-3d3d540b7f49",
+      "titleEn": "Clay Pot Shurpa",
+      "titleUz": "Ko'za sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "clay-pot-shurpa-en-1796322184525-16",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r016-clay-pot-shurpa.jpg"
+    },
+    {
+      "id": "0655c072-cc97-48aa-88d2-e295424edd8c",
+      "titleEn": "Chickpea and Lamb Soup",
+      "titleUz": "No'xat sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "chickpea-and-lamb-soup-en-1796322184516-15",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Visible chickpeas, meat chunks and vegetables in soup; unlike dataset source. Provenance unresolved. Existing matching live image retained; source dataset has an AI-generated illustration for portability.",
+      "note": null
+    },
+    {
+      "id": "a8f14322-d6be-401c-8371-d9f7c16bcb96",
+      "titleEn": "Stuffed Pepper Soup",
+      "titleUz": "Do'lma sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "stuffed-pepper-soup-en-1796322184545-18",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r018-stuffed-pepper-soup.jpg"
+    },
+    {
+      "id": "b5ccee73-b8e2-4ca2-a7ea-b90f1569a55e",
+      "titleEn": "Meatball Shurpa",
+      "titleUz": "Kiyma sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "meatball-shurpa-en-1796322184555-19",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "780ecff9-f136-4542-bbf5-1962ce71ee40",
+      "titleEn": "Uzbek Dimlama",
+      "titleUz": "Dimlama",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-dimlama-en-1796322184575-21",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "53d1f6e3-a185-47b4-9ae3-b3ee76d0c4ea",
+      "titleEn": "Jizzakh Jiz-Biz",
+      "titleUz": "Jiz-biz",
+      "status": "PUBLISHED",
+      "slugEn": "jizzakh-jiz-biz-en-1796322184587-22",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r022-jizzakh-jiz-biz.jpg"
+    },
+    {
+      "id": "25703336-01b6-463c-a032-e3570a647808",
+      "titleEn": "Uzbek Norin",
+      "titleUz": "Norin",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-norin-en-1796322184598-23",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "0ede2e98-9082-458a-8b05-a7ae2275fdc5",
+      "titleEn": "Pumpkin Manti",
+      "titleUz": "Qovoqli manti",
+      "status": "PUBLISHED",
+      "slugEn": "pumpkin-manti-en-1796322184626-26",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Orange pumpkin filling visibly shown in manti; unlike dataset source. Provenance unresolved. Existing matching live image retained; source dataset has an AI-generated illustration for portability.",
+      "note": null
+    },
+    {
+      "id": "245052eb-da8d-47a0-abcf-be4ab0d28681",
+      "titleEn": "Uzbek Beef Manti",
+      "titleUz": "Go'shtli manti",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-beef-manti-en-1796322184617-25",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "362f033f-2e1b-452b-aaba-b54fe5deda34",
+      "titleEn": "Uzbek Khanum Steamed Roll",
+      "titleUz": "Xonim",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-khanum-steamed-roll-en-1796322184637-27",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "66840dfb-73d9-4387-a196-8df75a2dc426",
+      "titleEn": "Khorezm Shivit Oshi",
+      "titleUz": "Shivit oshi",
+      "status": "PUBLISHED",
+      "slugEn": "khorezm-shivit-oshi-en-1796322184647-28",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "cd403c55-e1a8-4007-88e0-1155ac6c28cc",
+      "titleEn": "Uzbek Shavlya",
+      "titleUz": "Shovla",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-shavlya-en-1796322184666-30",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r030-uzbek-shavlya.jpg"
+    },
+    {
+      "id": "62243322-fc62-4cfb-84eb-689b474deb50",
+      "titleEn": "Imported Hearty Soup",
+      "titleUz": "Import Qilingan Sho'rva",
+      "status": "DRAFT",
+      "slugEn": "imported-hearty-soup-en-1797357089065-0",
+      "stepDisposition": "nonpublic_preserved",
+      "imageDisposition": "nonpublic_preserved",
+      "changedSteps": [],
+      "note": "Archived or draft row intentionally unchanged."
+    },
+    {
+      "id": "01aa5dd9-5973-44cf-a08d-2a0e8f4b671b",
+      "titleEn": "Beshbarmak",
+      "titleUz": "Beshbarmoq",
+      "status": "PUBLISHED",
+      "slugEn": "beshbarmak-en-1796322184607-24",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "752f583a-7cb0-4131-9a5e-f4b01ac975d3",
+      "titleEn": "Flaky Puff Samsa",
+      "titleUz": "Varaqa somsa",
+      "status": "PUBLISHED",
+      "slugEn": "flaky-puff-samsa-en-1796322184697-33",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "22c34da3-9d9d-4a69-bc5e-c3d6136c40e1",
+      "titleEn": "Herb Samsa",
+      "titleUz": "Ko'k somsa",
+      "status": "PUBLISHED",
+      "slugEn": "herb-samsa-en-1796322184706-34",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "14f28b29-b456-4dc5-8be8-1e657cf5e595",
+      "titleEn": "Uzbek Hasip",
+      "titleUz": "Hasip",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-hasip-en-1796322184774-41",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Essential food-grade sausage casing is absent from ingredient registry; recipe list needs owner review. Instructions explicitly require it."
+    },
+    {
+      "id": "c5880a0d-9d4c-4215-b457-8cdaa5a1891b",
+      "titleEn": "Uzbek Fried Gumma",
+      "titleUz": "Gumma",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-fried-gumma-en-1796322184726-36",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r036-uzbek-fried-gumma.jpg"
+    },
+    {
+      "id": "7d217d9a-ba66-452d-a4f6-48ae32ac7bc4",
+      "titleEn": "Uzbek Stuffed Bell Peppers",
+      "titleUz": "Bulg'or qalampirli do'lma",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-stuffed-bell-peppers-en-1796322184745-38",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "a594d450-9704-44d4-bb39-db0f821e210d",
+      "titleEn": "Uzbek Qovurdoq",
+      "titleUz": "Qovurdoq",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-qovurdoq-en-1796322184755-39",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r039-uzbek-qovurdoq.jpg"
+    },
+    {
+      "id": "b9450205-02db-4115-9ebe-3b02518bd038",
+      "titleEn": "Chicken Dimlama",
+      "titleUz": "Tovuq dimlama",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-dimlama-en-1796322184765-40",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r040-chicken-dimlama.jpg"
+    },
+    {
+      "id": "37f65330-9ae1-4b95-bd74-46adfa5ac324",
+      "titleEn": "Uzbek Halim",
+      "titleUz": "Halim",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-halim-en-1796322184782-42",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "142ea662-9614-47ef-87b0-6d40ac31de0a",
+      "titleEn": "Tandoor Roast Lamb",
+      "titleUz": "Tandir go'sht",
+      "status": "PUBLISHED",
+      "slugEn": "tandoor-roast-lamb-en-1796322184791-43",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "3521e20c-d923-4b09-aded-a04e59654c02",
+      "titleEn": "Uzbek Meat Flatbread",
+      "titleUz": "Go'shtli non",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-meat-flatbread-en-1796322184800-44",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r044-uzbek-meat-flatbread.jpg"
+    },
+    {
+      "id": "1e301da3-7147-4dc3-a00c-0d7bc67b6ba1",
+      "titleEn": "Kazan Kabob",
+      "titleUz": "Qozon kabob",
+      "status": "ARCHIVED",
+      "slugEn": "kazan-kabob-en-1796322184565-20",
+      "stepDisposition": "nonpublic_preserved",
+      "imageDisposition": "nonpublic_preserved",
+      "changedSteps": [],
+      "note": "Archived or draft row intentionally unchanged."
+    },
+    {
+      "id": "5a8a3416-0bb1-4cc7-839f-f8cfed0ce083",
+      "titleEn": "Pumpkin Samsa",
+      "titleUz": "Qovoqli somsa",
+      "status": "PUBLISHED",
+      "slugEn": "pumpkin-samsa-en-1796322184716-35",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r035-pumpkin-samsa.jpg"
+    },
+    {
+      "id": "d9fbbdf6-ee57-4556-ba10-007e78eadf3f",
+      "titleEn": "Tukhum Barak Egg Dumplings",
+      "titleUz": "Tuxum barak",
+      "status": "PUBLISHED",
+      "slugEn": "tukhum-barak-egg-dumplings-en-1796322184656-29",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "ee15067d-059c-42ef-8107-1b468a5a7bb5",
+      "titleEn": "Marinated Chicken Shashlik",
+      "titleUz": "Tovuq shashlik",
+      "status": "PUBLISHED",
+      "slugEn": "marinated-chicken-shashlik-en-1796322184824-47",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "595ae773-89f0-4556-b42a-d3cc2d8186ac",
+      "titleEn": "Charcoal Grilled Liver Shashlik",
+      "titleUz": "Jigar shashlik",
+      "status": "PUBLISHED",
+      "slugEn": "charcoal-grilled-liver-shashlik-en-1796322184832-48",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "ac75aa6d-b867-4589-b4d1-b6f303cbc00c",
+      "titleEn": "Uzbek Crispy Fried Fish",
+      "titleUz": "Qovurilgan baliq",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-crispy-fried-fish-en-1796322184841-49",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "203bff37-4e2a-4d31-ba76-c6be7d93d8a6",
+      "titleEn": "Uzbek Sweet Rice Milk Porridge",
+      "titleUz": "Shirguruch",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-sweet-rice-milk-porridge-en-1796322184858-51",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "c8601918-1df4-4027-b4fa-0c9573ed92dd",
+      "titleEn": "Shirchoy Milk Tea",
+      "titleUz": "Shirchoy",
+      "status": "PUBLISHED",
+      "slugEn": "shirchoy-milk-tea-en-1796322184865-52",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r052-shirchoy-milk-tea.jpg"
+    },
+    {
+      "id": "f6542e83-2e4a-4724-8c24-de4ac6feec88",
+      "titleEn": "Uzbek Flaky Qatlama",
+      "titleUz": "Qatlama",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-flaky-qatlama-en-1796322184874-53",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r053-uzbek-flaky-qatlama.jpg"
+    },
+    {
+      "id": "f16a9d4e-c969-4098-b360-90f5f478b527",
+      "titleEn": "Uzbek Yupqa Meat Layers",
+      "titleUz": "Yupqa",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-yupqa-meat-layers-en-1796322184887-54",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r054-uzbek-yupqa-meat-layers.jpg"
+    },
+    {
+      "id": "701f78b7-8ed6-4630-9088-063866dc33ed",
+      "titleEn": "Honey Chak-Chak",
+      "titleUz": "Chak-chak",
+      "status": "PUBLISHED",
+      "slugEn": "honey-chak-chak-en-1796322184904-56",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "332747db-1d90-4d3e-9aa4-425bed02ca53",
+      "titleEn": "Uzbek Holvaytar",
+      "titleUz": "Holvaytar",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-holvaytar-en-1796322184914-57",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "34e635fc-813d-4a38-927f-3259d8fa0dad",
+      "titleEn": "Achichuk Tomato Salad",
+      "titleUz": "Achchiq-chuchuk salati",
+      "status": "PUBLISHED",
+      "slugEn": "achichuk-tomato-salad-en-1796322184922-58",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "682284ba-c1af-439d-8753-3771bc855104",
+      "titleEn": "Bahor Spring Salad",
+      "titleUz": "Bahor salati",
+      "status": "PUBLISHED",
+      "slugEn": "bahor-spring-salad-en-1796322184940-60",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r060-bahor-spring-salad.jpg"
+    },
+    {
+      "id": "81545299-bd96-459e-b77d-c1714eef48c9",
+      "titleEn": "Radish and Pomegranate Salad",
+      "titleUz": "Turp va anor salati",
+      "status": "PUBLISHED",
+      "slugEn": "radish-and-pomegranate-salad-en-1796322184958-62",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r062-radish-and-pomegranate-salad.jpg"
+    },
+    {
+      "id": "e4e49009-e5fb-45ef-a914-09b017a7cb59",
+      "titleEn": "Margherita Pizza",
+      "titleUz": "Margarita pitsa",
+      "status": "PUBLISHED",
+      "slugEn": "margherita-pizza-en-1796322184966-63",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "e0066ef3-9931-4fd2-89d7-25cfca7cd3ca",
+      "titleEn": "Pepperoni Pizza",
+      "titleUz": "Pepperoni pitsa",
+      "status": "PUBLISHED",
+      "slugEn": "pepperoni-pizza-en-1796322184976-64",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "a422d9d1-8e6a-42e8-9bff-1f9c54795056",
+      "titleEn": "Quattro Formaggi Pizza",
+      "titleUz": "To'rt pishloqli pitsa",
+      "status": "PUBLISHED",
+      "slugEn": "quattro-formaggi-pizza-en-1796322184986-65",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Four distinct cheeses required; generic cheese quantity split into two distinct varieties without registry change."
+    },
+    {
+      "id": "8480a444-6088-434b-9ae8-248d76127fd5",
+      "titleEn": "Spaghetti Bolognese",
+      "titleUz": "Pasta Bolonyeze",
+      "status": "PUBLISHED",
+      "slugEn": "spaghetti-bolognese-en-1796322184994-66",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "29de1a41-b54e-44d2-92e3-57f1fca4908c",
+      "titleEn": "Chicken Fettuccine Alfredo",
+      "titleUz": "Fettuchini Alfredo",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-fettuccine-alfredo-en-1796322185001-67",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "9f98eac0-dc25-47dc-b930-aaef17f96d29",
+      "titleEn": "Creamy Beef Carbonara",
+      "titleUz": "Pasta Karbonara (halol)",
+      "status": "PUBLISHED",
+      "slugEn": "creamy-beef-carbonara-en-1796322185010-68",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": "Pasteurized eggs advised for off-heat pasta sauce; this is a beef adaptation.",
+      "imageLocation": "/uploads/recipes/generated/r068-creamy-beef-carbonara.jpg"
+    },
+    {
+      "id": "f9adbab7-b11e-4e84-9a0c-088b2eec5793",
+      "titleEn": "Classic Beef Lasagna",
+      "titleUz": "Go'shtli lazanya",
+      "status": "PUBLISHED",
+      "slugEn": "classic-beef-lasagna-en-1796322185019-69",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "cf9f264c-2859-4ebb-bfb7-8771dc4ed8ea",
+      "titleEn": "Creamy Mushroom Risotto",
+      "titleUz": "Qo'ziqorinli rizotto",
+      "status": "PUBLISHED",
+      "slugEn": "creamy-mushroom-risotto-en-1796322185027-70",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Use short-grain risotto rice; step now gives hot salted water as alternative to optional vegetable broth."
+    },
+    {
+      "id": "e0f4da9e-48a7-48f9-add7-484ba3dac4b7",
+      "titleEn": "Minestrone Vegetable Soup",
+      "titleUz": "Minestrone sho'rvasi",
+      "status": "PUBLISHED",
+      "slugEn": "minestrone-vegetable-soup-en-1796322185035-71",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "9fd3fae3-eca4-4789-9a01-00240234a709",
+      "titleEn": "Kazan Kabob",
+      "titleUz": "Qozon kabob",
+      "status": "ARCHIVED",
+      "slugEn": "kazan-kabob-en-1796320865988-0",
+      "stepDisposition": "nonpublic_preserved",
+      "imageDisposition": "nonpublic_preserved",
+      "changedSteps": [],
+      "note": "Archived or draft row intentionally unchanged."
+    },
+    {
+      "id": "dbf4646d-7e27-49a6-89a0-58bad1fc0c53",
+      "titleEn": "Berry Panna Cotta",
+      "titleUz": "Panna Kotta",
+      "status": "PUBLISHED",
+      "slugEn": "berry-panna-cotta-en-1796322185062-74",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Essential gelatin (8 g) not in catalog ingredient registry; instructions include it, list remains unresolved."
+    },
+    {
+      "id": "e71bf597-63ad-45f3-bc08-45818912ec75",
+      "titleEn": "Classic Beef Borscht",
+      "titleUz": "Klassik borsh",
+      "status": "PUBLISHED",
+      "slugEn": "classic-beef-borscht-en-1796322185071-75",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "bde3ad72-6efb-42e0-af19-bf2b552c9e23",
+      "titleEn": "Beef Stroganoff",
+      "titleUz": "Befstroganov",
+      "status": "PUBLISHED",
+      "slugEn": "beef-stroganoff-en-1796322185089-77",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "5ac7695d-edd6-46fa-a243-900f64fe16f7",
+      "titleEn": "Chicken Kiev",
+      "titleUz": "Kiyevcha tovuq kotleti",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-kiev-en-1796322185098-78",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "f34c2f0d-c6f4-491c-8ef9-cd576074a35d",
+      "titleEn": "Hungarian Beef Goulash",
+      "titleUz": "Vengercha gulyash",
+      "status": "PUBLISHED",
+      "slugEn": "hungarian-beef-goulash-en-1796322185106-79",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "a15bddeb-13fd-4393-9ea1-395bbcb6b5af",
+      "titleEn": "Beef Cutlets with Mashed Potatoes",
+      "titleUz": "Kartoshka pyure va kotlet",
+      "status": "PUBLISHED",
+      "slugEn": "beef-cutlets-with-mashed-potatoes-en-1796322185114-80",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r080-beef-cutlets-with-mashed-potatoes.jpg"
+    },
+    {
+      "id": "d5c33a7a-da76-4580-8a42-5359f02cc894",
+      "titleEn": "Buckwheat with Beef Gravy",
+      "titleUz": "Grechka go'shtli qayla bilan",
+      "status": "PUBLISHED",
+      "slugEn": "buckwheat-with-beef-gravy-en-1796322185123-81",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "b8e60c0d-2902-4a27-a918-cb3e20707cd3",
+      "titleEn": "Baked Beef with Potatoes and Cheese",
+      "titleUz": "Fransuzcha go'sht",
+      "status": "PUBLISHED",
+      "slugEn": "baked-beef-with-potatoes-and-cheese-en-1796322185131-82",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r082-baked-beef-with-potatoes-and-cheese.jpg"
+    },
+    {
+      "id": "246094a7-f30d-403c-81a8-2d106e2b43ad",
+      "titleEn": "French Ratatouille",
+      "titleUz": "Ratatuy",
+      "status": "PUBLISHED",
+      "slugEn": "french-ratatouille-en-1796322185139-83",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "f43c8b09-d4f6-43e7-a3c0-32b459ab1efb",
+      "titleEn": "Cream of Mushroom Soup",
+      "titleUz": "Qo'ziqorinli krem-sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "cream-of-mushroom-soup-en-1796322185148-84",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "d0e56f10-3b14-47a9-8c33-32deda25461c",
+      "titleEn": "Tandoor Samsa",
+      "titleUz": "Tandir somsa",
+      "status": "PUBLISHED",
+      "slugEn": "tandoor-samsa-en-1796322184687-32",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "49244a62-9bbe-49dd-93f6-43c1ef0597b5",
+      "titleEn": "Chicken Caesar Salad",
+      "titleUz": "Tovuqli Sezar salati",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-caesar-salad-en-1796322185173-87",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "eb76a33e-ba24-4bfa-82e7-ed3a743eff8e",
+      "titleEn": "Greek Salad",
+      "titleUz": "Yunon salati",
+      "status": "PUBLISHED",
+      "slugEn": "greek-salad-en-1796322185182-88",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "74e17c4a-b986-42d1-a793-5ad3a351bc64",
+      "titleEn": "Classic Olivier Salad",
+      "titleUz": "Olivye salati",
+      "status": "PUBLISHED",
+      "slugEn": "classic-olivier-salad-en-1796322185191-89",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r089-classic-olivier-salad.jpg"
+    },
+    {
+      "id": "6eb19366-a4ed-4b78-835f-e204b185cacb",
+      "titleEn": "Savory Meat Crepes",
+      "titleUz": "Go'shtli blinchiklar",
+      "status": "PUBLISHED",
+      "slugEn": "savory-meat-crepes-en-1796322185199-90",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "d9cff15d-d8b1-43e0-b1f3-84dd36421d57",
+      "titleEn": "Cottage Cheese Syrniki",
+      "titleUz": "Tvorogli sirniki",
+      "status": "PUBLISHED",
+      "slugEn": "cottage-cheese-syrniki-en-1796322185207-91",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "6d94aaf1-22f1-40fb-bd38-9a11c88c6339",
+      "titleEn": "Stuffed Cabbage Rolls",
+      "titleUz": "Karamli golubtsi",
+      "status": "PUBLISHED",
+      "slugEn": "stuffed-cabbage-rolls-en-1796322185215-92",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "fb6bb0bd-9604-4c79-a775-327b59740e80",
+      "titleEn": "Chicken Fricassee",
+      "titleUz": "Tovuq frikase",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-fricassee-en-1796322185226-93",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "8fa4cc19-6275-4e3f-b0f6-f795ea9179dd",
+      "titleEn": "Turkish Red Lentil Soup",
+      "titleUz": "Yasmiqli turk sho'rvasi (Mercimek)",
+      "status": "PUBLISHED",
+      "slugEn": "turkish-red-lentil-soup-en-1796322185233-94",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "412d5525-c7bd-4ce8-8323-a368cc4a2fd9",
+      "titleEn": "Iskender Kebab",
+      "titleUz": "Iskandar kabob",
+      "status": "PUBLISHED",
+      "slugEn": "iskender-kebab-en-1796322185242-95",
+      "stepDisposition": "reviewed_no_required_change",
+      "changedSteps": [],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "c35744dc-3931-44a1-9c61-7f412c16e6c2",
+      "titleEn": "Turkish Lahmacun",
+      "titleUz": "Lahmajun",
+      "status": "PUBLISHED",
+      "slugEn": "turkish-lahmacun-en-1796322185249-96",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "d7e15821-5137-4da9-a438-5521e91ebdd0",
+      "titleEn": "Grape Leaf Dolma",
+      "titleUz": "Uzum bargli do'lma",
+      "status": "PUBLISHED",
+      "slugEn": "grape-leaf-dolma-en-1796322184735-37",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "ef085198-8138-4918-b748-44d2fe89d4a5",
+      "titleEn": "Adjarian Khachapuri",
+      "titleUz": "Ajaracha xachapuri",
+      "status": "PUBLISHED",
+      "slugEn": "adjarian-khachapuri-en-1796322185284-100",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "ec5a5390-9b6c-4fc4-b293-96b69a21df70",
+      "titleEn": "Georgian Khinkali",
+      "titleUz": "Gruzincha xinkali",
+      "status": "PUBLISHED",
+      "slugEn": "georgian-khinkali-en-1796322185292-101",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "50a52469-3c31-4e3f-9dc6-84c41e6042ce",
+      "titleEn": "Georgian Chicken Chakhokhbili",
+      "titleUz": "Chaxoxbili",
+      "status": "PUBLISHED",
+      "slugEn": "georgian-chicken-chakhokhbili-en-1796322185303-102",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "62c500c5-6246-4f98-8d47-db3016c24f69",
+      "titleEn": "Turkish Pistachio Baklava",
+      "titleUz": "Turkcha paxlava",
+      "status": "PUBLISHED",
+      "slugEn": "turkish-pistachio-baklava-en-1796322185313-103",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "e5cf0cfc-5958-4172-bd38-f86ba5733850",
+      "titleEn": "Chicken Teriyaki Bowl",
+      "titleUz": "Tovuq Teriyaki",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-teriyaki-bowl-en-1796322185320-104",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "9c3df278-c947-4ba1-83ca-d186d60ca5e5",
+      "titleEn": "Sweet and Sour Chicken",
+      "titleUz": "Shirin-nordon sousli tovuq",
+      "status": "PUBLISHED",
+      "slugEn": "sweet-and-sour-chicken-en-1796322185328-105",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "99e6993b-cc19-4739-854d-afb7e1b9b945",
+      "titleEn": "Beef Stir-Fry Udon",
+      "titleUz": "Go'shtli udon lag'moni",
+      "status": "PUBLISHED",
+      "slugEn": "beef-stir-fry-udon-en-1796322185337-106",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r106-beef-stir-fry-udon.jpg"
+    },
+    {
+      "id": "aaa7b88a-3100-48f9-8bdf-9f6e73aa3ab0",
+      "titleEn": "Thai Tom Yum Soup",
+      "titleUz": "Tom Yam sho'rvasi",
+      "status": "PUBLISHED",
+      "slugEn": "thai-tom-yum-soup-en-1796322185354-108",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": "Tom yum is a ginger/coconut-milk home adaptation; traditional lemongrass, galangal, lime leaves and fish sauce are absent from existing registry."
+    },
+    {
+      "id": "4fd98f19-b06a-4ed5-a72e-36f23708290f",
+      "titleEn": "Chicken Pad Thai",
+      "titleUz": "Tovuqli Pad Tay",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-pad-thai-en-1796322185363-109",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Pad Thai is a simplified soy-sauce adaptation; fish sauce/tamarind not in registry."
+    },
+    {
+      "id": "49bf3fff-9689-4fe0-b1d0-e00b229bbc68",
+      "titleEn": "Uzbek Chunk Lamb Shashlik",
+      "titleUz": "Jaz shashlik",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-chunk-lamb-shashlik-en-1796322184815-46",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "5358cc68-5061-4ac9-b1f0-32dcb9e0802f",
+      "titleEn": "Pan-Fried Gyoza Dumplings",
+      "titleUz": "Qovurilgan Gyoza",
+      "status": "PUBLISHED",
+      "slugEn": "pan-fried-gyoza-dumplings-en-1796322185396-113",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "42828690-a60d-42ed-ac75-0faeda8e22be",
+      "titleEn": "Indian Chicken Curry",
+      "titleUz": "Tovuq Karri",
+      "status": "PUBLISHED",
+      "slugEn": "indian-chicken-curry-en-1796322185404-114",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "ff9a77e9-e0b1-4d87-a600-1705aa0c120a",
+      "titleEn": "Butter Chicken",
+      "titleUz": "Butter Chicken (Sariyog'li tovuq)",
+      "status": "PUBLISHED",
+      "slugEn": "butter-chicken-en-1796322185413-115",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "23cc3ba3-1294-4f71-ad41-1b6110937d56",
+      "titleEn": "Chicken Biryani",
+      "titleUz": "Tovuqli Biryani",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-biryani-en-1796322185423-116",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "13e20161-0775-45c1-8cf7-b44a9c5aaa93",
+      "titleEn": "Crispy Chicken Burger",
+      "titleUz": "Qarsildoq tovuq burgeri",
+      "status": "PUBLISHED",
+      "slugEn": "crispy-chicken-burger-en-1796322185438-118",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "9c4e862c-3ce6-43f7-9dd5-eb032233bf83",
+      "titleEn": "Club Sandwich",
+      "titleUz": "Klub sendvich",
+      "status": "PUBLISHED",
+      "slugEn": "club-sandwich-en-1796322185447-119",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r119-club-sandwich.jpg"
+    },
+    {
+      "id": "11826460-3cfd-42d7-9ea0-273b3545c928",
+      "titleEn": "Homemade Crispy French Fries",
+      "titleUz": "Uy sharoitida kartoshka fri",
+      "status": "PUBLISHED",
+      "slugEn": "homemade-crispy-french-fries-en-1796322185454-120",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "a8ea40e6-c574-4f2d-a6f5-d984815255b3",
+      "titleEn": "Crispy Chicken Nuggets",
+      "titleUz": "Tovuq naggetslari",
+      "status": "PUBLISHED",
+      "slugEn": "crispy-chicken-nuggets-en-1796322185462-121",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "ecf5c0f6-2ff7-4b01-8b73-08e1af9c6455",
+      "titleEn": "BBQ Chicken Wings",
+      "titleUz": "BBQ tovuq qanotchalari",
+      "status": "PUBLISHED",
+      "slugEn": "bbq-chicken-wings-en-1796322185471-122",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "fbbc31ad-76ba-4ccf-8e02-8d44bc3e1797",
+      "titleEn": "Chicken Cheese Quesadilla",
+      "titleUz": "Tovuqli kesadilya",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-cheese-quesadilla-en-1796322185481-123",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "72f7e4ff-4f70-4dbd-b8dc-17a07108a165",
+      "titleEn": "Fluffy American Pancakes",
+      "titleUz": "Amerika pankeyklari",
+      "status": "PUBLISHED",
+      "slugEn": "fluffy-american-pancakes-en-1796322185506-126",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Baking powder (2 tsp) is absent from registry; explicitly required for fluffy result."
+    },
+    {
+      "id": "6a2ffdc4-4ae6-44f5-ab20-1d6868769c4d",
+      "titleEn": "Belgian Waffles",
+      "titleUz": "Belgiya vaflilari",
+      "status": "PUBLISHED",
+      "slugEn": "belgian-waffles-en-1796322185514-127",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "83c54629-e83f-4d9e-8247-32a247fff9c1",
+      "titleEn": "Fudgy Chocolate Brownie",
+      "titleUz": "Shokoladli brauni",
+      "status": "PUBLISHED",
+      "slugEn": "fudgy-chocolate-brownie-en-1796322185522-128",
+      "stepDisposition": "reviewed_no_required_change",
+      "changedSteps": [],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "06bb99ab-2569-422f-bd5a-9aa8e296a516",
+      "titleEn": "New York Cheesecake",
+      "titleUz": "Nyu-York chizkeyki",
+      "status": "PUBLISHED",
+      "slugEn": "new-york-cheesecake-en-1796322185530-129",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "c2432acc-1abe-4619-befb-c5685088ac82",
+      "titleEn": "Ribeye Beef Steak",
+      "titleUz": "Steyk Ribay",
+      "status": "PUBLISHED",
+      "slugEn": "ribeye-beef-steak-en-1796322185539-130",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "c01b43ad-2e7f-4595-9d2c-78e0df6349ef",
+      "titleEn": "Avocado Toast with Poached Egg",
+      "titleUz": "Avokado va tuxumli tost",
+      "status": "PUBLISHED",
+      "slugEn": "avocado-toast-with-poached-egg-en-1796322185548-131",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "142e1f71-0f40-47cc-9bb6-1ea4c9e390e7",
+      "titleEn": "Berry and Banana Oatmeal",
+      "titleUz": "Mevali suli yormasi bo'tqasi",
+      "status": "PUBLISHED",
+      "slugEn": "berry-and-banana-oatmeal-en-1796322185557-132",
+      "stepDisposition": "reviewed_no_required_change",
+      "changedSteps": [],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "3fa01aed-2506-439e-8043-86768af54f4e",
+      "titleEn": "Grilled Salmon with Broccoli",
+      "titleUz": "Gril losos va brokkoli",
+      "status": "PUBLISHED",
+      "slugEn": "grilled-salmon-with-broccoli-en-1796322185564-133",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "41fe6f38-e3b5-4838-9bf0-cfc962b1a216",
+      "titleEn": "Grilled Chicken and Quinoa Bowl",
+      "titleUz": "Tovuq ko'kragi va kinoa bouli",
+      "status": "PUBLISHED",
+      "slugEn": "grilled-chicken-and-quinoa-bowl-en-1796322185574-134",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Verified matching photo with listed source/license. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "https://images.pexels.com/photos/34227769/pexels-photo-34227769/free-photo-of-healthy-grilled-chicken-bowl-with-quinoa-and-vegetables.jpeg?auto=compress&dpr=1&h=750&w=1260"
+    },
+    {
+      "id": "b6c03444-2267-4bb7-ad71-c701ac4fa4a6",
+      "titleEn": "Mango Chia Seed Pudding",
+      "titleUz": "Chia urug'li puding",
+      "status": "PUBLISHED",
+      "slugEn": "mango-chia-seed-pudding-en-1796322185581-135",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Verified matching photo with listed source/license. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "https://images.pexels.com/photos/2294137/pexels-photo-2294137.jpeg?auto=compress&dpr=1&h=750&w=1260"
+    },
+    {
+      "id": "96974af0-bca6-4bfd-ad44-4f3529b0e279",
+      "titleEn": "Tuna and Avocado Salad",
+      "titleUz": "Tunets va avokadoli salat",
+      "status": "PUBLISHED",
+      "slugEn": "tuna-and-avocado-salad-en-1796322185590-136",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "e0dfb3b4-10ef-4167-8c84-4e4693aa83c0",
+      "titleEn": "Uzbek Bogirsoq Fried Dough",
+      "titleUz": "Bo'g'irsoq",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-bogirsoq-fried-dough-en-1796322184895-55",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "d4a0f2d0-e6a0-4a4d-86a4-ab82dacf66f7",
+      "titleEn": "Steamed Turkey Patties",
+      "titleUz": "Bug'da pishgan kurka kotletlari",
+      "status": "PUBLISHED",
+      "slugEn": "steamed-turkey-patties-en-1796322185615-139",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r139-steamed-turkey-patties.jpg"
+    },
+    {
+      "id": "03e7531e-aa36-4a92-a16d-2707fdb069be",
+      "titleEn": "Sheet Pan Chicken and Vegetables",
+      "titleUz": "Duxovkada pishgan tovuq va sabzavotlar",
+      "status": "PUBLISHED",
+      "slugEn": "sheet-pan-chicken-and-vegetables-en-1796322185626-140",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "45d17784-d8e3-4ecc-9fd8-3c11aa9206e9",
+      "titleEn": "Berry Protein Smoothie Bowl",
+      "titleUz": "Rezavor mevali smuzi boul",
+      "status": "PUBLISHED",
+      "slugEn": "berry-protein-smoothie-bowl-en-1796322185634-141",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Corrected contradictory warm-serving instruction; name Protein Smoothie Bowl is not a nutrition claim validated here."
+    },
+    {
+      "id": "dde56df9-6467-48dc-99ba-446a2e043954",
+      "titleEn": "Classic Chickpea Hummus",
+      "titleUz": "Humus va sabzavot tayoqchalari",
+      "status": "PUBLISHED",
+      "slugEn": "classic-chickpea-hummus-en-1796322185644-142",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "f6b0ad3f-2aee-478e-ba98-60dded043ce8",
+      "titleEn": "Crispy Chickpea Falafel",
+      "titleUz": "Falafel",
+      "status": "PUBLISHED",
+      "slugEn": "crispy-chickpea-falafel-en-1796322185651-143",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "8b87df17-cecf-4a84-b655-8d02ee8c8f1a",
+      "titleEn": "Middle Eastern Shakshuka",
+      "titleUz": "Shakshuka",
+      "status": "PUBLISHED",
+      "slugEn": "middle-eastern-shakshuka-en-1796322185659-144",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "baf7175e-80b7-4845-a468-e256ebbb2411",
+      "titleEn": "Lebanese Tabbouleh Salad",
+      "titleUz": "Tabbule salati",
+      "status": "PUBLISHED",
+      "slugEn": "lebanese-tabbouleh-salad-en-1796322185669-145",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "1e6af917-9592-4c8d-8a62-b02a326cded7",
+      "titleEn": "Broccoli Cheese Bake",
+      "titleUz": "Brokkoli va pishloqli zapekanka",
+      "status": "PUBLISHED",
+      "slugEn": "broccoli-cheese-bake-en-1796322185686-147",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r147-broccoli-cheese-bake.jpg"
+    },
+    {
+      "id": "4f73cfc8-14fa-44df-a470-85b1ad8f84de",
+      "titleEn": "Zucchini Fritters",
+      "titleUz": "Qovoqchali quymoqlar (Draniki)",
+      "status": "PUBLISHED",
+      "slugEn": "zucchini-fritters-en-1796322185697-148",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "5c589614-000a-4947-b57d-616c9a1f27fe",
+      "titleEn": "Bukhara Oshi Sofi",
+      "titleUz": "Buxoro oshi sofi",
+      "status": "PUBLISHED",
+      "slugEn": "bukhara-oshi-sofi-en-1796322184387-3",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": "Regional Oshi Sofi method verified against Bukhara culinary sources: separate cooking then layering; home kitchen adaptation.",
+      "imageLocation": "/uploads/recipes/generated/r003-bukhara-oshi-sofi.jpg"
+    },
+    {
+      "id": "4ad216fe-30ab-452c-9b6a-eeb019fca7e2",
+      "titleEn": "Chalop Cold Yogurt Soup",
+      "titleUz": "Chalop",
+      "status": "PUBLISHED",
+      "slugEn": "chalop-cold-yogurt-soup-en-1796322184535-17",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r017-chalop-cold-yogurt-soup.jpg"
+    },
+    {
+      "id": "f4aae749-93df-4d47-b3fa-69fa3d2e32af",
+      "titleEn": "Baked Cottage Cheese Casserole",
+      "titleUz": "Tvorogli zapekanka",
+      "status": "PUBLISHED",
+      "slugEn": "baked-cottage-cheese-casserole-en-1796322185714-150",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "1a12bef4-8f8f-446a-8b38-c0907d33be7b",
+      "titleEn": "Moist Banana Bread",
+      "titleUz": "Bananli keks",
+      "status": "PUBLISHED",
+      "slugEn": "moist-banana-bread-en-1796322185732-152",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Baking powder (1.5 tsp) absent from registry; explicit requirement."
+    },
+    {
+      "id": "01c75223-8092-49e9-b1b1-9ecd173f0e6f",
+      "titleEn": "Russian Honey Cake Medovik",
+      "titleUz": "Medovik torti",
+      "status": "PUBLISHED",
+      "slugEn": "russian-honey-cake-medovik-en-1796322185742-153",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Baking soda (1 tsp) absent from registry; explicit requirement."
+    },
+    {
+      "id": "4219aca8-6e41-4f04-85f3-2fd8dd18953a",
+      "titleEn": "Napoleon Puff Pastry Cake",
+      "titleUz": "Napoleon torti",
+      "status": "PUBLISHED",
+      "slugEn": "napoleon-puff-pastry-cake-en-1796322185750-154",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "b4f3c4df-0f0f-4c2e-8fca-a0411a9c7372",
+      "titleEn": "Virgin Mint Mojito",
+      "titleUz": "Moxito (alkogolsiz)",
+      "status": "PUBLISHED",
+      "slugEn": "virgin-mint-mojito-en-1796322185761-155",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "2e8f80ae-8924-4055-8b78-97bc6c9c5e53",
+      "titleEn": "Fresh Strawberry Lemonade",
+      "titleUz": "Qulupnayli limonad",
+      "status": "PUBLISHED",
+      "slugEn": "fresh-strawberry-lemonade-en-1796322185769-156",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "existing_visually_matches",
+      "imageReason": "Existing image visually matches named dish; retained. Existing artwork license was not reverified.",
+      "note": null
+    },
+    {
+      "id": "76ef024c-46b6-48be-bad1-882f252de866",
+      "titleEn": "Ginger Lemon Honey Tea",
+      "titleUz": "Zanjabil va limonli choy",
+      "status": "PUBLISHED",
+      "slugEn": "ginger-lemon-honey-tea-en-1796322185776-157",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "b277d490-365d-4eed-a5b4-4113277f87d3",
+      "titleEn": "Homemade Cherry Compote",
+      "titleUz": "Olchali kompot",
+      "status": "PUBLISHED",
+      "slugEn": "homemade-cherry-compote-en-1796322185785-158",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Verified matching photo with listed source/license. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/%D0%A2%D1%80%D0%B5%D1%85%D0%BB%D0%B8%D1%82%D1%80%D0%BE%D0%B2%D0%B0%D1%8F_%D0%B1%D0%B0%D0%BD%D0%BA%D0%B0.jpg/960px-%D0%A2%D1%80%D0%B5%D1%85%D0%BB%D0%B8%D1%82%D1%80%D0%BE%D0%B2%D0%B0%D1%8F_%D0%B1%D0%B0%D0%BD%D0%BA%D0%B0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "id": "4d63b268-1f5c-4550-91b3-42ecace07fb5",
+      "titleEn": "Dried Fruit Uzvar Compote",
+      "titleUz": "Quruq mevali kompot",
+      "status": "PUBLISHED",
+      "slugEn": "dried-fruit-uzvar-compote-en-1796322185795-159",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "2f267e3c-0430-40b4-a745-be819b465e16",
+      "titleEn": "Moshkichiri Mung Bean Porridge",
+      "titleUz": "Moshkichiri",
+      "status": "PUBLISHED",
+      "slugEn": "moshkichiri-mung-bean-porridge-en-1796322184677-31",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r031-moshkichiri-mung-bean-porridge.jpg"
+    },
+    {
+      "id": "21a641f2-df6d-4a93-a9bc-cf2b955d77fd",
+      "titleEn": "Uzbek Minced Beef Shashlik",
+      "titleUz": "Qiyma shashlik",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-minced-beef-shashlik-en-1796322184808-45",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r045-uzbek-minced-beef-shashlik.jpg"
+    },
+    {
+      "id": "6a7903b5-045d-44f0-9aa4-2dcca891825a",
+      "titleEn": "Tashkent Beef and Radish Salad",
+      "titleUz": "Toshkent salati",
+      "status": "PUBLISHED",
+      "slugEn": "tashkent-beef-and-radish-salad-en-1796322184931-59",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": "Small amount of cooking oil needed to fry onion; registry already has cooking oil but this recipe has none listed.",
+      "imageLocation": "/uploads/recipes/generated/r059-tashkent-beef-and-radish-salad.jpg"
+    },
+    {
+      "id": "7cb6f7bd-9bb8-488d-8058-e43976af970f",
+      "titleEn": "Crispy Eggplant and Tomato Salad",
+      "titleUz": "Qarsildoq baqlajonli salat",
+      "status": "PUBLISHED",
+      "slugEn": "crispy-eggplant-and-tomato-salad-en-1796322184949-61",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r061-crispy-eggplant-and-tomato-salad.jpg"
+    },
+    {
+      "id": "484c3030-5bbc-4590-aec5-b56e75ae9fa3",
+      "titleEn": "Egg and Vegetable Fried Rice",
+      "titleUz": "Tuxum va sabzavotli qovurilgan guruch",
+      "status": "PUBLISHED",
+      "slugEn": "egg-and-vegetable-fried-rice-en-1796322185379-111",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "893bbc45-4846-4744-97b0-2cad58f44b13",
+      "titleEn": "Beef Tacos",
+      "titleUz": "Mol go'shtli tako",
+      "status": "PUBLISHED",
+      "slugEn": "beef-tacos-en-1796322185489-124",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "0b020553-575f-4fc5-80c7-b40c6a93c4c0",
+      "titleEn": "Spinach and Tomato Omelette",
+      "titleUz": "Sabzavotli ismaloqli omlet",
+      "status": "PUBLISHED",
+      "slugEn": "spinach-and-tomato-omelette-en-1796322185600-137",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "1d137b61-b356-4c9c-ba1e-970106f42e57",
+      "titleEn": "Crispy Potato Pancakes",
+      "titleUz": "Kartoshkali draniki",
+      "status": "PUBLISHED",
+      "slugEn": "crispy-potato-pancakes-en-1796322185705-149",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "5686243f-8bc1-44a9-83e7-e85a1aec25bc",
+      "titleEn": "Roasted Pumpkin Cream Soup",
+      "titleUz": "Qovoqli krem-sho'rva",
+      "status": "ARCHIVED",
+      "slugEn": "roasted-pumpkin-cream-soup-en-1796322185157-85",
+      "stepDisposition": "nonpublic_preserved",
+      "imageDisposition": "nonpublic_preserved",
+      "changedSteps": [],
+      "note": "Archived or draft row intentionally unchanged."
+    },
+    {
+      "id": "31e98612-4608-40e1-a201-c77cd04631a1",
+      "titleEn": "Traditional Uzbek Wedding Palov",
+      "titleUz": "Toshkentcha To'y Palovi",
+      "status": "PUBLISHED",
+      "slugEn": "traditional-uzbek-plov-palov",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "f9839e3a-b765-47d6-9ded-5bc0a38f8932",
+      "titleEn": "Uzbek Tomato and Egg Skillet",
+      "titleUz": "Pomidor-tuxum qovurma",
+      "status": "PUBLISHED",
+      "slugEn": "uzbek-tomato-and-egg-skillet-en-1796322184849-50",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "4037f5c3-36e5-49cd-820e-703e4ee88cc1",
+      "titleEn": "Caprese Salad",
+      "titleUz": "Kapreze salati",
+      "status": "PUBLISHED",
+      "slugEn": "caprese-salad-en-1796322185044-72",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "7e42a180-c11e-4eea-891a-9fe0f6fe19a6",
+      "titleEn": "Classic Tiramisu",
+      "titleUz": "Tiramisu deserti",
+      "status": "PUBLISHED",
+      "slugEn": "classic-tiramisu-en-1796322185052-73",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Pasteurized eggs required for raw dessert; cream-cheese version is an adaptation."
+    },
+    {
+      "id": "9c226082-744d-4bfa-9496-fe55c0cb7de3",
+      "titleEn": "Meat Solyanka Soup",
+      "titleUz": "Solyanka sho'rvasi",
+      "status": "PUBLISHED",
+      "slugEn": "meat-solyanka-soup-en-1796322185080-76",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "5d5034e0-cff7-4db7-ad27-840f2153aa61",
+      "titleEn": "Cheesy Chicken Cream Soup",
+      "titleUz": "Pishloqli krem-sho'rva",
+      "status": "PUBLISHED",
+      "slugEn": "cheesy-chicken-cream-soup-en-1796322185164-86",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r086-cheesy-chicken-cream-soup.jpg"
+    },
+    {
+      "id": "ba4dbe0b-b5b1-460c-a2fa-7cd8f22fad87",
+      "titleEn": "Turkish Beef and Cheese Pide",
+      "titleUz": "Turkcha go'shtli pide",
+      "status": "PUBLISHED",
+      "slugEn": "turkish-beef-and-cheese-pide-en-1796322185259-97",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r097-turkish-beef-and-cheese-pide.jpg"
+    },
+    {
+      "id": "a4b4ea5d-57b9-419f-a1b0-4d54a485602e",
+      "titleEn": "Chicken Shawarma Wrap",
+      "titleUz": "Shaurma (Doner)",
+      "status": "PUBLISHED",
+      "slugEn": "chicken-shawarma-wrap-en-1796322185267-98",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "72ecbc83-7ffe-40e8-a945-606d776ee627",
+      "titleEn": "Turkish Menemen",
+      "titleUz": "Menemen",
+      "status": "PUBLISHED",
+      "slugEn": "turkish-menemen-en-1796322185275-99",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "a52d62a8-9155-4c62-874e-35671013f148",
+      "titleEn": "Beef Ramen Noodle Soup",
+      "titleUz": "Mol go'shtli Ramen",
+      "status": "PUBLISHED",
+      "slugEn": "beef-ramen-noodle-soup-en-1796322185346-107",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "32c08060-b4d7-49e6-86b9-2827987ffd68",
+      "titleEn": "Korean Bibimbap",
+      "titleUz": "Koreyscha Bibimbap",
+      "status": "PUBLISHED",
+      "slugEn": "korean-bibimbap-en-1796322185372-110",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "fe685518-60a8-4006-afc5-dee3c882c996",
+      "titleEn": "Philadelphia Sushi Rolls",
+      "titleUz": "Filadelfiya rollari",
+      "status": "PUBLISHED",
+      "slugEn": "philadelphia-sushi-rolls-en-1796322185389-112",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": "Rice vinegar needed to season sushi rice is absent from registry; instructions explicitly require it. Raw fish safety included."
+    },
+    {
+      "id": "6a15de5c-5c68-416d-a6b2-a954bb95853c",
+      "titleEn": "Classic Beef Cheeseburger",
+      "titleUz": "Klassik Chizburger",
+      "status": "PUBLISHED",
+      "slugEn": "classic-beef-cheeseburger-en-1796322185430-117",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        2
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    },
+    {
+      "id": "ac51c003-5b14-4571-aa91-31cd7f7e1bdb",
+      "titleEn": "Beef and Bean Burrito",
+      "titleUz": "Go'shtli burrito",
+      "status": "PUBLISHED",
+      "slugEn": "beef-and-bean-burrito-en-1796322185497-125",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Verified matching photo with listed source/license. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "https://images.pexels.com/photos/27365296/pexels-photo-27365296/free-photo-of-mexican-restaurant.jpeg?auto=compress&dpr=1&h=750&w=1260"
+    },
+    {
+      "id": "bcc70969-2cf3-40b4-b669-d9f6e05197db",
+      "titleEn": "Vegetable Bulgur Pilaf",
+      "titleUz": "Bulg'ur va sabzavotli pilaf",
+      "status": "PUBLISHED",
+      "slugEn": "vegetable-bulgur-pilaf-en-1796322185608-138",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        1,
+        2,
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r138-vegetable-bulgur-pilaf.jpg"
+    },
+    {
+      "id": "a1dbd069-f19e-4ecf-92ac-95955fa6dd4f",
+      "titleEn": "Baked Mackerel with Lemon",
+      "titleUz": "Duxovkada pishgan skumbriya",
+      "status": "PUBLISHED",
+      "slugEn": "baked-mackerel-with-lemon-en-1796322185678-146",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_ai_illustration",
+      "imageReason": "AI-generated realistic-looking illustration, not a real dish photograph. Verified through RecipeService.",
+      "note": null,
+      "imageLocation": "/uploads/recipes/generated/r146-baked-mackerel-with-lemon.jpg"
+    },
+    {
+      "id": "39961cc8-3b84-498a-a09d-8d83b4a9895c",
+      "titleEn": "Apple Sharlotka Cake",
+      "titleUz": "Olmali sharlotka",
+      "status": "PUBLISHED",
+      "slugEn": "apple-sharlotka-cake-en-1796322185724-151",
+      "stepDisposition": "changed",
+      "changedSteps": [
+        3
+      ],
+      "imageDisposition": "replaced_with_verified_source",
+      "imageReason": "Updated and verified via actual detail service.",
+      "note": null
+    }
+  ],
+  "livePublishedImageCounts": {
+    "replaced_with_verified_source": 107,
+    "replaced_with_ai_illustration": 39,
+    "existing_visually_matches": 16
+  },
+  "sourceImageCounts": {
+    "visually_verified_replacement": 106,
+    "ai_generated_illustration": 41,
+    "original_visually_matches": 13
+  },
+  "generatedImageCount": 41,
+  "imageBatches": [
+    {
+      "label": "licensed-supplement",
+      "mode": "licensed",
+      "sourceImagesUpdated": 4,
+      "dbImagesPlanned": 4,
+      "status": "complete",
+      "result": {
+        "label": "licensed-supplement",
+        "sourceUpdated": 4,
+        "liveApplied": 4,
+        "liveWritesNow": 4,
+        "preservedLive": [],
+        "serviceVerified": 4,
+        "statuses": {
+          "DRAFT": 1,
+          "PUBLISHED": 162,
+          "ARCHIVED": 3
+        },
+        "failures": []
+      }
+    },
+    {
+      "label": "source-only-ai",
+      "mode": "generated",
+      "sourceImagesUpdated": 2,
+      "dbImagesPlanned": 0,
+      "status": "complete",
+      "result": {
+        "label": "source-only-ai",
+        "sourceUpdated": 2,
+        "liveApplied": 0,
+        "liveWritesNow": 0,
+        "preservedLive": [
+          "Chickpea and Lamb Soup",
+          "Pumpkin Manti"
+        ],
+        "serviceVerified": 0,
+        "statuses": {
+          "DRAFT": 1,
+          "PUBLISHED": 162,
+          "ARCHIVED": 3
+        },
+        "failures": []
+      }
+    },
+    {
+      "label": "uz2-ai",
+      "mode": "generated",
+      "sourceImagesUpdated": 14,
+      "dbImagesPlanned": 14,
+      "status": "complete",
+      "result": {
+        "label": "uz2-ai",
+        "sourceUpdated": 14,
+        "liveApplied": 14,
+        "liveWritesNow": 14,
+        "preservedLive": [],
+        "serviceVerified": 14,
+        "statuses": {
+          "DRAFT": 1,
+          "PUBLISHED": 162,
+          "ARCHIVED": 3
+        },
+        "failures": []
+      }
+    },
+    {
+      "label": "intl-backupa-ai",
+      "mode": "generated",
+      "sourceImagesUpdated": 6,
+      "dbImagesPlanned": 6,
+      "status": "complete",
+      "result": {
+        "label": "intl-backupa-ai",
+        "sourceUpdated": 6,
+        "liveApplied": 6,
+        "liveWritesNow": 6,
+        "preservedLive": [],
+        "serviceVerified": 6,
+        "statuses": {
+          "DRAFT": 1,
+          "PUBLISHED": 162,
+          "ARCHIVED": 3
+        },
+        "failures": []
+      }
+    },
+    {
+      "label": "intl-backupb-ai",
+      "mode": "generated",
+      "sourceImagesUpdated": 6,
+      "dbImagesPlanned": 6,
+      "status": "complete",
+      "result": {
+        "label": "intl-backupb-ai",
+        "sourceUpdated": 6,
+        "liveApplied": 6,
+        "liveWritesNow": 6,
+        "preservedLive": [],
+        "serviceVerified": 6,
+        "statuses": {
+          "DRAFT": 1,
+          "PUBLISHED": 162,
+          "ARCHIVED": 3
+        },
+        "failures": []
+      }
+    },
+    {
+      "label": "uz1-backupa-ai",
+      "mode": "generated",
+      "sourceImagesUpdated": 7,
+      "dbImagesPlanned": 7,
+      "status": "complete",
+      "result": {
+        "label": "uz1-backupa-ai",
+        "sourceUpdated": 7,
+        "liveApplied": 7,
+        "liveWritesNow": 7,
+        "preservedLive": [],
+        "serviceVerified": 7,
+        "statuses": {
+          "DRAFT": 1,
+          "PUBLISHED": 162,
+          "ARCHIVED": 3
+        },
+        "failures": []
+      }
+    },
+    {
+      "label": "uz1-backupb-ai",
+      "mode": "generated",
+      "sourceImagesUpdated": 6,
+      "dbImagesPlanned": 6,
+      "status": "complete",
+      "result": {
+        "label": "uz1-backupb-ai",
+        "sourceUpdated": 6,
+        "liveApplied": 6,
+        "liveWritesNow": 6,
+        "preservedLive": [],
+        "serviceVerified": 6,
+        "statuses": {
+          "DRAFT": 1,
+          "PUBLISHED": 162,
+          "ARCHIVED": 3
+        },
+        "failures": []
+      }
+    }
+  ],
+  "combinedVerification": {
+    "publishedCards": 162,
+    "detailRecipes": 162,
+    "totalDbRows": 166,
+    "changedStepRows": 379,
+    "changedLiveImages": 146,
+    "generatedSourceAssets": 41,
+    "generatedStaticHttp200HashVerified": 41,
+    "licensedPhotoCreditRows": 110,
+    "sourceImageCounts": {
+      "visually_verified_replacement": 106,
+      "ai_generated_illustration": 41,
+      "original_visually_matches": 13
+    },
+    "liveImageCounts": {
+      "replaced_with_verified_source": 107,
+      "replaced_with_ai_illustration": 39,
+      "existing_visually_matches": 16
+    },
+    "errors": []
+  },
+  "essentialIngredientRegistryGapsUz": [
+    {
+      "dish": "Hasip",
+      "missing": "Oziq-ovqatga mo'ljallangan tozalangan kolbasa ichagi",
+      "step": 2,
+      "titleEn": "Uzbek Hasip"
+    },
+    {
+      "dish": "Panna Kotta",
+      "missing": "8 g jelatin",
+      "step": 1,
+      "titleEn": "Berry Panna Cotta"
+    },
+    {
+      "dish": "Filadelfiya rollari",
+      "missing": "Guruch sirkasi",
+      "step": 1,
+      "titleEn": "Philadelphia Sushi Rolls"
+    },
+    {
+      "dish": "Amerika pankeyklari",
+      "missing": "2 choy qoshiq qabartma",
+      "step": 1,
+      "titleEn": "Fluffy American Pancakes"
+    },
+    {
+      "dish": "Bananli keks",
+      "missing": "1,5 choy qoshiq qabartma",
+      "step": 2,
+      "titleEn": "Moist Banana Bread"
+    },
+    {
+      "dish": "Medovik torti",
+      "missing": "1 choy qoshiq iste'mol sodasi",
+      "step": 2,
+      "titleEn": "Russian Honey Cake Medovik"
+    }
+  ],
+  "essentialIngredientGapStats": {
+    "uniqueMissingEntities": 5,
+    "affectedPublishedDishes": 6,
+    "registrySizeAtCheck": 120,
+    "status": "Yo'riqnomalarda zarur masalliqlar aniq yozildi. Ingredient registri yoki ML klasslariga yangi mahsulot qo'shilmadi."
+  },
+  "existingRegistryRecipeListGapsUz": [
+    {
+      "dish": "Toshkentcha mol go‘shti va turp salati",
+      "missing": "Piyozni qovurish uchun ozroq o'simlik yog'i"
+    },
+    {
+      "dish": "Filadelfiya sushi ruleti",
+      "missing": "Guruchga ozroq shakar va tuz"
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import {
   X,
   Plus,
@@ -106,6 +108,32 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
 
   const storageKey = `rf_private_recipe_draft:${initialRecipe?.id || 'new'}`;
   const isFirstRenderRef = useRef(true);
+  const currentStageRef = useRef(currentStage);
+  currentStageRef.current = currentStage;
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useGSAP(
+    () => {
+      if (!backdropRef.current || !dialogRef.current) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      gsap.fromTo(backdropRef.current, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power2.out' });
+      gsap.fromTo(
+        dialogRef.current,
+        { opacity: 0, y: 18, scale: 0.96 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform,opacity' },
+      );
+    },
+    { scope: backdropRef },
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   interface LocalDraftSnapshot {
     title: string;
@@ -217,7 +245,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
       imageUrl,
       ingredients,
       steps,
-      currentStage,
+      currentStage: currentStageRef.current,
       savedId,
       revision,
       updatedAt: Date.now(),
@@ -266,7 +294,7 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
     }, 1500);
 
     return () => clearTimeout(timeout);
-  }, [title, description, prepTime, cookTime, servings, difficulty, imageUrl, ingredients, steps, currentStage]);
+  }, [title, description, prepTime, cookTime, servings, difficulty, imageUrl, ingredients, steps]);
 
   // Warn before accidental browser refresh / tab close when unsaved changes exist
   useEffect(() => {
@@ -335,8 +363,20 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-      <div className="liquid-glass-strong rounded-[30px] max-w-2xl w-full shadow-2xl overflow-hidden my-6">
+    <div
+      ref={backdropRef}
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="recipe-wizard-title"
+        className="liquid-glass-strong rounded-[30px] max-w-2xl w-full shadow-2xl overflow-hidden my-6"
+      >
         {/* Header with Nutri Emerald Gradient Progress Bar */}
         <div
           className="px-6 pt-5 pb-4 border-b space-y-3"
@@ -363,10 +403,11 @@ export const RecipeWizardModal: React.FC<RecipeWizardModalProps> = ({
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2
+                id="recipe-wizard-title"
                 className="text-base sm:text-lg font-bold tracking-tight"
                 style={{ color: 'var(--lg-ink-primary)' }}
               >
-                {t('wizardTitle')}
+                {initialRecipe ? t('wizardEditTitle') : t('wizardTitle')}
               </h2>
               <div className="flex items-center gap-2 mt-0.5">
                 <span

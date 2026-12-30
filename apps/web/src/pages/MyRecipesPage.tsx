@@ -121,38 +121,34 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
     });
   }, [deletedRecipes, search]);
 
-  // GSAP Page Entrance Choreography
+  // GSAP Page Entrance Choreography (StrictMode-safe fromTo with Apple critically damped curve)
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        tl.from('.myrec-hero-reveal', {
-          y: 18,
-          opacity: 0,
-          duration: 0.52,
-          clearProps: 'transform,opacity',
-        })
-          .from(
+        tl.fromTo(
+          '.myrec-hero-reveal',
+          { y: 14, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.42, clearProps: 'transform,opacity' },
+        )
+          .fromTo(
             '.myrec-stat-pill',
+            { y: 8, opacity: 0 },
             {
-              y: 10,
-              opacity: 0,
-              duration: 0.34,
-              stagger: 0.05,
+              y: 0,
+              opacity: 1,
+              duration: 0.3,
+              stagger: 0.04,
               clearProps: 'transform,opacity',
             },
-            '-=0.3',
+            '-=0.24',
           )
-          .from(
+          .fromTo(
             '.myrec-toolbar-reveal',
-            {
-              y: 12,
-              opacity: 0,
-              duration: 0.36,
-              clearProps: 'transform,opacity',
-            },
-            '-=0.22',
+            { y: 10, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.32, clearProps: 'transform,opacity' },
+            '-=0.2',
           );
       });
     },
@@ -251,12 +247,6 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
     }
   };
 
-  const handleCardPointerMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
-
   const copy = {
     eyebrow:
       locale === Locale.UZ
@@ -352,8 +342,8 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
              1. EDITORIAL NUTRI EMERALD-TO-LEAF GRADIENT HERO BANNER
              ============================================================ */}
         <section className="myrec-hero-reveal my-recipes-hero rounded-[28px] px-6 py-7 sm:px-9 sm:py-8 text-white">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl min-w-0 flex-1">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-[#C5F36A]">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{copy.eyebrow}</span>
@@ -366,39 +356,41 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
               </p>
             </div>
 
-            {/* Right: Compact Translucent KPI Pills + Glowing Create CTA */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              <div className="myrec-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[72px]">
-                <div className="text-lg font-bold tabular-nums leading-none text-white">
-                  {recipes.length}
+            {/* Right: Compact High-Contrast Translucent KPI Pills + Glowing Create CTA */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <div className="myrec-stat-pill px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 text-center min-w-[76px]">
+                  <div className="text-lg font-bold tabular-nums leading-none text-white">
+                    {recipes.length}
+                  </div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-white/90 mt-1">
+                    {copy.statTotal}
+                  </div>
                 </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
-                  {copy.statTotal}
-                </div>
-              </div>
 
-              <div className="myrec-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[72px]">
-                <div className="text-lg font-bold tabular-nums leading-none text-[#C5F36A]">
-                  {readyCount}
+                <div className="myrec-stat-pill px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 text-center min-w-[76px]">
+                  <div className="text-lg font-bold tabular-nums leading-none text-[#D9FF8A]">
+                    {readyCount}
+                  </div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-white/90 mt-1">
+                    {copy.statReady}
+                  </div>
                 </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
-                  {copy.statReady}
-                </div>
-              </div>
 
-              <div className="myrec-stat-pill px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center min-w-[72px]">
-                <div className="text-lg font-bold tabular-nums leading-none text-amber-200">
-                  {draftCount}
-                </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-100/80 mt-1">
-                  {copy.statDraft}
+                <div className="myrec-stat-pill px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 text-center min-w-[82px]">
+                  <div className="text-lg font-bold tabular-nums leading-none text-amber-200">
+                    {draftCount}
+                  </div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-white/90 mt-1">
+                    {copy.statDraft}
+                  </div>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={onOpenCreateWizard}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-[#DCFCE7] text-[#054533] font-bold text-sm shadow-[0_12px_28px_-8px_rgba(0,0,0,0.34)] hover:-translate-y-0.5 active:scale-[0.97] transition"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-[#DCFCE7] text-[#054533] font-bold text-sm shadow-[0_12px_28px_-8px_rgba(0,0,0,0.34)] hover:-translate-y-0.5 active:scale-[0.97] transition shrink-0 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4 stroke-[2.6]" />
                 <span>{t('newRecipe')}</span>
@@ -517,7 +509,6 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
                   return (
                     <article
                       key={recipe.id}
-                      onMouseMove={handleCardPointerMove}
                       className="myrec-card-item my-recipe-card liquid-glass rounded-[26px] p-5 flex flex-col justify-between gap-4 border-amber-500/30 dark:border-amber-400/25"
                     >
                       <div className="space-y-3">
@@ -636,7 +627,6 @@ export const MyRecipesPage: React.FC<MyRecipesPageProps> = ({
                 return (
                   <article
                     key={recipe.id}
-                    onMouseMove={handleCardPointerMove}
                     onClick={() => setPreviewRecipe(recipe)}
                     className="myrec-card-item my-recipe-card liquid-glass rounded-[26px] flex flex-col cursor-pointer group"
                   >

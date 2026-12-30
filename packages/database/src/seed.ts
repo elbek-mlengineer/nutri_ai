@@ -13,6 +13,7 @@ async function main() {
     { slug: 'dairy-eggs', nameUz: 'Sut mahsulotlari va Tuxum', nameRu: 'Молочные продукты и яйца', nameEn: 'Dairy and Eggs', displayOrder: 4 },
     { slug: 'oils-fats', nameUz: 'Yog\'lar', nameRu: 'Масла и жиры', nameEn: 'Oils and Fats', displayOrder: 5 },
     { slug: 'herbs-spices', nameUz: 'Ziravorlar va Ko\'katlar', nameRu: 'Специи и зелень', nameEn: 'Herbs and Spices', displayOrder: 6 },
+    {"slug":"sauces-condiments","nameUz":"Souslar va Qo'shimchalar","nameRu":"Соусы и добавки","nameEn":"Sauces and Condiments","displayOrder":10},
     { slug: 'legumes', nameUz: 'Dukkaklilar', nameRu: 'Бобовые', nameEn: 'Legumes', displayOrder: 7 },
   ];
 
@@ -29,6 +30,11 @@ async function main() {
 
   // 2. Canonical Ingredients & Aliases
   const ingredientsData = [
+    {"slug":"sausage-casing","category":"meat","nameUz":"Tozalangan kolbasa ichagi","nameRu":"Очищенная пищевая колбасная оболочка","nameEn":"Cleaned edible sausage casing","isStaple":false,"aliases":["tozalangan ichak","hasip ichagi","kolbasa ichagi","натуральная колбасная оболочка","sausage casing","edible sausage casing"]},
+    {"slug":"gelatin","category":"sauces-condiments","nameUz":"Jelatin","nameRu":"Желатин","nameEn":"Gelatin","isStaple":false,"aliases":["jelatin","желатин","gelatin","gelatine"]},
+    {"slug":"rice-vinegar","category":"sauces-condiments","nameUz":"Guruch sirkasi","nameRu":"Рисовый уксус","nameEn":"Rice vinegar","isStaple":false,"aliases":["guruch sirkasi","рисовый уксус","rice vinegar"]},
+    {"slug":"baking-powder","category":"sauces-condiments","nameUz":"Qabartma","nameRu":"Разрыхлитель теста","nameEn":"Baking powder","isStaple":false,"aliases":["qabartma","xamir qabartmasi","разрыхлитель","baking powder"]},
+    {"slug":"baking-soda","category":"sauces-condiments","nameUz":"Iste'mol sodasi","nameRu":"Пищевая сода","nameEn":"Baking soda","isStaple":false,"aliases":["iste'mol sodasi","ichimlik sodasi","osh sodasi","пищевая сода","бикарбонат натрия","baking soda","sodium bicarbonate"]},
     {
       slug: 'onion',
       category: 'vegetables',
@@ -230,7 +236,7 @@ async function main() {
       totalTimeMinutes: 90,
       baseServings: 4,
       status: RecipeStatus.PUBLISHED,
-      featuredImage: 'https://www.themealdb.com/images/media/meals/zg2b9l1760524940.jpg',
+      featuredImage: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Toshkent_to%CA%BBy_palovi.jpg/500px-Toshkent_to%CA%BBy_palovi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
       averageRating: 4.9,
       ratingCount: 128,
       ingredients: [
@@ -260,17 +266,17 @@ async function main() {
         },
         {
           stepNumber: 3,
-          instructionUz: 'Zirvak hosil qilish uchun 500 ml suv quyib, zira va tuz solib, 30 daqiqa past olovda miltillatib qaynating.',
-          instructionRu: 'Залейте 500 мл воды, добавьте зиру и соль, тушите зирвак на медленном огне 30 минут.',
-          instructionEn: 'Pour in 500 ml water to form the zirvak base, add crushed cumin seeds and salt, and simmer for 30 minutes.',
+          instructionUz: 'Go\'sht va sabzini qoplaydigan qaynoq suv, zira, tuz va xohishga ko\'ra butun sarimsoq boshini qo\'shib, go\'sht deyarli yumshaguncha past olovda pishiring.',
+          instructionRu: 'Влейте горячую воду до покрытия мяса и моркови, добавьте зиру, соль и по желанию целую головку чеснока. Томите почти до мягкости мяса.',
+          instructionEn: 'Add enough hot water to cover the meat and carrots, cumin, salt and the optional whole garlic head. Simmer gently until the beef is nearly tender.',
           durationMinutes: 30,
         },
         {
           stepNumber: 4,
-          instructionUz: 'Yuvilgan guruchni zirvak ustiga tekis yoyib, guruch suvni tortib olgach, qopqog\'ini yopib 20 daqiqa damlang.',
-          instructionRu: 'Выложите промытый рис ровным слоем, когда вода впитается, соберите горкой, накройте крышкой и томите 20 минут.',
-          instructionEn: 'Spread rinsed rice evenly over the zirvak. Once water is absorbed, mound the rice, seal tightly with lid, and steam on low for 20 minutes.',
-          durationMinutes: 20,
+          instructionUz: 'Yaxshilab yuvilgan guruchni zirvak ustiga aralashtirmasdan yoying. Guruchni taxminan 1 sm qoplaydigan qaynoq suv soling, suv yuzadan tortilguncha ochiq pishiring. Qopqoqni mahkam yopib taxminan 20 daqiqa guruch yumshaguncha damlang.',
+          instructionRu: 'Промытый рис выложите на зирвак, не перемешивая. Долейте горячую воду примерно на 1 см выше риса, варите без крышки до исчезновения воды с поверхности. Плотно накройте и томите около 20 минут до готовности риса.',
+          instructionEn: 'Spread thoroughly rinsed rice over zirvak without stirring. Add enough hot water to cover rice by about 1 cm; simmer uncovered until surface water disappears. Cover tightly and steam over low heat until rice is tender, about 20 minutes.',
+          durationMinutes: 30,
         },
       ],
     },
@@ -291,7 +297,7 @@ async function main() {
       totalTimeMinutes: 70,
       baseServings: 4,
       status: RecipeStatus.PUBLISHED,
-      featuredImage: 'https://images.unsplash.com/photo-1608897013039-887f21d8c804?w=800&q=80',
+      featuredImage: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Samarkandian_tandyr-samsa.jpg/500px-Samarkandian_tandyr-samsa.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
       averageRating: 4.8,
       ratingCount: 84,
       ingredients: [
@@ -327,10 +333,10 @@ async function main() {
         },
         {
           stepNumber: 4,
-          instructionUz: '200°C darajada qizdirilgan duxovkada 25-30 daqiqa qizarguncha pishiring.',
-          instructionRu: 'Выпекайте в разогретой до 200°C духовке 25-30 минут до золотистой корочки.',
-          instructionEn: 'Bake in an oven preheated to 200°C for 25–30 minutes until golden and crisp.',
-          durationMinutes: 30,
+          instructionUz: '200°C qizdirilgan duxovkada 30–35 daqiqa xamir tillarang bo\'lib, go\'shtli ichlik to\'liq pishguncha pishiring. Biroz tindirib torting.',
+          instructionRu: 'Выпекайте при 200°C 30–35 минут до золотистой корочки и полной готовности мясной начинки. Дайте немного отдохнуть.',
+          instructionEn: 'Bake at 200°C for 30–35 minutes until the dough is golden and the meat filling is cooked through; rest briefly before serving.',
+          durationMinutes: 35,
         },
       ],
     },
@@ -379,9 +385,9 @@ async function main() {
         },
         {
           stepNumber: 3,
-          instructionUz: 'Tuxum aralashmasini sabzavotlar ustiga quying va past olovda qopqog\'i yopiq holda 5-7 daqiqa pishiring.',
-          instructionRu: 'Залейте овощи яичной смесью и готовьте на медленном огне под крышкой 5-7 минут.',
-          instructionEn: 'Pour beaten eggs over the sautéed vegetables, cover skillet with a lid, and cook on low heat for 5-7 minutes.',
+          instructionUz: 'Tuxum aralashmasini sabzavotlar ustiga quyib, qopqoq ostida past olovda taxminan 5–7 daqiqa tuxum to\'liq qotguncha pishiring.',
+          instructionRu: 'Залейте овощи взбитыми яйцами, накройте и готовьте на слабом огне около 5–7 минут до полного схватывания.',
+          instructionEn: 'Pour beaten eggs over vegetables, cover and cook on low heat until the egg mixture is fully set, about 5–7 minutes.',
           durationMinutes: 7,
         },
       ],
@@ -403,7 +409,7 @@ async function main() {
       totalTimeMinutes: 30,
       baseServings: 3,
       status: RecipeStatus.PUBLISHED,
-      featuredImage: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&q=80',
+      featuredImage: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Potatoes_lyonnaise.JPG/960px-Potatoes_lyonnaise.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
       averageRating: 4.8,
       ratingCount: 92,
       ingredients: [
@@ -431,9 +437,9 @@ async function main() {
         },
         {
           stepNumber: 3,
-          instructionUz: 'Ehtiyotkorlik bilan aralashtiring, to\'g\'ralgan piyozni qo\'shing va yana 10-12 daqiqa qovuring.',
-          instructionRu: 'Аккуратно перемешайте, добавьте нарезанный лук и жарьте еще 10-12 минут до готовности.',
-          instructionEn: 'Gently turn potatoes over, stir in chopped onions and minced garlic, and continue cooking for 10-12 minutes.',
+          instructionUz: 'Kartoshkani ehtiyot ag\'darib, piyoz qo\'shing va kartoshka yumshab qarsildoq bo\'lguncha qovuring. Sarimsoq kuymasligi uchun xohishga ko\'ra oxirgi daqiqada maydalab soling.',
+          instructionRu: 'Аккуратно переверните картофель, добавьте лук и жарьте до мягкости и хрустящей корочки; по желанию в последнюю минуту добавьте измельчённый чеснок, чтобы не подгорел.',
+          instructionEn: 'Turn potatoes gently, add sliced onion and cook until potatoes are tender and crisp; add optional minced garlic in the last minute so it does not burn.',
           durationMinutes: 12,
         },
         {
@@ -462,7 +468,7 @@ async function main() {
       totalTimeMinutes: 25,
       baseServings: 2,
       status: RecipeStatus.PUBLISHED,
-      featuredImage: 'https://images.unsplash.com/photo-1621996346565-e3d5d628164b?w=800&q=80',
+      featuredImage: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Pasta_Pomodoro_in_Rome.jpg/960px-Pasta_Pomodoro_in_Rome.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
       averageRating: 4.6,
       ratingCount: 47,
       ingredients: [
@@ -483,9 +489,9 @@ async function main() {
         },
         {
           stepNumber: 2,
-          instructionUz: 'Tovada yog\'da maydalangan sarimsoqni 1 daqiqa xushbo\'y hid chiqquncha qovuring, so\'ng to\'g\'ralgan pomidorni qo\'shing.',
-          instructionRu: 'Обжарьте измельченный чеснок на масле 1 минуту, затем добавьте нарезанные томаты и тушите 8 минут.',
-          instructionEn: 'Warm cooking oil in a pan, sauté minced garlic for 1 minute, then add diced tomatoes and simmer for 8 minutes.',
+          instructionUz: 'Yog\'ni o\'rtacha olovda qizdiring, maydalangan sarimsoqni qizartirmasdan 1 daqiqa qovuring. Kubik pomidor, tuz va xohishga ko\'ra qora murch qo\'shib 8 daqiqa sous quyuqlashguncha dimlang.',
+          instructionRu: 'Разогрейте масло на среднем огне, обжарьте измельчённый чеснок около минуты без подрумянивания, добавьте нарезанные томаты, соль и по желанию перец, тушите около 8 минут до густоты соуса.',
+          instructionEn: 'Warm oil over medium heat, sauté minced garlic about 1 minute without browning, add diced tomatoes, salt and optional black pepper, and simmer about 8 minutes until saucy.',
           durationMinutes: 8,
         },
         {
