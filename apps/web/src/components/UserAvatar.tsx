@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { UserDto, getDefaultPresetAvatar } from '@recipe-finder/contracts';
+import { UserDto, resolveUserAvatarUrl } from '@recipe-finder/contracts';
 
 interface UserAvatarProps {
   user: Pick<UserDto, 'id' | 'displayName' | 'email' | 'avatarUrl'>;
@@ -7,7 +7,7 @@ interface UserAvatarProps {
 }
 
 export const UserAvatar: React.FC<UserAvatarProps> = ({ user, size = 'sm' }) => {
-  const src = user.avatarUrl || getDefaultPresetAvatar(user.email || user.id || user.displayName);
+  const src = resolveUserAvatarUrl(user.avatarUrl, user.email || user.id || user.displayName);
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {

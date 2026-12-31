@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { adminApi } from '../lib/admin-api.js';
 import { useToast } from '../components/ToastProvider.js';
+import { resolveUserAvatarUrl } from '@recipe-finder/contracts';
 
 export type UserStatusFilter = 'ALL' | 'ACTIVE' | 'DEACTIVATED' | 'DELETED';
 
@@ -380,27 +381,19 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-                {filteredUsers.map((u) => {
-                  const initials = (u.displayName || 'U').slice(0, 2).toUpperCase();
-                  return (
-                    <tr
-                      key={u.id}
-                      onClick={() => openUserDetails(u)}
-                      className="hover:bg-stone-50/80 dark:hover:bg-stone-800/40 cursor-pointer transition"
-                    >
+                {filteredUsers.map((u) => (
+                  <tr
+                    key={u.id}
+                    onClick={() => openUserDetails(u)}
+                    className="hover:bg-stone-50/80 dark:hover:bg-stone-800/40 cursor-pointer transition"
+                  >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          {u.avatarUrl ? (
-                            <img
-                              src={u.avatarUrl}
-                              alt={u.displayName}
-                              className="w-9 h-9 rounded-xl object-cover shrink-0 border border-stone-200 dark:border-stone-700"
-                            />
-                          ) : (
-                            <div className="w-9 h-9 rounded-xl bg-sage-50 dark:bg-sage-950/60 text-sage-700 dark:text-sage-400 font-bold flex items-center justify-center shrink-0 border border-sage-100 dark:border-sage-800">
-                              {initials}
-                            </div>
-                          )}
+                          <img
+                            src={resolveUserAvatarUrl(u.avatarUrl, u.email || u.id || u.displayName)}
+                            alt={u.displayName}
+                            className="w-9 h-9 rounded-xl object-cover shrink-0 border border-stone-200 dark:border-stone-700"
+                          />
                           <div>
                             <p className="font-bold text-stone-900 dark:text-white">{u.displayName}</p>
                             <p className="text-[11px] text-stone-400">
@@ -478,8 +471,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({
                         </div>
                       </td>
                     </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
           </div>
@@ -499,17 +491,14 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({
             {/* Header */}
             <div className="px-6 py-4 border-b border-stone-200 dark:border-stone-800 flex items-start justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3.5">
-                {selectedUser.avatarUrl ? (
-                  <img
-                    src={selectedUser.avatarUrl}
-                    alt={selectedUser.displayName}
-                    className="w-12 h-12 rounded-2xl object-cover border border-stone-200 dark:border-stone-700"
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-2xl bg-sage-50 dark:bg-sage-950/60 text-sage-700 dark:text-sage-400 font-extrabold text-base flex items-center justify-center border border-sage-100 dark:border-sage-800">
-                    {(selectedUser.displayName || 'U').slice(0, 2).toUpperCase()}
-                  </div>
-                )}
+                <img
+                  src={resolveUserAvatarUrl(
+                    selectedUser.avatarUrl,
+                    selectedUser.email || selectedUser.id || selectedUser.displayName,
+                  )}
+                  alt={selectedUser.displayName}
+                  className="w-12 h-12 rounded-2xl object-cover border border-stone-200 dark:border-stone-700"
+                />
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-bold text-stone-900 dark:text-white">

@@ -432,42 +432,42 @@ export const PRESET_AVATARS: readonly PresetAvatar[] = [
     labelUz: 'Oshpaz Ali',
     labelRu: 'Шеф Али',
     labelEn: 'Chef Ali',
-    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-ali&backgroundColor=b6e3f4',
+    url: '/avatars/chef-ali.jpg',
   },
   {
     id: 'chef-laylo',
     labelUz: 'Oshpaz Laylo',
     labelRu: 'Шеф Лайло',
     labelEn: 'Chef Laylo',
-    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-laylo&backgroundColor=ffd5dc',
+    url: '/avatars/chef-laylo.jpg',
   },
   {
     id: 'chef-jasur',
     labelUz: 'Oshpaz Jasur',
     labelRu: 'Шеф Жасур',
     labelEn: 'Chef Jasur',
-    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-jasur&backgroundColor=c0aede',
+    url: '/avatars/chef-jasur.jpg',
   },
   {
     id: 'chef-madina',
     labelUz: 'Oshpaz Madina',
     labelRu: 'Шеф Мадина',
     labelEn: 'Chef Madina',
-    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-madina&backgroundColor=ffdfbf',
+    url: '/avatars/chef-madina.jpg',
   },
   {
     id: 'chef-timur',
     labelUz: 'Oshpaz Timur',
     labelRu: 'Шеф Тимур',
     labelEn: 'Chef Timur',
-    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-timur&backgroundColor=d1f4d1',
+    url: '/avatars/chef-timur.jpg',
   },
   {
     id: 'chef-aziza',
     labelUz: 'Oshpaz Aziza',
     labelRu: 'Шеф Азиза',
     labelEn: 'Chef Aziza',
-    url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=chef-aziza&backgroundColor=d1d4f9',
+    url: '/avatars/chef-aziza.jpg',
   },
 ] as const;
 
@@ -478,6 +478,22 @@ export function getDefaultPresetAvatar(seed: string): string {
     hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
   }
   return PRESET_AVATARS[hash % PRESET_AVATARS.length].url;
+}
+
+export function resolveUserAvatarUrl(
+  avatarUrl: string | null | undefined,
+  fallbackSeed: string,
+): string {
+  const trimmed = avatarUrl?.trim();
+  if (!trimmed) {
+    return getDefaultPresetAvatar(fallbackSeed);
+  }
+  // Seamlessly upgrade legacy DiceBear avatar URLs to local 3D studio avatars
+  if (trimmed.includes('dicebear.com')) {
+    const matchedPreset = PRESET_AVATARS.find((p) => trimmed.includes(p.id));
+    return matchedPreset ? matchedPreset.url : getDefaultPresetAvatar(fallbackSeed);
+  }
+  return trimmed;
 }
 
 // ------------------------------------------

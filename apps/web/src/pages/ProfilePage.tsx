@@ -30,7 +30,7 @@ import {
   PRESET_AVATARS,
   Theme,
   UserDto,
-  getDefaultPresetAvatar,
+  resolveUserAvatarUrl,
 } from '@recipe-finder/contracts';
 import { getT } from '../lib/i18n.js';
 import { UserAvatar } from '../components/UserAvatar.js';
@@ -610,9 +610,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
               {PRESET_AVATARS.map((preset) => {
-                const currentAvatar =
-                  user.avatarUrl ||
-                  getDefaultPresetAvatar(user.email || user.id || user.displayName);
+                const currentAvatar = resolveUserAvatarUrl(
+                  user.avatarUrl,
+                  user.email || user.id || user.displayName,
+                );
                 const isSelected = currentAvatar === preset.url;
                 const label =
                   locale === Locale.UZ
